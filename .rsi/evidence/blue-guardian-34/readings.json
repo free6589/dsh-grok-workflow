@@ -1,0 +1,65 @@
+{
+ "390": {
+  "badge": {
+   "x": 372,
+   "y": 18,
+   "w": 14,
+   "h": 14
+  },
+  "fill": {
+   "x": 375,
+   "y": 21,
+   "w": 8,
+   "h": 8
+  },
+  "pageW": 390,
+  "fillArea": 64,
+  "fillInsideBadge": 64,
+  "maxFillVsCard": 0,
+  "maxBadgeVsCard": 0,
+  "detailsW": 382,
+  "detailsFullRow": true
+ },
+ "768": {
+  "badge": {
+   "x": 750,
+   "y": 18,
+   "w": 14,
+   "h": 14
+  },
+  "fill": {
+   "x": 753,
+   "y": 21,
+   "w": 8,
+   "h": 8
+  },
+  "pageW": 768,
+  "fillArea": 64,
+  "fillInsideBadge": 64,
+  "maxFillVsCard": 0,
+  "maxBadgeVsCard": 0,
+  "detailsW": 760,
+  "detailsFullRow": true
+ },
+ "1440": {
+  "badge": {
+   "x": 1422,
+   "y": 18,
+   "w": 14,
+   "h": 14
+  },
+  "fill": {
+   "x": 1425,
+   "y": 21,
+   "w": 8,
+   "h": 8
+  },
+  "pageW": 1440,
+  "fillArea": 64,
+  "fillInsideBadge": 64,
+  "maxFillVsCard": 0,
+  "maxBadgeVsCard": 0,
+  "detailsW": 1432,
+  "detailsFullRow": true
+ }
+}
