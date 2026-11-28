@@ -227,6 +227,36 @@ export declare const PROGRESS_AGENT_START = "plugin:grok-workflow/progress/agent
 export declare const PROGRESS_AGENT_END = "plugin:grok-workflow/progress/agent-end";
 export declare const PROGRESS_RUN_END = "plugin:grok-workflow/progress/run-end";
 /**
+ * The plan a run will execute, announced once per run.
+ *
+ * Neither a lifecycle nor a member fact: it settles nothing and renames no row, so a
+ * reader that has never heard of it renders exactly what it rendered before. It exists
+ * because the panel can only know a task exists once some call names its group, which
+ * means a plan task whose worker has not started yet is invisible — and a task that
+ * never runs at all (a blocked dependency, a cancelled run) is invisible forever.
+ * One announcement up front lets the panel draw the whole task ladder before the first
+ * child call and keep a never-started task on it.
+ *
+ * Two writers, one fact: the host announces the caller's own plan right after
+ * `run-start` (`src/run.ts`), and the script announces the plan it finalized on the log
+ * bus (the guest realm has no record channel), which the host parses back into this same
+ * event. Both carry the run id, and a reader keys the ladder by it, so a second
+ * announcement for the same run replaces the first instead of adding a second ladder.
+ */
+export declare const PROGRESS_PLAN_ANNOUNCE = "plugin:grok-workflow/progress/plan-announce";
+/** Tasks one announcement may carry; a longer plan is cut at this bound. */
+export declare const PLAN_ANNOUNCE_TASKS_LIMIT = 100;
+/** Code points one announced group header may occupy; longer headers are cut. */
+export declare const PLAN_ANNOUNCE_PHASE_CHARS = 200;
+/**
+ * The marker the guest script prefixes its announcement with on the log bus.
+ *
+ * The script realm has `log` and nothing else, so the announcement travels as one log
+ * line: this marker followed by a JSON array. `src/run.ts` parses a line that starts
+ * with it and drops any line that does not parse — a half-read plan is never recorded.
+ */
+export declare const PLAN_ANNOUNCE_MARKER = "__plan_announce__";
+/**
  * The optional event that names the summary draft the run actually ships.
  *
  * Not a lifecycle event: it announces no call and settles nothing, so a stream
@@ -293,6 +323,30 @@ export interface ProgressGuardianEnd {
     cancelled: boolean;
     findingCount: number;
 }
+/** One planned task as the panel's task ladder needs it. */
+export interface ProgressPlanAnnounceTask {
+    /** Plan task id (the report's `tasks[].id`), which keys the task's rows. */
+    id: string;
+    /** That task's progress group, already user-visible (`任务 1 · 标题`). */
+    phase: string;
+}
+/** Payload of {@link PROGRESS_PLAN_ANNOUNCE}: the plan this run will execute. */
+export interface ProgressPlanAnnounce {
+    runId: string;
+    tasks: ProgressPlanAnnounceTask[];
+}
+/**
+ * Apply the announcement bounds to one plan: at most
+ * {@link PLAN_ANNOUNCE_TASKS_LIMIT} tasks, each a non-empty id and a single-line
+ * header of at most {@link PLAN_ANNOUNCE_PHASE_CHARS} code points.
+ *
+ * The bounds live here, not at the two writers, because one of the writers is a log
+ * line the script realm produced: whatever reaches the record channel is bounded the
+ * same way whether it came from the host's own caller plan or from parsed text.
+ * @param tasks - the tasks to announce, in plan order.
+ * @returns the tasks that fit the bounds, in plan order.
+ */
+export declare function boundPlanAnnounceTasks(tasks: readonly ProgressPlanAnnounceTask[]): ProgressPlanAnnounceTask[];
 declare module '@deepseek-ai/dsh-session' {
     interface PluginRecordMap {
         /** Progress: the run announcement that creates the GUI node. */
@@ -313,6 +367,8 @@ declare module '@deepseek-ai/dsh-session' {
         'plugin:grok-workflow/progress/guardian-finding': ProgressGuardianFinding;
         /** Progress: the Guardian monitor settled for one run. */
         'plugin:grok-workflow/progress/guardian-end': ProgressGuardianEnd;
+        /** Progress: the plan the run will execute, announced once before its first call. */
+        'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce;
     }
 }
 /**
@@ -414,6 +470,8 @@ export interface WorkflowProgressRecorder {
             readonly name: string;
         };
     }): void;
+    /** Announce the plan this run will execute; a run this recorder did not announce is dropped. */
+    planAnnounce(runId: string, tasks: readonly ProgressPlanAnnounceTask[]): void;
     /** Add one member row to the run's node. */
     agentStart(runId: string, member: ProgressMember): void;
     /** Settle one member row (matched by `seq`). */

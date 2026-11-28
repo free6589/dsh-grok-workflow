@@ -29,6 +29,7 @@ import {
   PROGRESS_GUARDIAN_END,
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
+  PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
   normalizeProgressRecord,
@@ -145,6 +146,9 @@ describe('progress tab: the event contract', () => {
       PROGRESS_AGENT_END,
       PROGRESS_SUMMARY_FINAL_EVENT_TYPE,
       PROGRESS_SUMMARY_REJECTED_EVENT_TYPE,
+      // Not a lifecycle step either: it names the cards the band is drawn from before any
+      // call opens, and it is routed because an event the tab is never handed adds nothing.
+      PROGRESS_PLAN_ANNOUNCE,
       PROGRESS_GUARDIAN_START,
       PROGRESS_GUARDIAN_FINDING,
       PROGRESS_GUARDIAN_END,
@@ -666,6 +670,95 @@ describe('progress tab: the track', () => {
     expect(percentOf([])).toBeUndefined()
     // Mid-run it reads the same way: three of four rows have settled so far.
     expect(trackOf(members, undefined).percent).toEqual({ settled: 3, declared: 4, value: 75 })
+  })
+})
+
+describe('progress tab: the plan a run announces', () => {
+  /** Two announced tasks: the band a run must show before its first worker starts. */
+  const TWO_TASKS = [
+    { id: 't1', phase: '任务 1 · 修复登录' },
+    { id: 't2', phase: '任务 2 · 写文档' },
+  ]
+
+  it('folds the announcement, keeps the last whole plan and drops a half one', () => {
+    const [run] = foldProgressRuns([
+      rec(PROGRESS_RUN_START, { runId: 'run-1', name: '任务团队 · 2 个任务' }, 1, 1_000),
+      rec(PROGRESS_PLAN_ANNOUNCE, { runId: 'run-1', tasks: TWO_TASKS }, 2, 1_050),
+      // A replan replaces the plan it supersedes: the band follows the plan the run walks now.
+      rec(PROGRESS_PLAN_ANNOUNCE, { runId: 'run-1', tasks: [TWO_TASKS[1]!] }, 3, 1_060),
+      // A half entry names a card nobody could label, and it is not patched over: the
+      // announcement is dropped and the plan it arrived with stays the run's plan.
+      rec(PROGRESS_PLAN_ANNOUNCE, { runId: 'run-1', tasks: [{ id: 't3', phase: '' }] }, 4, 1_070),
+    ])
+    expect(run!.plan).toEqual([{ id: 't2', phase: '任务 2 · 写文档' }])
+    // A run that announced no plan carries no field at all — never `plan: []`.
+    const [plain] = foldProgressRuns([rec(PROGRESS_RUN_START, { runId: 'run-2', name: '任务团队' }, 1, 1_000)])
+    expect(plain).not.toHaveProperty('plan')
+  })
+
+  it('draws the whole announced band before any call, each card pending', () => {
+    // Zero members: not one worker has started, and the plan is the only thing that names
+    // the work. Every card is the engine's promise, so all of them read `pending`.
+    const track = deriveTrack(runFacts([], undefined, { plan: TWO_TASKS }), { labelFor })
+    const cards = track.nodes.filter((node) => node.kind === 'extra')
+    expect(cards.map((node) => [node.key, node.label, node.state])).toEqual([
+      ['phase:任务 1 · 修复登录', '任务 1 · 修复登录', 'pending'],
+      ['phase:任务 2 · 写文档', '任务 2 · 写文档', 'pending'],
+    ])
+    // The card's own chain is the empty one: three unreached capsules, never a missing row.
+    expect(cards.map((card) => card.chain?.map((slot) => [slot.state, slot.reached]))).toEqual([
+      [['pending', false], ['pending', false], ['pending', false]],
+      [['pending', false], ['pending', false], ['pending', false]],
+    ])
+    // The spine still reports the run, not the plan: no call ran, so `执行` is unreported.
+    expect(stageNode(track, 'execute').state).toBe('pending')
+    expect(track.percent).toBeUndefined()
+  })
+
+  it('fills the announced cards instead of opening a second card for the same phase', () => {
+    // The rows arrive out of plan order, and one task has none: the band is the plan's order,
+    // and each row lands in the card its phase names.
+    const track = deriveTrack(runFacts([
+      member(1, '任务 2 · 写文档', 'completed', { label: '执行' }),
+      member(2, '任务 1 · 修复登录', 'completed', { label: '执行' }),
+      member(3, '任务 1 · 修复登录', 'completed', { label: '检查' }),
+    ], 'completed', { plan: [...TWO_TASKS, { id: 't3', phase: '任务 3 · 补测试' }] }), { labelFor })
+    const cards = track.nodes.filter((node) => node.kind === 'extra')
+    expect(cards.map((node) => node.key)).toEqual([
+      'phase:任务 1 · 修复登录',
+      'phase:任务 2 · 写文档',
+      'phase:任务 3 · 补测试',
+    ])
+    expect(cards.map((card) => card.members.map((entry) => entry.seq))).toEqual([[2, 3], [1], []])
+    expect(cards.map((card) => card.state)).toEqual(['done', 'done', 'pending'])
+    // Every declared row is still in exactly one node: the plan adds cards, it hides none.
+    const rendered = track.nodes.flatMap((node) => node.members.map((entry) => entry.seq)).sort((left, right) => left - right)
+    expect(rendered).toEqual([1, 2, 3])
+    // A phase the plan never named keeps its own card, after the planned ones.
+    const extra = deriveTrack(runFacts([member(1, '任务 9 · 计划外', 'completed')], 'completed', { plan: TWO_TASKS }), { labelFor })
+    expect(extra.nodes.filter((node) => node.kind === 'extra').map((node) => node.key)).toEqual([
+      'phase:任务 1 · 修复登录',
+      'phase:任务 2 · 写文档',
+      'phase:任务 9 · 计划外',
+    ])
+  })
+
+  it('keeps the shape a run without a plan draws, card for card', () => {
+    const members = [
+      member(1, '任务 2 · 写文档', 'completed', { label: '执行' }),
+      member(2, '任务 1 · 修复登录', 'completed', { label: '执行' }),
+      member(3, undefined, 'completed', { label: '执行' }),
+    ]
+    const cards = (run: ProgressRunFacts) => deriveTrack(run, { labelFor }).nodes
+      .filter((node) => node.kind === 'extra')
+      .map((node) => [node.key, node.label, node.members.map((entry) => entry.seq)])
+    // No plan: the band is what the calls built, in the order they declared it — the two
+    // numbered cards as they arrived, then the card for the row that named no phase.
+    expect(cards(runFacts(members, 'completed'))).toEqual([
+      ['phase:任务 2 · 写文档', '任务 2 · 写文档', [1]],
+      ['phase:任务 1 · 修复登录', '任务 1 · 修复登录', [2]],
+      ['phase:', '', [3]],
+    ])
   })
 })
 

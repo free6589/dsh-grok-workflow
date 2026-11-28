@@ -8,6 +8,7 @@ import { Session as SessionClass } from '@deepseek-ai/dsh-session'
 import {
   PROGRESS_AGENT_END,
   PROGRESS_AGENT_START,
+  PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
 } from '../src/records.js'
@@ -223,6 +224,8 @@ type ProgressRun = {
   name: string
   anchorSeq: number
   members: ProgressMember[]
+  /** The plan the run announced, when the stream carried one; absent otherwise. */
+  plan?: Array<{ id: string, phase: string }>
   guardian?: {
     started: boolean
     armed: boolean
@@ -2964,19 +2967,62 @@ describe('client progress tab: the flowchart (three screens)', () => {
       }
     })
 
-    it('reads only the four run fields the mirror needs, so no fifth can go missing', () => {
+    it('reads only the run fields the mirror needs, so no field can go missing', () => {
       // The mirror is a hand-written copy: a field it reads but the shell never puts on the
-      // node is a field that silently reads `undefined` on a live session. The four are
-      // `members`, `stopReason`, `summaryFinalDraft` and `summaryRejected` — and the node
-      // must carry all four.
+      // node is a field that silently reads `undefined` on a live session. They are
+      // `members`, `stopReason`, `summaryFinalDraft`, `summaryRejected` and `plan` — and the
+      // node must carry all five.
+      const plan = [{ id: 't1', phase: '任务 1 · 修复登录' }]
       const events = streamOf(doneCalls, { summaryFinal: 1, stopReason: 'completed' })
+      const planAt = events.length - 2
+      events.splice(1, 0, { type: PROGRESS_PLAN_ANNOUNCE, data: { runId: 'r-story', tasks: plan }, seq: 2 })
       const tab = shell()
-      for (const event of events) tab.feed(event)
+      const fed: string[] = []
+      // Up to the announcement: the plan reaches the node's data at once.
+      for (const event of events.slice(0, planAt)) fed.push(tab.feed(event))
+      expect(fed).not.toContain('dropped')
+      expect((tab.run() as unknown as Record<string, unknown>).plan).toEqual(plan)
+      // …and it survives the `run-end` that follows it: the state is re-folded from itself on
+      // every later event, so a plan missing from the replay list is a plan the next event
+      // erases, exactly as a shipped draft once was.
+      for (const event of events.slice(planAt)) fed.push(tab.feed(event))
+      expect(fed).not.toContain('dropped')
       const data = tab.run() as unknown as Record<string, unknown>
-      expect(Object.keys(data)).toEqual(expect.arrayContaining(['members', 'stopReason', 'summaryFinalDraft', 'summaryRejected']))
+      expect(Object.keys(data)).toEqual(expect.arrayContaining(['members', 'stopReason', 'summaryFinalDraft', 'summaryRejected', 'plan']))
+      expect(data.plan).toEqual(plan)
       expect(data.summaryFinalDraft).toBe(1)
       expect(data.stopReason).toBe('completed')
       expect(Array.isArray(data.members)).toBe(true)
+    })
+
+    it('draws the announced plan ahead of the rows, and fills its cards instead of doubling them', () => {
+      // The mirror's own card band: with a plan it is the plan's order, and the row that
+      // lands under a phase joins that card rather than opening a second one.
+      const plan = [
+        { id: 't1', phase: '任务 1 · 修复登录' },
+        { id: 't2', phase: '任务 2 · 写文档' },
+      ]
+      const [run] = progress.fold([
+        { type: PROGRESS_RUN_START, data: { runId: 'r-plan', name: '任务团队' }, seq: 1 },
+        { type: PROGRESS_PLAN_ANNOUNCE, data: { runId: 'r-plan', tasks: plan }, seq: 2 },
+        { type: PROGRESS_AGENT_START, data: { runId: 'r-plan', seq: 1, label: '执行', phase: '任务 2 · 写文档', childId: 'c1' }, seq: 3 },
+        { type: PROGRESS_AGENT_END, data: { runId: 'r-plan', seq: 1, outcome: 'completed' }, seq: 4 },
+      ])
+      expect(run!.plan).toEqual(plan)
+      const cards = (progress.deriveTrack(run, (key: string) => key)?.nodes ?? []).filter((node) => node.kind === 'extra')
+      expect(cards.map((node) => [node.key, node.state])).toEqual([
+        ['phase:任务 1 · 修复登录', 'pending'],
+        ['phase:任务 2 · 写文档', 'done'],
+      ])
+      expect(cards.map((node) => node.members.map((entry) => entry.seq))).toEqual([[], [1]])
+      // A run that announced nothing keeps the band its calls built, with no plan field.
+      const [plain] = progress.fold([
+        { type: PROGRESS_RUN_START, data: { runId: 'r-plain', name: '任务团队' }, seq: 1 },
+        { type: PROGRESS_AGENT_START, data: { runId: 'r-plain', seq: 1, label: '执行', phase: '任务 1 · 修复登录', childId: 'c1' }, seq: 2 },
+      ])
+      expect(plain).not.toHaveProperty('plan')
+      expect((progress.deriveTrack(plain, (key: string) => key)?.nodes ?? []).filter((node) => node.kind === 'extra').map((node) => node.key))
+        .toEqual(['phase:任务 1 · 修复登录'])
     })
   })
 

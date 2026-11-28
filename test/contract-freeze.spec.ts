@@ -39,9 +39,9 @@ import {
  * 契约冻结钉子（wave-contract-2026-11-27）：只断言冻结面现状，不引入新行为。
  *
  * 冻结了什么（读端键 + 快照现状）：
- * - progress-tab 读端键：PROGRESS_EVENT_TYPES 9 项（顺序固定）、3 个事件常量、
+ * - progress-tab 读端键：PROGRESS_EVENT_TYPES 10 项（顺序固定）、3 个事件常量、
  *   DETAIL_FIELDS 7 项（顺序固定）、VIEW_TARGET/NODE_KIND。
- * - client 镜像白名单：src/client/index.js 内同名 PROGRESS_EVENT_TYPES 9 项、
+ * - client 镜像白名单：src/client/index.js 内同名 PROGRESS_EVENT_TYPES 10 项、
  *   DETAIL_FIELDS、VIEW/NODE 常量，与 typed 侧逐条一致。
  * - records 的 plugin 键：TERMINAL/ROUTING/DISPOSE 三个 plugin:grok-workflow/* 常量
  *   存在且互不相同；progress 六事件常量与 progress-tab 侧一致。
@@ -51,11 +51,11 @@ import {
  *
  * 三处不一致只登记不修行为（本文件断言现状，供 T2/T3/T4 引用 stub）：
  * - I1：src/progress-tab.ts 顶部注释写"四个 session 事件"（旧数），实际
- *   PROGRESS_EVENT_TYPES 为 9 项；注释未同步，不改逻辑。
+ *   PROGRESS_EVENT_TYPES 为 10 项；注释未同步，不改逻辑。
  * - I2：src/records.ts 注释写"same four types"（旧数），实际 recorder 六事件
  *   常量（run/agent-start/agent-end/run-end + summary-final/rejected）；不改逻辑。
  * - I3：src/client/index.js 注释"eight progress and Guardian"（旧数），实际
- *   白名单 9 项；不改逻辑。
+ *   白名单 10 项；不改逻辑。
  *
  * T2/T3/T4 引用方式：import { PROGRESS_EVENT_TYPES } from '../src/progress-tab.js'
  * 的 stub 直接复用本文件的 toEqual 冻结值；client 侧读 GROK_WORKFLOW_PROGRESS
@@ -68,6 +68,7 @@ const FROZEN_EVENTS = [
   'plugin:grok-workflow/progress/agent-end',
   'plugin:grok-workflow/progress/summary-final',
   'plugin:grok-workflow/progress/summary-rejected',
+  'plugin:grok-workflow/progress/plan-announce',
   'plugin:grok-workflow/progress/guardian-start',
   'plugin:grok-workflow/progress/guardian-finding',
   'plugin:grok-workflow/progress/guardian-end',
@@ -107,8 +108,8 @@ function clientProgress(): Record<string, unknown> {
   return progress!
 }
 
-describe('contract-freeze: progress-tab 读端键（9+3+7+2）', () => {
-  it('PROGRESS_EVENT_TYPES 冻结为 9 项且顺序固定', () => {
+describe('contract-freeze: progress-tab 读端键（10+3+7+2）', () => {
+  it('PROGRESS_EVENT_TYPES 冻结为 10 项且顺序固定', () => {
     expect([...PROGRESS_EVENT_TYPES]).toEqual([...FROZEN_EVENTS])
   })
 

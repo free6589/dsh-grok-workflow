@@ -3,7 +3,7 @@
  *
  * Context: two real sessions stopped opening because progress travelled as raw
  * `tool-workflow/*` session events (`ignorable != true` + unknown type = the
- * harness refuses the whole log). The fix moved all nine facts to the plugin
+ * harness refuses the whole log). The fix moved all ten facts to the plugin
  * record channel (`plugin:grok-workflow/progress/*` via `appendPluginRecord`,
  * every event `ignorable: true`). Old sessions still carry the retired names,
  * so the fold normalizes them on read — but nothing may *write* them again.
@@ -21,6 +21,7 @@ import {
   PROGRESS_GUARDIAN_END,
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
+  PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
   PROGRESS_SUMMARY_FINAL,
@@ -29,13 +30,14 @@ import {
 } from '../src/records.js'
 import { PROGRESS_EVENT_TYPES } from '../src/progress-tab.js'
 
-/** The nine facts one run writes, in fold order. */
+/** The ten facts one run writes, in fold order. */
 const NINE = [
   PROGRESS_RUN_START,
   PROGRESS_AGENT_START,
   PROGRESS_AGENT_END,
   PROGRESS_SUMMARY_FINAL,
   PROGRESS_SUMMARY_REJECTED,
+  PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_GUARDIAN_START,
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_END,
@@ -75,11 +77,11 @@ function recordFullRun(session: SessionType): string[] {
 }
 
 describe('session-poison-events: progress writes never poison the log', () => {
-  it('all nine lifecycle names live under the plugin record namespace', () => {
+  it('all ten lifecycle names live under the plugin record namespace', () => {
     for (const type of NINE) {
       expect(type.startsWith('plugin:grok-workflow/progress/')).toBe(true)
     }
-    // The routing whitelist carries the same nine, entry for entry: an event
+    // The routing whitelist carries the same ten, entry for entry: an event
     // named only here is routed away before the fold ever sees it.
     expect([...PROGRESS_EVENT_TYPES]).toEqual([...NINE])
   })

@@ -5,6 +5,27 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+### Added / 新增
+
+- **Progress panel shows the whole task list up front, status as lights / 进度面板开局即列出全部任务，状态收进灯光** —
+  The run announces its plan once before the first worker starts, so every planned
+  task gets a card immediately (pending grey) instead of appearing only when its
+  worker runs. Execute / check / review steps no longer open branch rows; they
+  light the six status dots on their own task card (blue doing, green done, grey
+  pending). Old sessions without an announcement render exactly as before.
+  / 任务开跑前先宣布一次完整计划，每个计划任务立刻有卡（灰色待办），不再等到
+  轮到它才出现。执行／检查／复核不再展开分支行，只点亮各自任务卡上的六灯
+  （蓝=进行中，绿=已完成，灰=待办）。没有宣布记录的旧会话保持原样。
+
+### Changed / 变化
+
+- **Progress event whitelist grows from 9 to 10 (plan-announce) / 进度事件白名单由 9 项增至 10 项** —
+  `PROGRESS_EVENT_TYPES` gains `plugin:grok-workflow/progress/plan-announce`
+  (typed side, client mirror, and the two frozen pin lists). Requires explicit
+  sign-off; the two freeze specs go red until their pin lists are extended.
+  / 白名单新增计划宣布事件（类型侧、客户端镜像、两处冻结钉子同步加一项），
+  需显式批准；冻结测试在钉子同步前会变红。
+
 ## [0.13.64] - 2026-11-28
 
 ### Added / 新增

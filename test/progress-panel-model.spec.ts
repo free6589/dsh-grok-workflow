@@ -53,10 +53,15 @@ interface ProgressRun {
   anchorSeq: number
   members: ProgressMember[]
   details: unknown[]
+  /** The steps the stream announced before its first call, when it announced them. */
+  plan?: ProgressPlanTask[]
   stopReason?: string
   summaryFinalDraft?: number
   summaryRejected?: { drafts: number, stage: string, reason: string }
 }
+
+/** One announced step: the phase header it will run under, and the run's own id for it. */
+interface ProgressPlanTask { id: string, phase: string }
 
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
@@ -280,6 +285,22 @@ function twoTaskRun(): ProgressRun {
     ],
     details: [],
   }
+}
+
+/**
+ * 计划在案: the stream announced all three steps before the first call opened.
+ *
+ * The announcement is the only place a card with no call can come from — 任务 3 is planned and
+ * not yet reached — which is exactly what a plan drawn up front is for.
+ */
+function plannedRun(): ProgressRun {
+  const run = twoTaskRun()
+  run.plan = [
+    { id: 'task-1', phase: '任务 1 · 建表' },
+    { id: 'task-2', phase: '任务 2 · 写文档' },
+    { id: 'task-3', phase: '任务 3 · 部署' },
+  ]
+  return run
 }
 
 /** 已完成: one task through both of its gates, and the first summary draft shipped. */
@@ -677,6 +698,102 @@ describe('the fork is seven levels, one box a place', () => {
     expect(rejected.calls).toEqual([])
     expect(rejected.openable).toBe(true)
     expect(rejected.state).toBe('failed')
+  })
+})
+
+describe('a declared plan收进任务卡', () => {
+  /** The rows every card of the picture carries, in recorded order. */
+  function carried(graph: PanelGraph): number[] {
+    const seqs: number[] = []
+    for (const node of graph.nodes) {
+      if (node.kind !== 'plan' && node.kind !== 'task' && node.kind !== 'summarize') continue
+      for (const row of node.calls) seqs.push(row.seq)
+    }
+    return seqs.sort((left, right) => left - right)
+  }
+
+  it('draws one card per planned task, including the one no call reached, and no branch at all', () => {
+    const graph = graphOf(plannedRun())
+    expect(graph.nodes.map((node) => node.id))
+      .toEqual(['start', 'plan', 't1', 't2', 't3', 'sum', 'accept', 'end'])
+    expect(graph.nodes.filter((node) => node.kind === 'sub')).toHaveLength(0)
+    // The branch column is empty, not removed: the headline still counts seven levels.
+    expect(graph.total).toBe(7)
+    expect(graph.nodes.some((node) => node.level === 3)).toBe(false)
+    // A card the run has not reached still names its own step, and carries no call.
+    const pending = boxOf(graph, 't3')
+    expect(pending.label).toBe('任务 3 · 部署')
+    expect(pending.calls).toEqual([])
+    expect(pending.state).toBe('pending')
+    expect(pending.openable).toBe(false)
+    // The cards the run did walk are the same cards, with the same rows.
+    expect(boxOf(graph, 't1').calls.map((row) => row.seq)).toEqual([2, 3, 4])
+    expect(boxOf(graph, 't2').calls.map((row) => row.seq)).toEqual([5])
+    expect(carried(graph)).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('keeps 执行/检查/复核 in the six lights of the card, and lights nothing else', () => {
+    const graph = graphOf(plannedRun())
+    expect(lightsOf(boxOf(graph, 't1').rings))
+      .toEqual(['plan:done', 'execute:done', 'check:done', 'review:pending', 'accept:pending', 'summarize:pending'])
+    expect(lightsOf(boxOf(graph, 't2').rings))
+      .toEqual(['plan:done', 'execute:doing', 'check:pending', 'review:pending', 'accept:pending', 'summarize:pending'])
+    // Nothing ran under the planned task yet: its own four work lights stay dark.
+    expect(lightsOf(boxOf(graph, 't3').rings))
+      .toEqual(['plan:done', 'execute:pending', 'check:pending', 'review:pending', 'accept:pending', 'summarize:pending'])
+    for (const node of graph.nodes.filter((box) => box.kind === 'task')) expect(node.rings).toHaveLength(6)
+    for (const node of graph.nodes.filter((box) => box.kind !== 'task')) expect(node.rings).toBeUndefined()
+    // A gate that broke still holds the card, exactly as it does without a plan.
+    const broken = graphOf({ ...failedRun(), plan: [{ id: 'task-1', phase: '任务 1 · 建表' }] })
+    expect(lightsOf(boxOf(broken, 't1').rings).slice(2, 5)).toEqual(['check:failed', 'review:pending', 'accept:failed'])
+  })
+
+  it('wires every card to the summary on one join, and draws no other wire', () => {
+    const graph = graphOf(plannedRun())
+    expect(graph.edges.map((edge) => `${edge.from} -> ${edge.to} (${edge.kind})`)).toEqual([
+      'start -> plan (chain)',
+      'plan -> t1 (fork)',
+      'plan -> t2 (fork)',
+      'plan -> t3 (fork)',
+      't1 -> sum (join)',
+      't2 -> sum (join)',
+      't3 -> sum (join)',
+      'sum -> accept (chain)',
+      'accept -> end (chain)',
+    ])
+    const ids = new Set(graph.nodes.map((node) => node.id))
+    for (const edge of graph.edges) {
+      expect(ids.has(edge.from), edge.from).toBe(true)
+      expect(ids.has(edge.to), edge.to).toBe(true)
+    }
+    // One picture, not two halves: everything the plan declared reaches the summary.
+    expect(reachableFrom(graph, 'start').size).toBe(graph.nodes.length)
+    // The text keeps the same structure: the planned card is written, no branch line is.
+    expect(graph.mermaid).toContain('  t3("任务 3 · 部署")')
+    expect(graph.mermaid).not.toContain('_s')
+  })
+
+  it('gives work the plan did not name a card of its own, and drops no row', () => {
+    const run = plannedRun()
+    run.members.push(member(6, '执行', '任务 3 · 部署', 'completed', 5))
+    run.members.push(member(7, '执行', '任务 9 · 计划外', 'completed', 6))
+    const graph = graphOf(run)
+    expect(graph.nodes.filter((node) => node.kind === 'task').map((node) => node.id))
+      .toEqual(['t1', 't2', 't3', 't9'])
+    expect(carried(graph)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('keeps the shape it drew before when no plan was announced', () => {
+    const run = twoTaskRun()
+    expect(run.plan).toBeUndefined()
+    const graph = graphOf(run)
+    expect(graph.nodes.map((node) => node.id))
+      .toEqual(['start', 'plan', 't1', 't2', 't1_s2', 't1_s3', 't1_s4', 't2_s5', 'sum', 'accept', 'end'])
+    expect(graph.nodes.filter((node) => node.kind === 'sub')).toHaveLength(4)
+    // An empty announcement is the same absence: it invents no card.
+    expect(graphOf({ ...twoTaskRun(), plan: [] }).nodes.map((node) => node.id))
+      .toEqual(graph.nodes.map((node) => node.id))
+    expect(graphOf({ ...twoTaskRun(), plan: [] }).edges).toEqual(graph.edges)
   })
 })
 
