@@ -5,6 +5,19 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
+  / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
+
+## [0.13.65] - 2026-11-29
+
+### Fixed / 修复
+
+- **进度页不再整页变色闪烁 / Progress page no longer flashes full-page color** —
+  之前整页铺蓝一闪一闪、任务做完又整页变绿盖住字，是状态颜色从小块里“跑”出来染了整页。现在颜色收回各自的小块：守卫颜色只在右上角小方块里，任务颜色只在任务卡上，整页保持白底。
+  守卫平时只在右上角小方块（绿=看着呢），点开才看详情；底部不再有常驻大块。
+  / Status colors escaped their badges and painted the whole page (blue flash, green cover). Now each color stays inside its own badge: Guardian color in the corner badge, task color on the task card, page stays white. Guardian rests as a corner badge, click for details, no bottom block.
+  **升级须知：不用迁移任何东西。** / **Upgrade note: nothing to migrate.**
+
 ### Added / 新增
 
 - **Progress panel shows the whole task list up front, status as lights / 进度面板开局即列出全部任务，状态收进灯光** —
