@@ -1,0 +1,426 @@
+{
+  "steps": [
+    "new session",
+    "grok on",
+    "sent tool task (114)",
+    "progress open=True",
+    "approved dock",
+    "run appeared=True"
+  ],
+  "widths": {
+    "1440_running": {
+      "vw": 1440,
+      "vh": 900,
+      "state": "running",
+      "cornerRect": {
+        "x": 1415,
+        "y": 94,
+        "w": 14,
+        "h": 14,
+        "area": 196
+      },
+      "fillRect": {
+        "x": 1418,
+        "y": 97,
+        "w": 8,
+        "h": 8,
+        "area": 64
+      },
+      "barRect": {
+        "x": 280,
+        "y": 76,
+        "w": 1153,
+        "h": 48,
+        "area": 55344
+      },
+      "progressRect": {
+        "x": 280,
+        "y": 76,
+        "w": 1153,
+        "h": 151,
+        "area": 174103
+      },
+      "detailsHidden": true,
+      "detailsExpanded": "false",
+      "detailsRect": {
+        "w": 0,
+        "h": 0,
+        "area": 0
+      },
+      "cornerPosition": "relative",
+      "cornerOverflow": "hidden",
+      "fillPosition": "absolute",
+      "fillInset": "2px",
+      "fillBg": "rgb(65, 118, 230)",
+      "fillAreaRatioToViewport": 4.9e-05,
+      "fillInsideCorner": true,
+      "cornerAtTopRight": true,
+      "guardianTiles": 4,
+      "dockFillBtn": false,
+      "emptyState": false
+    },
+    "1440": {
+      "vw": 1440,
+      "vh": 900,
+      "state": "running",
+      "cornerRect": {
+        "x": 1415,
+        "y": 94,
+        "w": 14,
+        "h": 14,
+        "area": 196
+      },
+      "fillRect": {
+        "x": 1418,
+        "y": 97,
+        "w": 8,
+        "h": 8,
+        "area": 64
+      },
+      "barRect": {
+        "x": 280,
+        "y": 76,
+        "w": 1153,
+        "h": 48,
+        "area": 55344
+      },
+      "progressRect": {
+        "x": 280,
+        "y": 76,
+        "w": 1153,
+        "h": 169,
+        "area": 194857
+      },
+      "detailsHidden": true,
+      "detailsExpanded": "false",
+      "detailsRect": {
+        "w": 0,
+        "h": 0,
+        "area": 0
+      },
+      "cornerPosition": "relative",
+      "cornerOverflow": "hidden",
+      "fillPosition": "absolute",
+      "fillInset": "2px",
+      "fillBg": "rgb(65, 118, 230)",
+      "fillAreaRatioToViewport": 4.9e-05,
+      "fillInsideCorner": true,
+      "cornerAtTopRight": true,
+      "guardianTiles": 4,
+      "dockFillBtn": false,
+      "emptyState": false
+    },
+    "768": {
+      "vw": 768,
+      "vh": 900,
+      "state": "running",
+      "cornerRect": {
+        "x": 743,
+        "y": 94,
+        "w": 14,
+        "h": 14,
+        "area": 196
+      },
+      "fillRect": {
+        "x": 746,
+        "y": 97,
+        "w": 8,
+        "h": 8,
+        "area": 64
+      },
+      "barRect": {
+        "x": 56,
+        "y": 76,
+        "w": 705,
+        "h": 48,
+        "area": 33840
+      },
+      "progressRect": {
+        "x": 56,
+        "y": 76,
+        "w": 705,
+        "h": 169,
+        "area": 119145
+      },
+      "detailsHidden": true,
+      "detailsExpanded": "false",
+      "detailsRect": {
+        "w": 0,
+        "h": 0,
+        "area": 0
+      },
+      "cornerPosition": "relative",
+      "cornerOverflow": "hidden",
+      "fillPosition": "absolute",
+      "fillInset": "2px",
+      "fillBg": "rgb(65, 118, 230)",
+      "fillAreaRatioToViewport": 9.3e-05,
+      "fillInsideCorner": true,
+      "cornerAtTopRight": true,
+      "guardianTiles": 4,
+      "dockFillBtn": false,
+      "emptyState": false
+    },
+    "390": {
+      "vw": 390,
+      "vh": 820,
+      "state": "running",
+      "cornerRect": {
+        "x": 365,
+        "y": 94,
+        "w": 14,
+        "h": 14,
+        "area": 196
+      },
+      "fillRect": {
+        "x": 368,
+        "y": 97,
+        "w": 8,
+        "h": 8,
+        "area": 64
+      },
+      "barRect": {
+        "x": 0,
+        "y": 76,
+        "w": 383,
+        "h": 48,
+        "area": 18384
+      },
+      "progressRect": {
+        "x": 0,
+        "y": 76,
+        "w": 383,
+        "h": 177,
+        "area": 67791
+      },
+      "detailsHidden": true,
+      "detailsExpanded": "false",
+      "detailsRect": {
+        "w": 0,
+        "h": 0,
+        "area": 0
+      },
+      "cornerPosition": "relative",
+      "cornerOverflow": "hidden",
+      "fillPosition": "absolute",
+      "fillInset": "2px",
+      "fillBg": "rgb(65, 118, 230)",
+      "fillAreaRatioToViewport": 0.0002,
+      "fillInsideCorner": true,
+      "cornerAtTopRight": true,
+      "guardianTiles": 4,
+      "dockFillBtn": false,
+      "emptyState": false
+    }
+  },
+  "details_open_running": {
+    "vw": 1440,
+    "vh": 900,
+    "state": "running",
+    "cornerRect": {
+      "x": 1415,
+      "y": 94,
+      "w": 14,
+      "h": 14,
+      "area": 196
+    },
+    "fillRect": {
+      "x": 1418,
+      "y": 97,
+      "w": 8,
+      "h": 8,
+      "area": 64
+    },
+    "barRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 235,
+      "area": 270955
+    },
+    "progressRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 338,
+      "area": 389714
+    },
+    "detailsHidden": false,
+    "detailsExpanded": "true",
+    "detailsRect": {
+      "x": 284,
+      "y": 120,
+      "w": 1145,
+      "h": 181,
+      "area": 207245
+    },
+    "cornerPosition": "relative",
+    "cornerOverflow": "hidden",
+    "fillPosition": "absolute",
+    "fillInset": "2px",
+    "fillBg": "rgb(65, 118, 230)",
+    "fillAreaRatioToViewport": 4.9e-05,
+    "fillInsideCorner": true,
+    "cornerAtTopRight": true,
+    "guardianTiles": 4,
+    "dockFillBtn": false,
+    "emptyState": false
+  },
+  "details_closed_after_running": {
+    "vw": 1440,
+    "vh": 900,
+    "state": "running",
+    "cornerRect": {
+      "x": 1415,
+      "y": 94,
+      "w": 14,
+      "h": 14,
+      "area": 196
+    },
+    "fillRect": {
+      "x": 1418,
+      "y": 97,
+      "w": 8,
+      "h": 8,
+      "area": 64
+    },
+    "barRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 48,
+      "area": 55344
+    },
+    "progressRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 151,
+      "area": 174103
+    },
+    "detailsHidden": true,
+    "detailsExpanded": "false",
+    "detailsRect": {
+      "w": 0,
+      "h": 0,
+      "area": 0
+    },
+    "cornerPosition": "relative",
+    "cornerOverflow": "hidden",
+    "fillPosition": "absolute",
+    "fillInset": "2px",
+    "fillBg": "rgb(65, 118, 230)",
+    "fillAreaRatioToViewport": 4.9e-05,
+    "fillInsideCorner": true,
+    "cornerAtTopRight": true,
+    "guardianTiles": 4,
+    "dockFillBtn": false,
+    "emptyState": false
+  },
+  "caught_running": true,
+  "final_state": "running",
+  "details_open_final": {
+    "vw": 1440,
+    "vh": 900,
+    "state": "running",
+    "cornerRect": {
+      "x": 1415,
+      "y": 94,
+      "w": 14,
+      "h": 14,
+      "area": 196
+    },
+    "fillRect": {
+      "x": 1418,
+      "y": 97,
+      "w": 8,
+      "h": 8,
+      "area": 64
+    },
+    "barRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 235,
+      "area": 270955
+    },
+    "progressRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 356,
+      "area": 410468
+    },
+    "detailsHidden": false,
+    "detailsExpanded": "true",
+    "detailsRect": {
+      "x": 284,
+      "y": 120,
+      "w": 1145,
+      "h": 181,
+      "area": 207245
+    },
+    "cornerPosition": "relative",
+    "cornerOverflow": "hidden",
+    "fillPosition": "absolute",
+    "fillInset": "2px",
+    "fillBg": "rgb(65, 118, 230)",
+    "fillAreaRatioToViewport": 4.9e-05,
+    "fillInsideCorner": true,
+    "cornerAtTopRight": true,
+    "guardianTiles": 4,
+    "dockFillBtn": false,
+    "emptyState": false
+  },
+  "details_closed_final": {
+    "vw": 1440,
+    "vh": 900,
+    "state": "running",
+    "cornerRect": {
+      "x": 1415,
+      "y": 94,
+      "w": 14,
+      "h": 14,
+      "area": 196
+    },
+    "fillRect": {
+      "x": 1418,
+      "y": 97,
+      "w": 8,
+      "h": 8,
+      "area": 64
+    },
+    "barRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 48,
+      "area": 55344
+    },
+    "progressRect": {
+      "x": 280,
+      "y": 76,
+      "w": 1153,
+      "h": 169,
+      "area": 194857
+    },
+    "detailsHidden": true,
+    "detailsExpanded": "false",
+    "detailsRect": {
+      "w": 0,
+      "h": 0,
+      "area": 0
+    },
+    "cornerPosition": "relative",
+    "cornerOverflow": "hidden",
+    "fillPosition": "absolute",
+    "fillInset": "2px",
+    "fillBg": "rgb(65, 118, 230)",
+    "fillAreaRatioToViewport": 4.9e-05,
+    "fillInsideCorner": true,
+    "cornerAtTopRight": true,
+    "guardianTiles": 4,
+    "dockFillBtn": false,
+    "emptyState": false
+  }
+}
