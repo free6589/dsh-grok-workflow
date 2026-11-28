@@ -2382,7 +2382,7 @@
       // lines below stay in the DOM for the reader who opened them and for the tests that
       // read them, but collapsed they answer `hidden`, so the page's first screen is the
       // figure instead of two meta sentences.
-      '.gw-progress-corner { position: static; flex: none; align-self: center; width: 14px; height: 14px; margin: 0; margin-inline-start: 0; padding: 0; border: 1px solid var(--dsw-alias-border-l2, currentColor); border-radius: 3px; background: transparent; cursor: pointer; }',
+      '.gw-progress-corner { position: relative; flex: none; align-self: center; width: 14px; height: 14px; margin: 0; margin-inline-start: 0; padding: 0; border: 1px solid var(--dsw-alias-border-l2, currentColor); border-radius: 3px; background: transparent; cursor: pointer; overflow: hidden; }',
       '.gw-progress-corner:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }',
       '.gw-progress-corner-fill { position: absolute; inset: 2px; border-radius: 1px; background: var(--dsw-alias-state-idle-primary); }',
       '.gw-progress-corner-fill[data-state="waiting"] { background: var(--dsw-alias-state-business-primary); }',
