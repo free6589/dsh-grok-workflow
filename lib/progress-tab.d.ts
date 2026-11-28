@@ -30,9 +30,10 @@
  *   failure for the aggregate (card, segment, bar) while the failed row keeps its own mark
  *   (`recoveredFailureSeqs`). Red therefore means "still broken now", never "was broken".
  */
+import type { ProgressPlanAnnounceTask } from './records.js';
 /**
- * The nine progress and Guardian lifecycle records the tab folds — and, in the bundle, the
- * whitelist the host routes the tab by.
+ * The ten progress records the tab folds — and, in the bundle, the whitelist the host routes
+ * the tab by.
  *
  * One name, two homes, one list: this copy is what {@link foldProgressRuns} reads, and
  * `src/client/index.js` carries the same constant (served verbatim, so it cannot import this
@@ -42,6 +43,11 @@
  * it, an event named only there is handed over and silently ignored. Both failures are
  * invisible on screen, so `test/progress-tab.spec.ts` compares the shipped list with this
  * one and fails on a single missing or extra entry.
+ *
+ * Not every entry is a lifecycle step: `summary-final`, `summary-rejected` and
+ * `plan-announce` only ever *add* a reading of a run (the draft that shipped, the verdict
+ * that stopped it, the plan it will walk), and they are still routed, because an event the
+ * host never hands the tab cannot add anything either.
  *
  * The names moved house (from `tool-workflow/*` session events to
  * `plugin:grok-workflow/progress/*` plugin records — same facts, same shapes, a channel
@@ -53,7 +59,7 @@
  * values to a node and never decides a state, so it is not a lifecycle event and does not
  * belong in the routing list ({@link PROGRESS_DETAIL_EVENT_TYPE}).
  */
-export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/run-end"];
+export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/plan-announce", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/run-end"];
 /**
  * The optional detail payload, kept apart from {@link PROGRESS_EVENT_TYPES} on purpose.
  *
@@ -157,6 +163,13 @@ export interface ProgressRunFacts {
     /** Engine stop reason from `run-end`; absent while the run is open. */
     stopReason?: string;
     members: ProgressMemberFact[];
+    /**
+     * The plan the run announced, when the stream said so (see {@link PROGRESS_PLAN_ANNOUNCE}).
+     *
+     * Absent — never an empty list — when no announcement arrived: a run that never declared a
+     * plan must render the band its calls built, and `plan: []` would claim a plan of no tasks.
+     */
+    plan?: ProgressPlanAnnounceTask[];
     /** Guardian liveness state, present only when this build recorded it. */
     guardian?: ProgressGuardianFacts;
     /** Level-1 detail payloads the stream carried for this run, in arrival order. */

@@ -14,7 +14,7 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { WorkflowRun, WorkflowStartRequest, WorkflowStopReason } from '@deepseek-ai/dsh-workflow'
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
-import { namingLanguageFromSettings } from './naming.js'
+import { namingLanguageFromSettings, taskGroupTitle } from './naming.js'
 import type { NamingLanguage } from './naming.js'
 import {
   FIXED_MAX_ACTIVE_RUNS, FIXED_MAX_ACTIVE_RUNS_TOTAL, FIXED_RECORD_LIMIT, FIXED_RECORD_RUNS,
@@ -33,9 +33,11 @@ import type { DeliveryView } from './delivery/index.js'
 import { assertWorkflowReport, failureReport, guardOf, shippedSummaryDraft, summaryGateOutcome } from './report.js'
 import {
   appendUnloadNotice,
+  boundPlanAnnounceTasks,
   callSiteFrames,
   classifyDisposeTrigger,
   createWorkflowProgressRecorder,
+  PLAN_ANNOUNCE_MARKER,
   PROGRESS_GUARDIAN_END,
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
@@ -43,7 +45,7 @@ import {
   recordDispose,
   recordRouting,
 } from './records.js'
-import type { DisposeDrain, DisposeRecord, DisposeRunInfo } from './records.js'
+import type { DisposeDrain, DisposeRecord, DisposeRunInfo, ProgressPlanAnnounceTask } from './records.js'
 import { createMemoryArchiver, memberFromEnd, memberFromStart, roundArchiveEvidence, roundArchiveSummary } from './memory/recorder.js'
 import { RELAY_SOURCE_KIND } from './answer.js'
 import { redactDeep, redactError, redactSecrets } from './redact.js'
@@ -739,6 +741,39 @@ export function progressNamingLanguage(ctx: Context): NamingLanguage {
 }
 
 /**
+ * Parse one plan-announcement log line into the tasks it carries.
+ *
+ * The guest script has `log` and no record channel, so the plan it finalized travels
+ * as {@link PLAN_ANNOUNCE_MARKER} followed by a JSON array of `{ id, phase }`. The
+ * whole line is the unit of trust: a line that does not parse, that is not an array,
+ * or that holds an entry which is not a string id plus a string phase yields nothing.
+ * A half-read plan would put tasks on the panel that the run never had, which is worse
+ * than a plan the panel learns late from the calls themselves.
+ * @param line - one `workflow/log` message.
+ * @returns the announced tasks (bounded), or `undefined` when the line is not a complete announcement.
+ */
+export function parsePlanAnnounce(line: string): ProgressPlanAnnounceTask[] | undefined {
+  if (!line.startsWith(PLAN_ANNOUNCE_MARKER)) return undefined
+  const payload = line.slice(PLAN_ANNOUNCE_MARKER.length).trim()
+  if (payload === '') return undefined
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(payload)
+  } catch {
+    return undefined
+  }
+  if (!Array.isArray(parsed)) return undefined
+  const tasks: ProgressPlanAnnounceTask[] = []
+  for (const entry of parsed as unknown[]) {
+    if (entry === null || typeof entry !== 'object') return undefined
+    const { id, phase } = entry as { id?: unknown, phase?: unknown }
+    if (typeof id !== 'string' || typeof phase !== 'string') return undefined
+    tasks.push({ id, phase })
+  }
+  return boundPlanAnnounceTasks(tasks)
+}
+
+/**
  * Repair the parts of a stopped run's value that the report format insists on.
  *
  * Two shapes are legal in a report but not guaranteed when the engine was stopped
@@ -975,11 +1010,14 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     ? options.steering.sessionId.trim()
     : ''
   const steeringToken = steeringSession === '' ? undefined : mintSteeringToken()
+  // One read of the copy language: the request names the run and its phases with it,
+  // and the plan announcement below spells its group headers with the same words.
+  const namingLanguage = progressNamingLanguage(ctx)
   const request = buildWorkflowRequest(
     objective,
     callerTasks,
     config,
-    progressNamingLanguage(ctx),
+    namingLanguage,
     carryover,
     busyHint,
     inheritance,
@@ -1397,9 +1435,16 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     // signal; the rescue line is additionally parsed for seq + guidance and
     // executed (a queued recovery message, without interrupting active work). A bus without log events costs
     // both, never the run.
+    // The same bus also carries the script's plan announcement: the guest realm has
+    // `log` and no record channel, so the plan it finalized arrives as one marked
+    // line and is recorded as the same event the caller-plan path writes above.
     listen(() => ctx.on('workflow/log', (info, message) => {
       guardian.runHeartbeat(info)
-      if (typeof message === 'string' && message.includes('guardian rescue')) guardian.noteRescue(info, message)
+      if (typeof message !== 'string') return
+      if (message.includes('guardian rescue')) guardian.noteRescue(info, message)
+      if (progress === undefined || !message.startsWith(PLAN_ANNOUNCE_MARKER)) return
+      const announced = parsePlanAnnounce(message)
+      if (announced !== undefined) progress.planAnnounce(String(info.id), announced)
     }))
   }
   // Registration is the last step before the run's own `try`: everything that can
@@ -1492,6 +1537,19 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
       // The node is announced before the script can produce anything, which is
       // what turns "several minutes of empty window" into a live row (t43).
       progress?.runStart(run)
+      // A caller plan is known here, before the first child call, so the panel can
+      // draw every one of its tasks without waiting for a worker to name the group.
+      // A planner plan does not exist yet: the script announces that one on the log
+      // bus, which the listener above parses into this same event.
+      const callerPlan = request.args.tasks
+      if (Array.isArray(callerPlan) && callerPlan.length > 0) {
+        progress?.planAnnounce(run.id, callerPlan.map((task, index) => ({
+          id: task.id,
+          // Same header the worker row carries (`taskGroupTitle`), so the plan row
+          // and the calls that fill it land in one group.
+          phase: taskGroupTitle(index + 1, task.title, namingLanguage),
+        })))
+      }
       // Persist the Guardian header before adopt(), whose first sweep can
       // synchronously discover a stale child buffered before run adoption.
       recordGuardianProgress(PROGRESS_GUARDIAN_START, {

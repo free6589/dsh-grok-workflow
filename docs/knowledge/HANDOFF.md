@@ -7165,3 +7165,6 @@ Issue #1 状态评论 issuecomment-6927842856。
 ## 2026-11-28 — Round29记忆小工增量行（只补三份记忆，不写产品代码，主代理CONFIRMED直接引用）
 - **做了什么**：只出三份记忆增量行、未写产品代码。主线 `36f89b2`=`origin/main`树干净`CONFIRMED`；CI三连绿`46076756913`/`46079310443`/`46081151435`；R16棚内口径复核+证据未合入（`fix/r16-recount-29@36f89b2`，8绿1红N9缺源）；日志十七轮（R17-A警告簇hygiene、D-003证伪复核、C1/R16维持）；live仍`#v0.13.61`、stash三条原位；分支一个没动。
 - **下一步**：分支不动、合流另行定（R16棚`fix/r16-recount-29`去留由主代理判）→ 亲手改live（改前快照，等远端绿后再动，主代理亲手改）；每步先`status`确认，禁`-D`/force-push/动tag/publish/动live重启、不提交不push。
+## 2026-11-28 — Task35任务显示实现完成，待冻结sign-off后提交（fix/task-display-35棚内）
+- **做了什么**：plan-announce三路改完：writer（records/run/script）+fold/track（计划卡优先，plan缺席形状不变）+面板（分支收卡、六灯唯一状态）+三处spec增量；last-wins裁决落定；证据`.rsi/evidence/task-display-35/`（三宽形状+273绿）；记忆STATE一行+CHANGELOG双语Unreleased小节；冻结文件未动。
+- **下一步**：lead批sign-off（白名单9→10）→ 同步改`test/contract-freeze.spec.ts` FROZEN_EVENTS + `test/session-poison-events.spec.ts` NINE → 全量重跑 → `git add -A && git commit`（fix/task-display-35，不merge不push）→ 向lead回执（改动+新commit+测试结果+可合流否+本地验证方式）。冻结批准前不提交。

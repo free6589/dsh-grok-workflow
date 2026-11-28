@@ -11,7 +11,7 @@ import type { Session } from '@deepseek-ai/dsh-session';
 import type { WorkflowRun } from '@deepseek-ai/dsh-workflow';
 import type { NamingLanguage } from './naming.js';
 import type { DeliveryView } from './delivery/index.js';
-import type { DisposeRecord } from './records.js';
+import type { DisposeRecord, ProgressPlanAnnounceTask } from './records.js';
 import type { NormalizedTask, ResolvedConfig, WorkflowReport } from './types.js';
 /** Minimal logger surface used by the runtime modules. */
 export interface WorkflowLogger {
@@ -260,6 +260,19 @@ export interface RunOutcome {
  * @returns the language the panel should render in.
  */
 export declare function progressNamingLanguage(ctx: Context): NamingLanguage;
+/**
+ * Parse one plan-announcement log line into the tasks it carries.
+ *
+ * The guest script has `log` and no record channel, so the plan it finalized travels
+ * as {@link PLAN_ANNOUNCE_MARKER} followed by a JSON array of `{ id, phase }`. The
+ * whole line is the unit of trust: a line that does not parse, that is not an array,
+ * or that holds an entry which is not a string id plus a string phase yields nothing.
+ * A half-read plan would put tasks on the panel that the run never had, which is worse
+ * than a plan the panel learns late from the calls themselves.
+ * @param line - one `workflow/log` message.
+ * @returns the announced tasks (bounded), or `undefined` when the line is not a complete announcement.
+ */
+export declare function parsePlanAnnounce(line: string): ProgressPlanAnnounceTask[] | undefined;
 export declare function keepCancelledWork(value: unknown, objective: string, config: ResolvedConfig, phase: string, message: string): WorkflowReport | undefined;
 export declare function runWorkflow(options: RunWorkflowOptions): Promise<RunOutcome>;
 //# sourceMappingURL=run.d.ts.map

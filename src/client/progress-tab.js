@@ -45,14 +45,14 @@
     // there, so a host-added view turns that spec red instead of folding us silently.
     const PROGRESS_VIEW_ORDER = 5
     /**
-     * The nine progress and Guardian lifecycle records the tab folds; all others are ignored.
+     * The ten progress records the tab folds; all others are ignored.
      *
      * The names moved house (from `tool-workflow/*` session events to
      * `plugin:grok-workflow/progress/*` plugin records — same facts, a channel the
-     * harness never rejects); the semantics did not. `summary-final` belongs on this
-     * list and not only in the fold's own special case: an event type the view
-     * definition does not match never reaches the tab, so a claim the recorder
-     * wrote would be dropped before any folding could see it.
+     * harness never rejects); the semantics did not. `summary-final`, `summary-rejected` and
+     * `plan-announce` belong on this list and not only in the fold's own special cases: an
+     * event type the view definition does not match never reaches the tab, so a claim the
+     * recorder wrote would be dropped before any folding could see it.
      */
     const PROGRESS_EVENT_TYPES = [
       'plugin:grok-workflow/progress/run-start',
@@ -60,6 +60,7 @@
       'plugin:grok-workflow/progress/agent-end',
       'plugin:grok-workflow/progress/summary-final',
       'plugin:grok-workflow/progress/summary-rejected',
+      'plugin:grok-workflow/progress/plan-announce',
       'plugin:grok-workflow/progress/guardian-start',
       'plugin:grok-workflow/progress/guardian-finding',
       'plugin:grok-workflow/progress/guardian-end',
@@ -141,6 +142,16 @@
      */
     const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = 'plugin:grok-workflow/progress/summary-rejected'
     const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE_LEGACY = 'tool-workflow/summary-rejected'
+
+    /**
+     * The event that announces the run's plan before its first call opens.
+     *
+     * Mirror of `PROGRESS_PLAN_ANNOUNCE` in `src/records.ts`; a stream without it renders
+     * exactly what it rendered before. It belongs on {@link PROGRESS_EVENT_TYPES}: that list
+     * is the routing whitelist the view definition's `match` reads, and a record it does not
+     * name never reaches the tab, so the fold below would never see the plan at all.
+     */
+    const PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE = 'plugin:grok-workflow/progress/plan-announce'
 
     /**
      * The numbered summary-draft names, this half's copy of `src/naming.ts`
@@ -329,6 +340,23 @@
       return fields
     }
 
+    /** Read the plan one announcement carries, or nothing when it is not a whole plan. */
+    function progressReadPlan(value) {
+      if (!Array.isArray(value) || value.length === 0) return undefined
+      const tasks = []
+      for (const entry of value) {
+        const task = progressRecord(entry)
+        if (task === undefined) return undefined
+        const id = typeof task.id === 'string' ? task.id : ''
+        const phase = typeof task.phase === 'string' ? task.phase : ''
+        // A half-entry would draw a card for a step nobody can name, and keeping the rest
+        // would silently shorten the plan the run declared: the whole announcement goes.
+        if (id.trim() === '' || phase.trim() === '') return undefined
+        tasks.push({ id, phase })
+      }
+      return tasks
+    }
+
     /**
      * Fold recorded events into runs (mirror of `foldProgressRuns` in `src/progress-tab.ts`).
      *
@@ -355,6 +383,7 @@
           members: [],
           settlements: new Map(),
           details: [],
+          plan: undefined,
           startedAt: record.time,
         })
       }
@@ -368,7 +397,8 @@
         const isDetail = type === PROGRESS_DETAIL_EVENT_TYPE
         const isSummaryFinal = type === PROGRESS_SUMMARY_FINAL_EVENT_TYPE || type === PROGRESS_SUMMARY_FINAL_EVENT_TYPE_LEGACY
         const isSummaryRejected = type === PROGRESS_SUMMARY_REJECTED_EVENT_TYPE || type === PROGRESS_SUMMARY_REJECTED_EVENT_TYPE_LEGACY
-        if (runId === undefined || (!isDetail && !isSummaryFinal && !isSummaryRejected && PROGRESS_EVENT_TYPES.indexOf(type) === -1)) continue
+        const isPlanAnnounce = type === PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE
+        if (runId === undefined || (!isDetail && !isSummaryFinal && !isSummaryRejected && !isPlanAnnounce && PROGRESS_EVENT_TYPES.indexOf(type) === -1)) continue
         const draft = drafts.get(runId)
         if (draft === undefined) continue
         if (seq < draft.anchorSeq) draft.anchorSeq = seq
@@ -405,6 +435,14 @@
           if (draft.summaryRejected === undefined) {
             draft.summaryRejected = { drafts: Math.trunc(rejectedDrafts), stage: data.stage, reason: rejectedReason }
           }
+          continue
+        }
+        if (isPlanAnnounce) {
+          // Last valid declaration wins (the rule `src/records.ts` states for this record):
+          // a replanned or extended plan replaces the one it supersedes.
+          const plan = progressReadPlan(data.tasks)
+          if (plan === undefined) continue
+          draft.plan = plan
           continue
         }
         if (type === 'plugin:grok-workflow/progress/guardian-start') {
@@ -485,6 +523,7 @@
           anchorSeq: draft.anchorSeq,
           members: draft.members,
           details: draft.details,
+          ...draft.plan === undefined ? {} : { plan: draft.plan },
           guardian: draft.guardian,
           startedAt: draft.startedAt,
           endedAt: draft.endedAt,
@@ -890,8 +929,21 @@
         // slot. A row that declared no phase still gets a node, so the track and the
         // percentage never count different rows. Numbered tasks sort by number, then the
         // guardian card, then whatever named no number where it arrived.
+        // An announced plan goes first: its cards exist before any call does, and each one
+        // is filled by the rows that later land under its phase. Two steps under one phase
+        // share one card, because a card is keyed by its phase.
         if (stage.key === 'execute') {
-          const band = extras.slice()
+          const band = []
+          for (const task of Array.isArray(run.plan) ? run.plan : []) {
+            if (task === null || typeof task !== 'object' || typeof task.phase !== 'string') continue
+            if (band.some((card) => card.phase === task.phase)) continue
+            band.push({ phase: task.phase, members: [] })
+          }
+          for (const extra of extras) {
+            const planned = band.find((card) => card.phase === extra.phase)
+            if (planned === undefined) band.push(extra)
+            else planned.members.push(...extra.members)
+          }
           if (unphased.length > 0) band.push({ phase: '', members: unphased })
           for (const card of orderProgressTaskCards(band)) nodes.push(cardNode(card))
         }
@@ -1490,6 +1542,38 @@
     }
 
     /**
+     * The cards a declared plan names, in the order it declared them.
+     *
+     * A plan task is named the way the recorder names it: the phase the engine announced
+     * (`任务 2 · 建表`). Its number comes off that name through the same reader the work rows
+     * use (`progressTaskNumber`), so a card and the rows that serve it cannot disagree about
+     * which task they are. A string entry *is* the name, an entry may also spell `number` and
+     * `title`, and an entry that names nothing declares no card.
+     * @param plan - the run's declared plan, when the stream carried one.
+     * @returns one `{ number, phase }` per declared card, in declared order.
+     */
+    function panelPlanCards(plan) {
+      if (!Array.isArray(plan)) return []
+      const cards = []
+      for (const entry of plan) {
+        const phase = typeof entry === 'string'
+          ? entry
+          : entry === null || typeof entry !== 'object'
+            ? ''
+            : typeof entry.phase === 'string'
+              ? entry.phase
+              : typeof entry.title === 'string' ? entry.title : ''
+        const spelled = entry !== null && typeof entry === 'object' && typeof entry.number === 'number' && Number.isFinite(entry.number)
+          ? Math.trunc(entry.number)
+          : undefined
+        const number = spelled === undefined ? progressTaskNumber(phase) : spelled
+        if (number === undefined && phase === '') continue
+        cards.push({ number, phase: phase === '' ? undefined : phase })
+      }
+      return cards
+    }
+
+    /**
      * Which box every row belongs to.
      *
      * A row that names a leg belongs to that leg: `执行` / `检查` / `复核` rows are the work
@@ -1499,13 +1583,18 @@
      * rows it belongs to the task of the row in front of it, which is the box the run had
      * reached when it declared the call (the rule `deriveProgressFlow` already applies).
      *
-     * Work rows group by the plan task their **phase** names — one group per number, in number
-     * order, then at most one group for the work that names no number at all. The phase is the
-     * grouping fact and never a leg.
+     * Work rows group by the plan task their **phase** names — one group per number, then at
+     * most one group for the work that names no number at all. The phase is the grouping fact
+     * and never a leg. When the stream declared a plan, the plan is the list of cards: one per
+     * declared task, in plan order, and a task the run has not reached yet is a card with no
+     * row in it. Work the plan did not name still gets a card of its own, so a declared call
+     * never falls out of the picture (contract §26). A run with no plan keeps the work's own
+     * groups, which is the same shape it drew before a plan existed.
      * @param rows - the picture's rows, in recorded order.
-     * @returns `{ plan, sum, tasks }`, with `tasks` in drawing order.
+     * @param declaredPlan - the run's declared plan tasks, when the stream carried one.
+     * @returns `{ plan, sum, tasks, planned }`, with `tasks` in drawing order.
      */
-    function panelBoxRows(rows) {
+    function panelBoxRows(rows, declaredPlan) {
       const work = []
       const plan = []
       const sum = []
@@ -1548,13 +1637,31 @@
         if (group === undefined) numbered.set(number, [row, ...riding])
         else group.push(row, ...riding)
       }
-      const tasks = [...numbered.keys()]
-        .sort((left, right) => left - right)
-        .map((number) => ({ id: panelTaskId(number), number, rows: numbered.get(number).sort(panelRecordedOrder) }))
-      if (unnumbered.length > 0) {
-        tasks.push({ id: panelTaskId(undefined), number: undefined, rows: unnumbered.sort(panelRecordedOrder) })
+      const declared = panelPlanCards(declaredPlan)
+      const cards = []
+      const byId = new Map()
+      const cardOf = (number, phase) => {
+        const id = panelTaskId(number)
+        const existing = byId.get(id)
+        if (existing !== undefined) return existing
+        const card = { id, number, rows: [], ...phase === undefined ? {} : { phase } }
+        byId.set(id, card)
+        cards.push(card)
+        return card
       }
-      return { plan: plan.sort(panelRecordedOrder), sum: sum.sort(panelRecordedOrder), tasks }
+      // The plan is the list of cards: one per declared task, in plan order, reached or not.
+      for (const card of declared) cardOf(card.number, card.phase)
+      // Work the plan did not name still gets a card, so no declared call is dropped.
+      for (const number of [...numbered.keys()].sort((left, right) => left - right)) cardOf(number, undefined)
+      for (const [number, own] of numbered) byId.get(panelTaskId(number)).rows.push(...own)
+      if (unnumbered.length > 0) cardOf(undefined, undefined).rows.push(...unnumbered)
+      const tasks = cards.map((card) => ({
+        id: card.id,
+        number: card.number,
+        rows: card.rows.sort(panelRecordedOrder),
+        ...card.phase === undefined ? {} : { phase: card.phase },
+      }))
+      return { plan: plan.sort(panelRecordedOrder), sum: sum.sort(panelRecordedOrder), tasks, planned: declared.length > 0 }
     }
 
     /**
@@ -1656,6 +1763,10 @@
      * from an earlier render, so a replanned run draws the tasks it really walked and the
      * picture changes with the events (contract §26).
      *
+     * When the run facts carry a plan, the plan's cards are the picture's tasks and the branch
+     * column stays empty: 执行/检查/复核 are folded into each card's six lights instead of
+     * hanging under it as nodes of their own.
+     *
      * Labels are resolved here, through the reader's own dictionary, because the mermaid text
      * is the structural source of truth and has to carry the words a reader would see.
      * @param run - folded run facts.
@@ -1674,7 +1785,7 @@
         ? 'pending'
         : run.stopReason === 'completed' ? 'done' : run.stopReason === 'cancelled' ? 'cancelled' : 'failed'
       const rows = panelRows(run)
-      const boxes = panelBoxRows(rows)
+      const boxes = panelBoxRows(rows, run.plan)
       // A shipped draft wins over a rejected claim: the recorder never writes both, a
       // hand-written stream could, and the page must not deny a draft the run really shipped.
       const rejected = run.summaryFinalDraft === undefined ? run.summaryRejected : undefined
@@ -1693,7 +1804,9 @@
         id: task.id,
         kind: 'task',
         level: 2,
-        label: panelTaskLabel(task.rows, say),
+        // A card the plan declared carries the plan's own name even when no row reached it;
+        // otherwise the phase the recorder wrote on the work is the card's name.
+        label: task.phase === undefined ? panelTaskLabel(task.rows, say) : task.phase,
         state: progressNodeState(task.rows, ended),
         current: false,
         calls: task.rows,
@@ -1702,31 +1815,37 @@
       }))
       // One branch per call a task made, in the task's own order: the k-th call of one leg is
       // the k-th attempt at it, which is what the branch prints past the first.
+      //
+      // With a plan the card is the whole of what its task did: 执行/检查/复核 are folded into
+      // its six lights and no level-3 node is drawn, so the column stays empty (the level is
+      // still one of `PANEL_LEVELS`) and every card reaches the summary on one join.
       const subs = []
-      for (const task of boxes.tasks) {
-        const seen = new Map()
-        for (const row of task.rows) {
-          const leg = progressFlowLegOf(row.label)
-          const attempt = (seen.has(leg) ? seen.get(leg) : 0) + 1
-          seen.set(leg, attempt)
-          const word = panelRowWord(row, say)
-          subs.push({
-            id: `${task.id}_s${row.seq}`,
-            kind: 'sub',
-            level: 3,
-            label: attempt > 1 ? `${word} · ${say('progress.flow.attempt', { n: attempt })}` : word,
-            state: progressRowState(row),
-            current: false,
-            calls: [row],
-            openable: true,
-            subtask: {
-              taskId: task.id,
-              ...task.number === undefined ? {} : { taskNumber: task.number },
-              seq: row.seq,
-              leg,
-              attempt,
-            },
-          })
+      if (!boxes.planned) {
+        for (const task of boxes.tasks) {
+          const seen = new Map()
+          for (const row of task.rows) {
+            const leg = progressFlowLegOf(row.label)
+            const attempt = (seen.has(leg) ? seen.get(leg) : 0) + 1
+            seen.set(leg, attempt)
+            const word = panelRowWord(row, say)
+            subs.push({
+              id: `${task.id}_s${row.seq}`,
+              kind: 'sub',
+              level: 3,
+              label: attempt > 1 ? `${word} · ${say('progress.flow.attempt', { n: attempt })}` : word,
+              state: progressRowState(row),
+              current: false,
+              calls: [row],
+              openable: true,
+              subtask: {
+                taskId: task.id,
+                ...task.number === undefined ? {} : { taskNumber: task.number },
+                seq: row.seq,
+                leg,
+                attempt,
+              },
+            })
+          }
         }
       }
       const nodes = [
@@ -1776,7 +1895,8 @@
       for (const task of tasks) {
         const branches = subs.filter((sub) => sub.subtask.taskId === task.id)
         // A task that recorded no call still reaches the summary: its card is the whole of
-        // what it walked, and a fork with no branch under it would end in mid-air.
+        // what it walked, and a fork with no branch under it would end in mid-air. With a plan
+        // no branch exists at all, so every card takes this one join and nothing else.
         if (branches.length === 0) edges.push({ from: task.id, to: 'sum', kind: 'join' })
         for (const branch of branches) {
           edges.push({ from: task.id, to: branch.id, kind: 'branch' })
@@ -3627,11 +3747,12 @@
       kind: PROGRESS_KIND,
       target: PROGRESS_TARGET,
       match: (event) => {
-        if (PROGRESS_EVENT_TYPES.indexOf(normalizeProgressRecordType(event.type)) === -1) return null
+        const type = normalizeProgressRecordType(event.type)
+        if (PROGRESS_EVENT_TYPES.indexOf(type) === -1) return null
         const data = progressRecord(event.data)
         const runId = data === undefined || typeof data.runId !== 'string' ? undefined : data.runId
         if (runId === undefined) return null
-        return { id: runId, role: normalizeProgressRecordType(event.type) === 'plugin:grok-workflow/progress/run-start' ? 'start' : 'update' }
+        return { id: runId, role: type === 'plugin:grok-workflow/progress/run-start' ? 'start' : 'update' }
       },
       start: (_context, match) => {
         const data = progressRecord(match.event.data) || {}
@@ -3675,6 +3796,12 @@
             type: 'plugin:grok-workflow/progress/summary-final',
             data: { runId: state.runId, draft: state.summaryFinalDraft },
           }]),
+          // The announced plan is replayed for the same reason: re-folded from its members
+          // alone, a run loses the cards it announced before its first call.
+          ...(state.plan === undefined ? [] : [{
+            type: 'plugin:grok-workflow/progress/plan-announce',
+            data: { runId: state.runId, tasks: state.plan },
+          }]),
           // The rejected verdict is replayed for the same reason the shipped mark is:
           // without this line the next event's re-fold drops the only fact that says why
           // this run handed in nothing.
@@ -3698,6 +3825,7 @@
           // Carried like the members and the stop reason: the state is re-folded from
           // itself on every later event, so a field left here is a field the next
           // `run-end` erases — which is what turned a shipped draft back into 「没有交稿」.
+          ...run.plan === undefined ? {} : { plan: run.plan },
           ...run.summaryFinalDraft === undefined ? {} : { summaryFinalDraft: run.summaryFinalDraft },
           ...run.summaryRejected === undefined ? {} : { summaryRejected: run.summaryRejected },
         }
@@ -3719,6 +3847,7 @@
             name: state.name,
             anchorSeq,
             members: state.members,
+            plan: state.plan,
             guardian: state.guardian,
             startedAt: state.startedAt,
             endedAt: state.endedAt,

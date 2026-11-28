@@ -10291,3 +10291,10 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | Round29主线/树干净/stash | `git status --short --branch`+`git log --oneline -5`+`git rev-parse HEAD origin/main`+`git stash list`（本小工只读实测） | `36f89b2`=`origin/main`、仅`## main...origin/main`干净、`log`首行36f89b2、stash三条原位 `CONFIRMED` |
 | Round29 CI三连绿/R16/日志/live | 主代理亲手复验`CONFIRMED`直接引用 | CI三连绿`46076756913`/`46079310443`/`46081151435`；R16棚`fix/r16-recount-29@36f89b2`口径复核+证据未合入（8绿1红N9缺源）；日志十七轮（R17-A警告簇hygiene、D-003证伪复核、C1/R16维持）；live仍`#v0.13.61` `CONFIRMED` |
 | Round29写面 | 本轮行为自查 | 只有三份记忆增量行（STATE+5/HANDOFF+3/VALIDATION+3）；产品代码0行、不删分支不动live不重启不force-push不动tag不publish不写密钥不写产品代码、不提交不push `CONFIRMED` |
+## Task35任务显示验证（2026-11-28，fix/task-display-35棚内@66fd083）
+| Task35 typecheck | `npx tsc -p tsconfig.json --noEmit`（棚内实跑） | exit 0 `CONFIRMED` |
+| Task35 lint | `npx oxlint src test --ignore-pattern 'src/client/*.js'`（棚内实跑，stash对照基线） | 14 warnings 0 errors，与基线一致 `CONFIRMED` |
+| Task35 定向spec | `npx vitest run test/progress-tab.spec.ts test/client.spec.ts test/progress-panel-model.spec.ts test/progress-panel.spec.ts test/progress.spec.ts` | 5文件342绿 `CONFIRMED` |
+| Task35 三宽形状 | bundle级探针（fold→derivePanelGraph→layoutPanelGraph，390/768/1440） | 3卡一次全出、零sub、边全task→sum `CONFIRMED`（`.rsi/evidence/task-display-35/shape-3width.txt`） |
+| Task35 全量 | `npm test`（含build） | 2212/2214；仅红2处皆冻结钉死9项 `CONFIRMED` |
+| Task35 冻结红点 | `test/contract-freeze.spec.ts:111` + `test/session-poison-events.spec.ts:84` | 白名单9→10预期破缺，sign-off待lead批 `BLOCKED`（冻结文件未动） |
