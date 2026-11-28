@@ -10298,3 +10298,4 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | Task35 三宽形状 | bundle级探针（fold→derivePanelGraph→layoutPanelGraph，390/768/1440） | 3卡一次全出、零sub、边全task→sum `CONFIRMED`（`.rsi/evidence/task-display-35/shape-3width.txt`） |
 | Task35 全量 | `npm test`（含build） | 2212/2214；仅红2处皆冻结钉死9项 `CONFIRMED` |
 | Task35 冻结红点 | `test/contract-freeze.spec.ts:111` + `test/session-poison-events.spec.ts:84` | 白名单9→10预期破缺，sign-off待lead批 `BLOCKED`（冻结文件未动） |
+| Task35 冻结sign-off落实 | 用户亲批白名单9→10；`npx vitest run test/contract-freeze.spec.ts test/session-poison-events.spec.ts` + `npm test`（棚内实跑） | 冻结20绿、全量125文件/2214全绿 `CONFIRMED`（`.rsi/evidence/task-display-35/freeze-signoff.txt`） |

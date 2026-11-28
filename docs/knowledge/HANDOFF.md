@@ -7168,3 +7168,6 @@ Issue #1 状态评论 issuecomment-6927842856。
 ## 2026-11-28 — Task35任务显示实现完成，待冻结sign-off后提交（fix/task-display-35棚内）
 - **做了什么**：plan-announce三路改完：writer（records/run/script）+fold/track（计划卡优先，plan缺席形状不变）+面板（分支收卡、六灯唯一状态）+三处spec增量；last-wins裁决落定；证据`.rsi/evidence/task-display-35/`（三宽形状+273绿）；记忆STATE一行+CHANGELOG双语Unreleased小节；冻结文件未动。
 - **下一步**：lead批sign-off（白名单9→10）→ 同步改`test/contract-freeze.spec.ts` FROZEN_EVENTS + `test/session-poison-events.spec.ts` NINE → 全量重跑 → `git add -A && git commit`（fix/task-display-35，不merge不push）→ 向lead回执（改动+新commit+测试结果+可合流否+本地验证方式）。冻结批准前不提交。
+## 2026-11-28 — Task35冻结sign-off落实，全量2214绿（fix/task-display-35棚内）
+- **做了什么**：用户亲批后同步两冻结钉子（FROZEN/NINE各+plan-announce、注释9→10）；冻结20绿+全量125/2214绿；证据freeze-signoff.txt。
+- **下一步**：提交到 fix/task-display-35（不合main不push）→ 向lead回执（新提交号+全量结果+可合流）。

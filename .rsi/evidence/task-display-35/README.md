@@ -9,3 +9,6 @@
   (`test/contract-freeze.spec.ts` FROZEN_EVENTS + `test/session-poison-events.spec.ts`
   NINE), both asserting the old 9-item whitelist. Awaiting lead sign-off to extend
   to 10 with plan-announce.
+
+- `freeze-signoff.txt`: sign-off 后冻结同步——`test/contract-freeze.spec.ts` +
+  `test/session-poison-events.spec.ts` → 20 passed；全量 `npm test` → 125 文件 / 2214 通过。
