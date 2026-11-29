@@ -40,6 +40,8 @@ export const BLOCK_INTAKE_LIMITS = {
   blocksPerPreview: 3,
   /** How long a preview stays startable. */
   previewTtlMs: 600_000,
+  /** Previews retained across all sessions; expired entries stay until capacity eviction. */
+  previewsTotal: 256,
   /** Live previews remembered per session; the oldest is dropped first. */
   previewsPerSession: 20,
   /** Appended versions per block id before the ledger refuses more. */

@@ -438,6 +438,24 @@ function evictOldest(sessionId: string): void {
 }
 
 /**
+ * Keep the session-local caps from accumulating into an unbounded process-wide map.
+ *
+ * Expired previews are intentionally retained so a start attempt can report
+ * `preview-expired`; when the total cap is exceeded, the oldest retained preview
+ * is the one sacrificed and a later start reports `not-found`.
+ */
+function evictOldestGlobally(): void {
+  const excess = previews.size - BLOCK_INTAKE_LIMITS.previewsTotal
+  if (excess <= 0) return
+  const oldest = previews.keys()
+  for (let index = 0; index < excess; index += 1) {
+    const next = oldest.next()
+    if (next.done) break
+    previews.delete(next.value)
+  }
+}
+
+/**
  * Compute a preview and remember it for this session.
  *
  * Nothing is written to disk: this is the question, not the answer.
@@ -472,6 +490,7 @@ export function previewBlocks(input: PreviewInput, options: BlockLedgerOptions =
   }
   previews.set(previewId, stored)
   evictOldest(sessionId)
+  evictOldestGlobally()
   return {
     previewId,
     splitHash,
