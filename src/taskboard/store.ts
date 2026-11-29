@@ -740,7 +740,7 @@ async function linuxProcessIdentity(pid: number): Promise<{ bootId: string; star
     const fields = statText.slice(close + 1).trim().split(/\s+/)
     const startTimeTicks = fields[19]
     const bootId = bootIdText.trim()
-    if (!/^\d+$/.test(startTimeTicks ?? '') || bootId === '') return undefined
+    if (startTimeTicks === undefined || !/^\d+$/.test(startTimeTicks) || bootId === '') return undefined
     return { bootId, startTimeTicks }
   } catch {
     return undefined
