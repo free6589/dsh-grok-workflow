@@ -214,6 +214,7 @@
       'progress.chain.review': 'Review',
       'progress.unphased': 'Unphased',
       'progress.empty.title': 'No workflow progress in this session yet',
+      'progress.houseRule.violation': 'House rule is on: {count} outside subagent(s) did multi-step work without going through the workflow',
       // The duty roster a conversation with no workflow run draws: one row per foreign
       // child, three words only, and each row opens its pictures and its own session.
       'progress.roster.title': 'Duty roster',
@@ -497,6 +498,7 @@
       'progress.chain.review': '复核',
       'progress.unphased': '未分阶段',
       'progress.empty.title': '这次会话还没有工作流进度',
+      'progress.houseRule.violation': '家规开着：{count} 个外部子代理绕开工作流干了活',
       // 没跑工作流的会话画的值班表：每个外部子代理一行，只有三种状态，点开看图和子会话。
       'progress.roster.title': '值班表',
       'progress.roster.doing': '在干',

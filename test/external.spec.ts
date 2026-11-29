@@ -26,6 +26,7 @@ import {
 } from '../src/external.js'
 import {
   PROGRESS_AGENT_IMAGE,
+  PROGRESS_VIOLATION,
   PROGRESS_AGENT_START,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
@@ -34,7 +35,8 @@ import {
   rememberOwnedChild,
   rememberPendingEngineSpawn,
 } from '../src/records.js'
-import{ foldProgressRuns } from '../src/progress-tab.js'
+import { setMode } from '../src/mode.js'
+import { foldProgressRuns } from '../src/progress-tab.js'
 
 /** The header of one subagent child, in the shape the harness writes it. */
 function childHeader(id: string, parentId: string) {
@@ -367,6 +369,35 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(end?.data['outcome']).toBe('failed')
     expect(records.find((record) => record.type === PROGRESS_RUN_END)?.data['stopReason']).toBe('error')
     expect(records.some((record) => record.type === PROGRESS_AGENT_IMAGE)).toBe(false)
+  })
+
+  it('records a house-rule violation for a bare child when the switch is on, and nothing when off or joined', () => { 
+    const on = setUp()
+    const record = { v: 1 as const, enabled: true, turn: 1, setBy: 'test' }
+    expect(setMode(on.parent, record).ok).toBe(true)
+    const kid = child(on.host, 'child-rule')
+    const turnStart = { type: 'turn/start', data: { turn: 1 } }
+    on.host.emit('session/event', kid, turnStart)
+    const records = recordsOf(on.parent)
+    const violation = records.find((entry) => entry.type === PROGRESS_VIOLATION)
+    const expected = { runId: externalRunId('child-rule'), childId: 'child-rule', label: LABEL }
+    expect(violation?.data).toEqual(expected)
+    const mapped = records.map(function (entry, index) { return Object.assign({}, entry, { seq: index, time: 1_000 + index }) })
+    const [run] = foldProgressRuns(mapped)
+    const first = { childId: 'child-rule', label: LABEL }
+    expect(run?.violations?.[0]).toMatchObject(first)
+
+    const off = setUp()
+    const kid2 = child(off.host, 'child-off')
+    off.host.emit('session/event', kid2, turnStart)
+    expect(recordsOf(off.parent).some((entry) => entry.type === PROGRESS_VIOLATION)).toBe(false)
+
+    const joined = setUp()
+    const started = { runId: 'run-live', name: '任务团队' }
+    joined.host.record(joined.parent, PROGRESS_RUN_START, started)
+    const kid3 = child(joined.host, 'child-joined')
+    joined.host.emit('session/event', kid3, turnStart)
+    expect(recordsOf(joined.parent).some((entry) => entry.type === PROGRESS_VIOLATION)).toBe(false)
   })
 
   it('writes nothing at all for a conversation with no foreign activity', () => {

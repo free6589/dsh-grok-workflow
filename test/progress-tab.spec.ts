@@ -31,6 +31,7 @@ import {
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
   PROGRESS_PLAN_ANNOUNCE,
+  PROGRESS_VIOLATION,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
   normalizeProgressRecord,
@@ -156,6 +157,9 @@ describe('progress tab: the event contract', () => {
       // Pictures one member row carries: routed and folded, and absent from every stream
       // written before this record existed.
       PROGRESS_AGENT_IMAGE,
+      // The house-rule bypass mark: it only adds a reading to a row a foreign child
+      // already owns, and is absent from every stream written while the switch was off.
+      PROGRESS_VIOLATION,
       PROGRESS_RUN_END,
     ])
     // Each entry is the new plugin-record name: the old `tool-workflow/*` channel

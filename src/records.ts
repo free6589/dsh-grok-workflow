@@ -445,6 +445,19 @@ export const PROGRESS_GUARDIAN_FINDING = 'plugin:grok-workflow/progress/guardian
  */
 export const PROGRESS_GUARDIAN_END = 'plugin:grok-workflow/progress/guardian-end'
 
+/**
+ * One recorded house-rule violation: a foreign child did work while the switch was on.
+ *
+ * The house rule is a prompt-layer instruction and cannot veto a tool call, so the
+ * plugin's honest half is after the fact: `src/external.ts` already sees every child
+ * another entrance opened, and when the parent session's own toggle is on and the child
+ * opened with no workflow run to join, it writes this record into the standalone run it
+ * draws for that child. The progress page then shows the row together with the fact that
+ * it bypassed the rule. Absent for a session whose switch is off, and for a child that
+ * joined a running workflow — that work did go through the plugin.
+ */
+export const PROGRESS_VIOLATION = 'plugin:grok-workflow/progress/violation'
+
 /** Payload of a Guardian monitor announcement for one run. */
 export interface ProgressGuardianStart {
   runId: string
@@ -468,6 +481,15 @@ export interface ProgressGuardianEnd {
   runId: string
   cancelled: boolean
   findingCount: number
+}
+
+/** Payload of one house-rule violation (see {@link PROGRESS_VIOLATION}). */
+export interface ProgressViolation {
+  runId: string
+  /** Child session that did the work. */
+  childId: string
+  /** Row label the page drew for it (`外部子代理` / `External subagent`). */
+  label: string
 }
 
 /**
@@ -591,6 +613,8 @@ declare module '@deepseek-ai/dsh-session' {
     'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce
     /** Progress: the pictures one member row produced (a foreign child's own result). */
     'plugin:grok-workflow/progress/agent-image': ProgressAgentImage
+    /** Progress: a foreign child worked while the house rule was on (no run to join). */
+    'plugin:grok-workflow/progress/violation': ProgressViolation
   }
 }
 

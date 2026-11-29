@@ -55,6 +55,8 @@ export interface ActivationSpecView {
         provider?: unknown;
         model?: unknown;
     };
+    /** The parent the child attaches to, flat shape (an Agent, or a session holder). */
+    parent?: unknown;
     /** Nested shape (engine contract harness, older host mirror). */
     request?: {
         prompt?: readonly {
@@ -65,6 +67,8 @@ export interface ActivationSpecView {
             provider?: unknown;
             model?: unknown;
         };
+        /** The parent, nested shape — what the installed engine's `startChild` sends. */
+        parent?: unknown;
     };
 }
 /**

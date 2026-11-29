@@ -49,11 +49,13 @@ import {
   PROGRESS_IMAGE_MEDIA_TYPES,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
+  PROGRESS_VIOLATION,
   hasPendingEngineSpawn,
   isOwnedChild,
   normalizeProgressRecord,
 } from './records.js'
 import type { ProgressImageRef } from './records.js'
+import { readModeRecord } from './mode.js'
 import { redactError } from './redact.js'
 
 /** Prefix of the run id this layer opens for a child that had no run to join. */
@@ -431,6 +433,30 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     return undefined
   }
 
+  /**
+   * Mark one standalone foreign child as a house-rule violation, when the rule is on.
+   *
+   * The rule is a prompt-layer instruction (`src/house-rules.ts`): it cannot veto a tool
+   * call, so the plugin records the bypass instead of pretending to prevent it. Only the
+   * parent session's own toggle counts — the same record the composer switch reads — and
+   * only a child that had no workflow run to join is marked: a joined child is work that
+   * went through this plugin. A read that throws is reported once and changes nothing.
+   * @param parent - the conversation the child hangs under.
+   * @param runId - the standalone run this layer opened for it.
+   * @param childId - the child session that did the work.
+   * @param label - the row label the page draws for it.
+   */
+  const recordViolation = (parent: Session, runId: string, childId: string, label: string): void => {
+    let on = false
+    try {
+      on = readModeRecord(parent)?.enabled === true
+    } catch (error) {
+      warnOnce(childId, "house-rule check failed for session " + String(parent.id) + ": " + redactError(error))
+      return
+    }
+    if (!on) return
+    append(parent, PROGRESS_VIOLATION, { runId, childId, label })
+  }
   /** Open the row (joining an open run, or opening a standalone one) and track it. */
   const openChild = (childId: string, parentId: string): TrackedChild | undefined => {
     const parent = sessionOf(parentId)
@@ -448,6 +474,10 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     const seq = nextExternalSeq(state.seqHigh)
     if (!append(parent, PROGRESS_AGENT_START, { runId, seq, label, phase: label, childId })) return undefined
     state.seqHigh = seq
+    // House-rule check (post hoc): a foreign child that opened with no workflow run to join
+    // is exactly the bypass the rule forbids, and only a parent whose own switch is on gets
+    // the mark. A child that joined a live run did go through the plugin and is left alone.
+    if (joined === undefined) recordViolation(parent, runId, childId, label)
     const child: TrackedChild = {
       parentId,
       runId,

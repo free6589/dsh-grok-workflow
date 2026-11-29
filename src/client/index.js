@@ -439,6 +439,7 @@ window.__ModuleLoader__.load({
       'progress.chain.review': 'Review',
       'progress.unphased': 'Unphased',
       'progress.empty.title': 'No workflow progress in this session yet',
+      'progress.houseRule.violation': 'House rule is on: {count} outside subagent(s) did multi-step work without going through the workflow',
       // The duty roster a conversation with no workflow run draws: one row per foreign
       // child, three words only, and each row opens its pictures and its own session.
       'progress.roster.title': 'Duty roster',
@@ -722,6 +723,7 @@ window.__ModuleLoader__.load({
       'progress.chain.review': '复核',
       'progress.unphased': '未分阶段',
       'progress.empty.title': '这次会话还没有工作流进度',
+      'progress.houseRule.violation': '家规开着：{count} 个外部子代理绕开工作流干了活',
       // 没跑工作流的会话画的值班表：每个外部子代理一行，只有三种状态，点开看图和子会话。
       'progress.roster.title': '值班表',
       'progress.roster.doing': '在干',
@@ -2768,6 +2770,7 @@ window.__ModuleLoader__.load({
       // Pictures one member row carries (a foreign child's own result). Routed like every
       // other reading: an event the view never matches never reaches the fold.
       'plugin:grok-workflow/progress/agent-image',
+      'plugin:grok-workflow/progress/violation',
       'plugin:grok-workflow/progress/run-end',
     ]
 
@@ -3128,6 +3131,7 @@ window.__ModuleLoader__.load({
           settlements: new Map(),
           details: [],
           plan: undefined,
+          violations: undefined,
           startedAt: record.time,
         })
       }
@@ -3242,6 +3246,20 @@ window.__ModuleLoader__.load({
           member.images = existing
           continue
         }
+        if (type === 'plugin:grok-workflow/progress/violation'){ 
+          const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
+          if (childId === '') continue
+          const violations = draft.violations || (draft.violations = [])
+          // One mark per child: a repeated record is a replay, not a second bypass.
+          if (violations.some((known) => known.childId === childId)) continue
+          violations.push({
+            childId,
+            label: typeof data.label === 'string' ? data.label : '',
+            ...typeof record.time === 'number' ?{  atMs: record.time } :{  },
+          })
+          continue
+        }
+
         if (type === 'plugin:grok-workflow/progress/agent-start') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
@@ -3285,6 +3303,7 @@ window.__ModuleLoader__.load({
           details: draft.details,
           ...draft.plan === undefined ? {} : { plan: draft.plan },
           guardian: draft.guardian,
+          violations: draft.violations,
           startedAt: draft.startedAt,
           endedAt: draft.endedAt,
           stopReason: draft.stopReason,
@@ -4837,6 +4856,8 @@ window.__ModuleLoader__.load({
         total,
         remaining,
         taskCount: tasks.length,
+        // Carried like the plan: the page draws one line for a bypass the record kept.
+        ...run.violations === undefined ? {} :{  violations: run.violations },
         // Carried through: the opened call list marks the row the gate shipped, and it has to
         // mark the row the run named rather than a second guess at it.
         ...shipped === undefined ? {} : { final: { draft: run.summaryFinalDraft, seq: shipped.seq } },
@@ -5644,6 +5665,7 @@ window.__ModuleLoader__.load({
       '.gw-progress-open[type="button"]:hover { border-color: var(--dsw-alias-state-business-primary); }',
       // ── the stuck line: one sentence, and only while something is stuck ──────────
       '.gw-progress-stuck { margin: 10px 4px 0; font-size: 12px; color: var(--dsw-alias-state-warn-primary); overflow-wrap: anywhere; }',
+      '.gw-progress-house-rule{  margin: 10px 4px 0; font-size: 12px; color: var(--dsw-alias-state-warn-primary); overflow-wrap: anywhere; }',
       // ── the foot: the dock's one button, or nothing ──────────────────────────────
       '.gw-progress-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding: 0 4px 4px; border-top: 1px solid var(--dsw-alias-border-l2, currentColor); }',
       '.gw-progress-dock { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; }',
@@ -6638,6 +6660,33 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * The house-rule line: one sentence when a foreign child worked while the switch was on.
+     *
+     * The rule itself is a prompt instruction and cannot veto a tool call, so the plugin's
+     * honest half is this after-the-fact mark: `src/external.ts` records the bypass on the
+     * standalone run it draws for that child, and this line says so above the figure. The
+     * row the child already owns is not renamed and no card is recoloured — the bypass is
+     * one sentence, not a second verdict on work the run never did.
+     * @param violations - the run's recorded violations, if any.
+     * @param t - translator.
+     * @returns the line, or `null` when nothing was recorded.
+     */
+    function ProgressHouseRuleNotice(violations, t) { 
+      if (!Array.isArray(violations) || violations.length === 0) return null
+      const names = violations
+        .map((violation) => (violation !== null && typeof violation === 'object' && typeof violation.label === 'string' ? violation.label : ''))
+        .filter((label) => label !== '')
+        .join('、')
+      return h('p',{ 
+        className: 'gw-progress-house-rule',
+        'data-gw-progress-house-rule': true,
+        role: 'status',
+        'aria-atomic': 'true',
+        ...names === '' ? {} :{  title: names },
+      }, t('progress.houseRule.violation',{  count: violations.length }))
+    }
+
+    /**
      * The "进度" view: one task panel.
      *
      * The page is the run, read top to bottom:
@@ -6886,6 +6935,7 @@ window.__ModuleLoader__.load({
           ? h('div',{  className: 'gw-progress-empty', 'data-progress-empty': true }, t('progress.empty.title'))
           : [
           header,
+          ProgressHouseRuleNotice(graph.violations, t),
           ProgressPanelGraph(graph, layout, graphRef, panelProps, run.name),
           // The page manual stands under the figure, only while a trace is lit, and inside
           // a folded box: five standing words that say what a lit wire, a dimmed wire, the
@@ -6975,6 +7025,16 @@ window.__ModuleLoader__.load({
             type: 'plugin:grok-workflow/progress/guardian-end',
             data: { runId: state.runId, cancelled: state.guardian.cancelled },
           }] : []),
+          // Violations are replayed like the guardian's own events: re-folded from its
+          // members alone, a run would forget the bypass the next event settled.
+          ...(state.violations ?? []).map(function (violation){ 
+            return{ 
+              type: 'plugin:grok-workflow/progress/violation',
+              data:{  runId: state.runId, childId: violation.childId, label: violation.label },
+              ...violation.atMs === undefined ? {} :{  time: violation.atMs },
+            }
+          }),
+
           // The shipped mark is replayed like the guardian's own events: without this line
           // the re-fold below rebuilds the run from its members and the claim evaporates on
           // the very next event — which is the `run-end` that always follows it.
@@ -7005,6 +7065,7 @@ window.__ModuleLoader__.load({
           name: run.name,
           members: run.members,
           ...run.guardian === undefined ? {} : { guardian: run.guardian },
+          ...run.violations === undefined ? {} :{  violations: run.violations },
           startedAt: run.startedAt,
           endedAt: run.endedAt,
           stopReason: run.stopReason,
@@ -7035,6 +7096,7 @@ window.__ModuleLoader__.load({
             members: state.members,
             plan: state.plan,
             guardian: state.guardian,
+            violations: state.violations,
             startedAt: state.startedAt,
             endedAt: state.endedAt,
             stopReason: state.stopReason,

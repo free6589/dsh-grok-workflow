@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { childLabelFromPrompt, rewriteActivationLabel, teamWorkflowEngine } from '../src/team-engine.js'
+import { hasPendingEngineSpawn, isOwnedChild } from '../src/records.js'
 import { WORKFLOW_SCRIPT } from '../src/script.js'
 import { createEngineHarness } from './engine-harness.js'
 import { execution, task, verification } from './fixtures.js'
@@ -136,6 +137,58 @@ describe('teamWorkflowEngine', () => {
       expect(harness.children[4]!.label).toBe('contract child 1')
       // One twin per injected engine.
       expect(teamWorkflowEngine(harness.ctx)).toBe(twin)
+    } finally {
+      await harness.dispose()
+    }
+  })
+
+  it('marks the spawn window at the seam and claims the child at the receipt', async () => {
+    const harness = createEngineHarness(() => TEXT_ANSWER)
+    try {
+      // Reach the fake subagent seam the way the twin itself does: a property
+      // read first, the explicit resolution second. Wrapping it in place lets
+      // the test sample the window and the claim at the moment the fake returns,
+      // before the plugin's own wrapper continuation has run.
+      const view = harness.ctx as unknown as Record<string, unknown>
+      const holder = view as { get?: (name: string) => unknown }
+      const raw = (view['subagents'] ?? holder.get?.('subagents')) as {
+        startActivation: (spec: unknown) => Promise<{ childId: string }>
+      } | undefined
+      expect(raw).toBeDefined()
+      const original = raw!.startActivation.bind(raw)
+      const sampled: Array<{ window: boolean, claimed: boolean }> = []
+      raw!.startActivation = async (spec: unknown) => {
+        const parent = (spec as { parent?: unknown }).parent
+        const direct = typeof (parent as { id?: unknown } | undefined)?.id === 'string'
+          ? (parent as { id: string }).id
+          : undefined
+        const nestedSession = typeof parent === 'object' && parent !== null
+          ? (parent as { session?: { id?: unknown } }).session
+          : undefined
+        const nested = typeof (nestedSession as { id?: unknown } | undefined)?.id === 'string'
+          ? (nestedSession as { id: string }).id
+          : undefined
+        const parentId = direct ?? nested ?? ''
+        const receipt = await original(spec)
+        // The window is still open and the child is not yet claimed: both facts
+        // belong to the wrapper continuation that runs after this seam returns.
+        sampled.push({ window: hasPendingEngineSpawn(parentId), claimed: isOwnedChild(receipt.childId) })
+        return receipt
+      }
+      const twin = teamWorkflowEngine(harness.ctx)
+      const run = twin.start({
+        script: "const a = await agent('核查本地与远程仓库状态\\nbody', { label: '执行' });\nreturn { a };",
+        meta: { name: '任务团队', description: 'spawn-window run' },
+        parent: { session: { header: {}, id: 'contract-parent' } } as never,
+      })
+      const result = await run.result
+      await run.dispose()
+      expect(result.stopReason).toBe('completed')
+      expect(sampled).toEqual([{ window: true, claimed: false }])
+      // The window settled with the receipt, and the receipt claimed the child:
+      // the engine registers its own child at the earliest fact it sees.
+      expect(hasPendingEngineSpawn('contract-parent')).toBe(false)
+      expect(isOwnedChild('child-1')).toBe(true)
     } finally {
       await harness.dispose()
     }

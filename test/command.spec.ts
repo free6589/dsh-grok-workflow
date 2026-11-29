@@ -250,10 +250,19 @@ describe('grok command and the master switch read one state', () => {
       invoke('on', new FakeAgent(session))
       const on = await step()
       expect(on.kind).toBe('enter')
-      expect(on.messages).toBe(messages)
+      // The command does not claim the message: the loop still enters with the objects it
+      // proposed. With the switch on the house rule appends one trailing block to the
+      // user's own words, so the entered message is a copy that keeps the original text.
+      expect(on.messages).toHaveLength(1)
+      const entered = on.messages![0]!
+      expect(entered.id).toBe(messages[0]!.id)
+      expect(entered.content[0]).toEqual({ type: 'text', text: 'do the thing' })
+      const trailing = entered.content.slice(1).map((block) => (block as { text: string }).text).join('')
+      expect(trailing).toContain('House rule')
       invoke('off', new FakeAgent(session))
       const off = await step()
       expect(off.kind).toBe('enter')
+      // Switch off: nothing is attached, and the very same array comes back.
       expect(off.messages).toBe(messages)
     } finally {
       if (previousLedger === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']

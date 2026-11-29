@@ -32,7 +32,7 @@
  */
 import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js';
 /**
- * The eleven progress records the tab folds — and, in the bundle, the whitelist the host
+ * The twelve progress records the tab folds — and, in the bundle, the whitelist the host
  * routes the tab by.
  *
  * One name, two homes, one list: this copy is what {@link foldProgressRuns} reads, and
@@ -47,7 +47,7 @@ import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js';
  * Not every entry is a lifecycle step: `summary-final`, `summary-rejected` and
  * `plan-announce` only ever *add* a reading of a run (the draft that shipped, the verdict
  * that stopped it, the plan it will walk), and `agent-image` only ever *adds* pictures to
- * a row a foreign child already opened. All four are still routed, because an event the
+ * a row a foreign child already opened, and `violation` only *adds* a house-rule mark to a run. All five are still routed, because an event the
  * host never hands the tab cannot add anything either.
  *
  * The names moved house (from `tool-workflow/*` session events to
@@ -60,7 +60,7 @@ import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js';
  * values to a node and never decides a state, so it is not a lifecycle event and does not
  * belong in the routing list ({@link PROGRESS_DETAIL_EVENT_TYPE}).
  */
-export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/plan-announce", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/agent-image", "plugin:grok-workflow/progress/run-end"];
+export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/plan-announce", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/agent-image", "plugin:grok-workflow/progress/violation", "plugin:grok-workflow/progress/run-end"];
 /**
  * The optional detail payload, kept apart from {@link PROGRESS_EVENT_TYPES} on purpose.
  *
@@ -171,6 +171,15 @@ export interface ProgressGuardianFacts {
     cancelled: boolean;
     findings: ProgressGuardianFindingFact[];
 }
+/** One house-rule violation: a foreign child worked while the switch was on. */
+export interface ProgressViolationFact {
+    /** Child session that did the work. */
+    childId: string;
+    /** Row label the page drew for it (`外部子代理` / `External subagent`). */
+    label: string;
+    /** Session time of the violation record, when known. */
+    atMs?: number;
+}
 /** One run as the stream describes it. */
 export interface ProgressRunFacts {
     runId: string;
@@ -194,6 +203,15 @@ export interface ProgressRunFacts {
     plan?: ProgressPlanAnnounceTask[];
     /** Guardian liveness state, present only when this build recorded it. */
     guardian?: ProgressGuardianFacts;
+    /**
+     * House-rule violations recorded while this run was open.
+     *
+     * Absent — never an empty list — when none was recorded: a stream without them folds
+     * and renders exactly as it did before this fact existed. The page shows the row the
+     * child already owns plus one line saying it bypassed the rule; the record itself is
+     * what makes the bypass durable across a reload.
+     */
+    violations?: ProgressViolationFact[];
     /** Level-1 detail payloads the stream carried for this run, in arrival order. */
     details: ProgressStageDetailFact[];
     /**
