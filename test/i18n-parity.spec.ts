@@ -137,6 +137,10 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
   // that puts it away. Wide pages print neither word.
   ['progress.panel.calls', '调用', 'Calls'],
   ['progress.panel.collapse', '收起', 'Hide'],
+  // The result pictures a foreign child's row carries (the opened sheet draws them).
+  ['progress.panel.images', '效果图', 'Result images'],
+  ['progress.panel.image', '效果图', 'Result image'],
+  ['progress.panel.imageFailed', '这张图没能加载', 'This image could not be loaded'],
   // The state words a node speaks and never prints (`aria-label`).
   ['progress.plan.waiting', '等着', 'Waiting'],
   ['progress.plan.running', '在做', 'Doing'],

@@ -470,6 +470,54 @@ export interface ProgressGuardianEnd {
   findingCount: number
 }
 
+/**
+ * The pictures one member row produced, attached to that row.
+ *
+ * A child this plugin's engine did not open — a `subagent` call, an agent team, a skill's
+ * headless run — has no `agent-start` of ours, no report and no settled row to hang a
+ * result on: its only durable trace is its own session log, where an image tool leaves the
+ * attachment reference of every picture it rendered. The foreign-child bridge
+ * (`src/external.ts`) copies those references into the parent's progress stream as this
+ * record, so the progress page can draw the picture under the call row that produced it.
+ *
+ * References only: an attachment id and its intrinsic facts, resolved for display by the
+ * session's own attachment authorization. No bytes, no path, no URL — the record stays
+ * small, it survives a fork like every other record, and the picture is never readable by
+ * anyone the conversation was not already readable by.
+ */
+export const PROGRESS_AGENT_IMAGE = 'plugin:grok-workflow/progress/agent-image'
+
+/** One durable image reference, in the shape the attachment service reads back. */
+export interface ProgressImageRef {
+  attachmentId: string
+  mediaType: string
+  bytes: number
+  width: number
+  height: number
+  /** Display name stripped of local paths, when the producer supplied one. */
+  name?: string
+}
+
+/** Payload of {@link PROGRESS_AGENT_IMAGE}: the pictures one member row carries. */
+export interface ProgressAgentImage {
+  runId: string
+  /** `seq` of the member row these pictures belong to. */
+  seq: number
+  images: ProgressImageRef[]
+}
+
+/** Pictures one member row keeps: one generation batch, bounded for a restored log. */
+export const PROGRESS_IMAGE_LIMIT = 6
+
+/**
+ * The media types the attachment service admits.
+ *
+ * Pinned here rather than imported from the attachment package: a reference naming any
+ * other type is by construction not something `imageUrl` can resolve, and dropping it at
+ * the writer keeps a broken thumbnail out of a restored log.
+ */
+export const PROGRESS_IMAGE_MEDIA_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+
 /** One planned task as the panel's task ladder needs it. */
 export interface ProgressPlanAnnounceTask {
   /** Plan task id (the report's `tasks[].id`), which keys the task's rows. */
@@ -541,6 +589,8 @@ declare module '@deepseek-ai/dsh-session' {
     'plugin:grok-workflow/progress/guardian-end': ProgressGuardianEnd
     /** Progress: the plan the run will execute, announced once before its first call. */
     'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce
+    /** Progress: the pictures one member row produced (a foreign child's own result). */
+    'plugin:grok-workflow/progress/agent-image': ProgressAgentImage
   }
 }
 
@@ -713,6 +763,40 @@ const PENDING_RUN_LIMIT = 8
 const PENDING_EVENT_LIMIT = 64
 
 /**
+ * Child sessions this plugin's own engine opened.
+ *
+ * The foreign-child bridge (`src/external.ts`) reads every live subagent session's events,
+ * and the engine's children are subagents too: without this set each workflow call would
+ * appear twice on the progress page — once as the member row this recorder wrote, once as
+ * a translated "foreign" child.
+ *
+ * The registry is process-wide and keyed by child id because the two writers never meet:
+ * the recorder learns a child id while writing its row, the bridge sees the child's events
+ * in its own session. It is bounded and never shrinks otherwise: the engine disposes a
+ * child before the batched `agent-end` reaches this recorder, so a set built at settlement
+ * time would already have lost the id it needs to answer.
+ */
+const OWNED_CHILD_LIMIT = 256
+const ownedChildren = new Set<string>()
+const ownedChildOrder: string[] = []
+
+/** Remember one child session the workflow engine opened (bounded, oldest forgotten first). */
+export function rememberOwnedChild(childId: string): void {
+  if (typeof childId !== 'string' || childId === '' || ownedChildren.has(childId)) return
+  ownedChildren.add(childId)
+  ownedChildOrder.push(childId)
+  while (ownedChildOrder.length > OWNED_CHILD_LIMIT) {
+    const dropped = ownedChildOrder.shift()
+    if (dropped !== undefined) ownedChildren.delete(dropped)
+  }
+}
+
+/** Whether one child session was opened by this plugin's own workflow engine. */
+export function isOwnedChild(childId: string): boolean {
+  return ownedChildren.has(childId)
+}
+
+/**
  * Create the progress recorder for one run.
  *
  * Three rules, all inherited from the in-tree recorder and from t43:
@@ -764,13 +848,17 @@ export function createWorkflowProgressRecorder(
   const deliver = (target: Session, runId: string, event: PendingEvent): boolean => {
     if (event.type === PROGRESS_AGENT_START) {
       const { seq, label, phase, childId } = event.member
-      return append(target, PROGRESS_AGENT_START, {
+      const delivered = append(target, PROGRESS_AGENT_START, {
         runId,
         seq,
         label,
         ...phase === undefined ? {} : { phase },
         childId,
       })
+      // Claimed only after the row really landed: a refused append leaves the child looking
+      // foreign, which costs one surplus card instead of hiding a real call.
+      if (delivered) rememberOwnedChild(childId)
+      return delivered
     }
     return append(target, PROGRESS_AGENT_END, { runId, seq: event.member.seq, outcome: event.member.outcome })
   }

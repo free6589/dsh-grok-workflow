@@ -2313,6 +2313,10 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.eta',
       'progress.panel.etaBasis',
       'progress.panel.graph',
+      // the result pictures a foreign child's row carries (the opened sheet draws them).
+      'progress.panel.image',
+      'progress.panel.imageFailed',
+      'progress.panel.images',
       'progress.panel.legend.checks',
       'progress.panel.legend.help',
       'progress.panel.legend.pending',
@@ -2793,6 +2797,49 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(hooksOf(one, 'data-gw-progress-sheet')).toHaveLength(1)
     expect(hooksOf(one, 'data-gw-progress-node-calls').map((tree) => tree.props['data-gw-progress-node-calls']))
       .toEqual(['plan'])
+  })
+  it('draws a foreign child pictures under its call row, and only when a reader exists', () => {
+    const records = [
+      rec(PROGRESS_RUN_START, { runId: 'r-pic', name: '外部' }, 1, STORY_BASE),
+      rec(PROGRESS_AGENT_START, { runId: 'r-pic', seq: 1_000_000, label: '外部子代理', phase: '外部子代理', childId: 'kid' }, 2, STORY_BASE + 1_000),
+      rec('plugin:grok-workflow/progress/agent-image', { runId: 'r-pic', seq: 1_000_000, images: [{ attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'shot.png' }] }, 3, STORY_BASE + 2_000),
+      rec(PROGRESS_AGENT_END, { runId: 'r-pic', seq: 1_000_000, outcome: 'completed' }, 4, STORY_BASE + 3_000),
+      rec(PROGRESS_RUN_END, { runId: 'r-pic', stopReason: 'completed' }, 5, STORY_BASE + 4_000),
+    ]
+    const [run] = progress.fold(records)
+    expect(run, 'the fixture must fold into one run').toBeDefined()
+
+    // No injected reader: the page draws the row it always drew, with no picture at all.
+    const quiet = mount(run!)
+    ;(bodyOf(quiet.run(), 'plan').props['onClick'] as () => void)()
+    expect(hooksOf(quiet.run(), 'data-gw-progress-images')).toHaveLength(0)
+
+    // A reader that hands the URL back in the same render: one ready thumbnail, linked.
+    const drawn = mount(run!, { imageUrl: (attachment: { attachmentId: string }) => 'blob:' + attachment.attachmentId })
+    ;(bodyOf(drawn.run(), 'plan').props['onClick'] as () => void)()
+    const row = hookOf(drawn.run(), 'data-gw-progress-log-row')
+    const strip = hookOf(row, 'data-gw-progress-images')
+    expect(strip.props['aria-label']).toBe('效果图')
+    const thumb = hookOf(strip, 'data-gw-progress-image')
+    expect(thumb.props['data-state']).toBe('ready')
+    expect(thumb.props['title']).toBe('shot.png')
+    const link = walk(thumb).find((element) => element.type === 'a')
+    expect(link?.props['href']).toBe('blob:att-1')
+    const img = walk(thumb).find((element) => element.type === 'img')
+    expect(img?.props['src']).toBe('blob:att-1')
+    expect(img?.props['alt']).toBe('shot.png')
+
+    // A reader that refuses: the frame stays, with the reason in its tooltip.
+    const broken = mount(run!, { imageUrl: () => { throw new Error('nope') } })
+    ;(bodyOf(broken.run(), 'plan').props['onClick'] as () => void)()
+    const failed = hookOf(broken.run(), 'data-gw-progress-image')
+    expect(failed.props['data-state']).toBe('failed')
+    expect(failed.props['title']).toBe('这张图没能加载')
+
+    // A reader still reading: a framed placeholder, not a broken image.
+    const pending = mount(run!, { imageUrl: () => new Promise<string>(() =>{ }) })
+    ;(bodyOf(pending.run(), 'plan').props['onClick'] as () => void)()
+    expect(hookOf(pending.run(), 'data-gw-progress-image').props['data-state']).toBe('pending')
   })
 
   it('adds no number the events did not report', () => {

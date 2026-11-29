@@ -64,6 +64,9 @@
       'plugin:grok-workflow/progress/guardian-start',
       'plugin:grok-workflow/progress/guardian-finding',
       'plugin:grok-workflow/progress/guardian-end',
+      // Pictures one member row carries (a foreign child's own result). Routed like every
+      // other reading: an event the view never matches never reaches the fold.
+      'plugin:grok-workflow/progress/agent-image',
       'plugin:grok-workflow/progress/run-end',
     ]
 
@@ -340,6 +343,46 @@
       return fields
     }
 
+    /** Pictures one member row keeps: one generation batch, bounded like the host's fold. */
+    const PROGRESS_IMAGE_LIMIT = 6
+
+    /** The media types the attachment service admits; a reference naming any other is dropped. */
+    const PROGRESS_IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+
+    /**
+     * Read the `images` array of one `agent-image` record (mirror of `readProgressImages`
+     * in `src/progress-tab.ts`, which the served bundle cannot import).
+     *
+     * A restored record is untrusted: a reference short of its six facts, a media type the
+     * attachment service never stores, or a duplicate id is dropped rather than drawn as a
+     * thumbnail that can only fail to load.
+     * @param value - the record's `images` field.
+     * @returns the valid references, at most PROGRESS_IMAGE_LIMIT.
+     */
+    function progressReadImages(value) {
+      if (!Array.isArray(value)) return []
+      const out = []
+      for (const entry of value) {
+        if (out.length >= PROGRESS_IMAGE_LIMIT) break
+        const record = progressRecord(entry)
+        if (record === undefined) continue
+        const attachmentId = typeof record.attachmentId === 'string' ? record.attachmentId.trim() : ''
+        const mediaType = typeof record.mediaType === 'string' ? record.mediaType : ''
+        if (attachmentId === '' || PROGRESS_IMAGE_MEDIA_TYPES.indexOf(mediaType) === -1) continue
+        const bytes = Number(record.bytes)
+        const width = Number(record.width)
+        const height = Number(record.height)
+        const isPositive = (numeric) => Number.isSafeInteger(numeric) && numeric > 0
+        if (!isPositive(bytes) || !isPositive(width) || !isPositive(height)) continue
+        if (out.some((known) => known.attachmentId === attachmentId)) continue
+        const rawName = typeof record.name === 'string' ? record.name.replace(/\s+/g, ' ').trim() : ''
+        const image = { attachmentId, mediaType, bytes, width, height }
+        if (rawName !== '') image.name = rawName.slice(0, 120)
+        out.push(image)
+      }
+      return out
+    }
+
     /** Read the plan one announcement carries, or nothing when it is not a whole plan. */
     function progressReadPlan(value) {
       if (!Array.isArray(value) || value.length === 0) return undefined
@@ -480,6 +523,22 @@
             started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [],
           }
           draft.guardian = { ...previous, ended: true, cancelled: data.cancelled === true }
+          continue
+        }
+        if (type === 'plugin:grok-workflow/progress/agent-image') {
+          const memberSeq = Number(data.seq)
+          if (!Number.isFinite(memberSeq)) continue
+          const member = draft.members.find((candidate) => candidate.seq === memberSeq)
+          if (member === undefined) continue
+          const images = progressReadImages(data.images)
+          if (images.length === 0) continue
+          const existing = member.images === undefined ? [] : member.images
+          for (const image of images) {
+            if (existing.length >= PROGRESS_IMAGE_LIMIT) break
+            if (existing.some((known) => known.attachmentId === image.attachmentId)) continue
+            existing.push(image)
+          }
+          member.images = existing
           continue
         }
         if (type === 'plugin:grok-workflow/progress/agent-start') {
@@ -2636,6 +2695,20 @@
       // In the sheet the list is a column of rows in the page's flow, not a box of its own:
       // the sheet already carries the border, the fill and the one scroll.
       '.gw-progress-sheet .gw-progress-node-calls { position: static; max-height: none; overflow-y: visible; margin: 0; padding: 0; list-style: none; border: 0; border-radius: 0; background: none; box-shadow: none; }',
+      // The result pictures one opened row carries: thumbnails in the sheet's own flow, so
+      // a phone wraps them instead of widening the page. The strip is one more cell of the
+      // row it belongs to: a full-width line under the row's own cells in both layouts (the
+      // row is a flex line above 720 px and a grid below). A pending read is a framed empty
+      // box of the same size, so the row never jumps when the picture lands; a refused read
+      // keeps the frame with the reason in its tooltip.
+      '.gw-progress-log-row > .gw-progress-images{ flex: 1 1 100%; grid-column: 1 / -1; }',
+      '.gw-progress-images{ display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; min-width: 0; }',
+      '.gw-progress-image{ flex: none; width: 88px; height: 88px; margin: 0; padding: 0; border: 1px solid var(--dsw-alias-border-l2, currentColor); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 10%, transparent); }',
+      '.gw-progress-image[data-state="pending"]{ opacity: .5; }',
+      '.gw-progress-image[data-state="failed"]{ border-style: dashed; }',
+      '.gw-progress-image a{ display: block; width: 100%; height: 100%; }',
+      '.gw-progress-image img{ display: block; width: 100%; height: 100%; object-fit: cover; }',
+      '.gw-progress-image a:focus-visible{ outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }',
       // The plan's answer: every task card's bar, one row each. The name takes the line and
       // the state word sits at its end; the bar takes the row under both, exactly as it does
       // on the card, so the two readings cannot drift.
@@ -2850,6 +2923,12 @@
       if (options.pill === true && props.canOpen(options.childId) === true) {
         cells.push(h('span', { key: 'pill', className: 'gw-progress-log-pill' }, ProgressOpenPill(options.childId, props)))
       }
+      // The result pictures a foreign child's call produced, drawn under the row that
+      // produced them. Only a composition that injected an image reader draws them at
+      // all; a host without one, and every row with no pictures, renders as before.
+      if (props.imageCache !== undefined && Array.isArray(options.images) && options.images.length > 0) {
+        cells.push(h(ProgressImageStrip, { key: 'images', images: options.images, cache: props.imageCache, t }))
+      }
       return h('li', {
         key: options.key === undefined ? row.seq : options.key,
         className: 'gw-progress-log-row',
@@ -3008,6 +3087,125 @@
       return lit
     }
 
+    /**
+     * The picture cache one progress page keeps for foreign children's results.
+     *
+     * `uiConversation.imageUrl` resolves an attachment asynchronously (it reads the stored
+     * bytes and hands back an object URL), so a thumbnail cannot be a pure render. This
+     * cache owns that one read per attachment: `ensure` starts it once, `subscribe` lets the
+     * page repaint when it lands, and a failure is remembered instead of being retried on
+     * every repaint. It holds only the URL the conversation service owns; it never creates
+     * or revokes one itself.
+     * @param load - `(attachment) => Promise<string>`, the conversation face's reader.
+     * @returns the cache.
+     */
+    function createProgressImageCache(load) {
+      const urls = new Map()
+      const failed = new Set()
+      const pending = new Set()
+      const listeners = new Set()
+      let version = 0
+      const notify = () => {
+        version += 1
+        for (const listener of [...listeners]) {
+          try {
+            listener()
+          } catch {
+            /* one listener's failure must not keep the rest from repainting */
+          }
+        }
+      }
+      return {
+        get(attachmentId) {
+          return urls.get(attachmentId)
+        },
+        failed(attachmentId) {
+          return failed.has(attachmentId)
+        },
+        ensure(image) {
+          if (typeof image !== 'object' || image === null) return
+          const id = image.attachmentId
+          if (typeof id !== 'string' || id === '' || urls.has(id) || failed.has(id) || pending.has(id)) return
+          if (typeof load !== 'function') return
+          let value
+          try {
+            value = load(image)
+          } catch {
+            failed.add(id)
+            notify()
+            return
+          }
+          // A reader that already has the URL (a cached face, or a test double) draws on the
+          // same render; a promise is read once and repaints when it lands.
+          if (typeof value === 'string') {
+            if (value !== '') urls.set(id, value)
+            else failed.add(id)
+            return
+          }
+          pending.add(id)
+          Promise.resolve(value)
+            .then((url) => {
+              if (typeof url === 'string' && url !== '') urls.set(id, url)
+              else failed.add(id)
+            })
+            .catch(() => { failed.add(id) })
+            .then(() => {
+              pending.delete(id)
+              notify()
+            })
+        },
+        subscribe(listener) {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        snapshot() {
+          return version
+        },
+      }
+    }
+
+    /**
+     * The result pictures one call row carries, drawn under it.
+     *
+     * A subagent another entrance opened has no report of ours: its pictures are the only
+     * durable thing it left the progress page, so they are drawn where its call is read —
+     * the opened sheet, on the row itself. Three states per thumbnail, all honest:
+     * `pending` while the conversation face reads the bytes, `ready` once the object URL
+     * exists (the picture links to the original), and `failed` when the read refused — a
+     * framed placeholder with the reason in its tooltip, never a broken `<img>`.
+     * @param props - `images`, the cache, the translator.
+     * @returns the strip.
+     */
+    function ProgressImageStrip(props) {
+      const cache = props.cache
+      const images = props.images
+      // The subscription is the repaint: a resolved attachment calls notify(), and this read
+      // of the version is what makes React render the URL the cache now holds.
+      useSyncExternalStore(cache.subscribe, cache.snapshot)
+      const items = []
+      for (const image of images) {
+        cache.ensure(image)
+        const url = cache.get(image.attachmentId)
+        const state = typeof url === 'string' ? 'ready' : cache.failed(image.attachmentId) ? 'failed' : 'pending'
+        const label = typeof image.name === 'string' && image.name !== '' ? image.name : props.t('progress.panel.image')
+        items.push(h('li', {
+          key: image.attachmentId,
+          className: 'gw-progress-image',
+          'data-gw-progress-image': image.attachmentId,
+          'data-state': state,
+          title: state === 'failed' ? props.t('progress.panel.imageFailed') : label,
+        }, typeof url === 'string'
+          ? h('a', { href: url, target: '_blank', rel: 'noreferrer noopener' },
+            h('img', { src: url, alt: label, loading: 'lazy' }))
+          : null))
+      }
+      return h('ul', {
+        className: 'gw-progress-images',
+        'data-gw-progress-images': true,
+        'aria-label': props.t('progress.panel.images'),
+      }, items)
+    }
+
     /** The DOM id of one node's opened call list: the node's own id, reused verbatim. */
     function progressPanelCallsId(id) {
       return `gw-progress-calls-${id}`
@@ -3030,7 +3228,11 @@
       const rows = node.calls.map((member) => ProgressLogRow(
         progressStoryLogRow(member, props.shippedSeq !== undefined && member.seq === props.shippedSeq ? member : undefined),
         props,
-        { key: `call:${member.seq}`, childId: member.childId, pill: true },
+        { key: `call:${member.seq}`, childId: member.childId, pill: true,
+          // A foreign child carries its own result pictures; every other row has none,
+          // so the sheet it was drawn in is exactly the sheet it was before.
+          ...Array.isArray(member.images) && member.images.length > 0 ? { images: member.images } : { },
+        },
       ))
       // The all-rejected verdict has no card of its own: it belongs to the step it happened
       // on, so it is read where that step's calls are.
@@ -3630,6 +3832,13 @@
       // into the model, so a locale switch has to build a new model or the graph would keep
       // the old language until the run changed.
       const graph = useMemo(() => (run === undefined ? undefined : derivePanelGraph(run, t)), [run, t])
+      // One picture cache for this page's foreign children, keyed by the face the
+      // composition injected: a host without an image reader gets no cache, and the sheet
+      // then draws no picture at all — an unchanged page, not a dead thumbnail.
+      const imageCache = useMemo(
+        () => (typeof props.imageUrl === 'function' ? createProgressImageCache(props.imageUrl) : undefined),
+        [props.imageUrl],
+      )
       // The one stateful thing on the page: whether *this* render already filled the box.
       const [filled, setFilled] = useState(false)
       // The other two are the reader's place: which nodes are open, and which node's wires
@@ -3744,6 +3953,9 @@
         // Every task card, for the plan's own answer: tapping 规划 lists them all with the
         // same bar each card draws.
         tasks: graph.nodes.filter((node) => node.kind === 'task'),
+        // The opened list also draws the result pictures a row carries (a foreign
+        // child's own pictures). Absent when this composition injected no reader.
+        imageCache,
         sheetHeight,
       }
       // Only what a reader could open is carried into the sheet: a node that declares nothing
@@ -4171,6 +4383,19 @@
             return false
           }
         }
+      /**
+       * Resolve one attachment to a URL, when the conversation face offers the reader.
+       *
+       * `uiConversation.imageUrl(sessionId, attachment)` is the same call the chat's own image
+       * rows use, so a picture the progress page shows is read through the session's own
+       * attachment authorization rather than through a route this plugin invented.
+       * @param sessionId - the session the tab was mounted for.
+       * @returns the reader, or `undefined` when this composition has none.
+       */
+      const imageUrlOf = services.uiConversation === undefined || services.uiConversation === null
+        || typeof services.uiConversation.imageUrl !== 'function'
+        ? undefined
+        : (sessionId, attachment) => services.uiConversation.imageUrl(sessionId, attachment)
       const options = {
         name: 'conversation.view',
         id: PROGRESS_VIEW_ID,
@@ -4208,6 +4433,10 @@
             // and stops there (§19.4). Absent when the composition has no `conversation`
             // service: the page then offers the quiet line instead of a dead button.
             ...fillDraftOf === undefined ? {} : { fillDraft: () => fillDraftOf(sessionId) },
+            // The picture reader the opened list uses for a foreign child's result. Optional
+            // for the same reason as the dock's button: a host without it draws no strip,
+            // exactly as it did before this record existed.
+            ...imageUrlOf === undefined ? {} : { imageUrl: (attachment) => imageUrlOf(sessionId, attachment) },
             canOpen: (childId) => modeOf(sessionId, childId) !== undefined,
             openChild: (childId) => {
               const mode = modeOf(sessionId, childId)

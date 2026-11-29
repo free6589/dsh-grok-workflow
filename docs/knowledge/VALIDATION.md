@@ -10307,3 +10307,14 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | W5 真机验 | clone-profile fork live web→`dsh plugin add $PWD`→`dsh --profile web-clone --port 3491`；Playwright+/usr/bin/chromium | 版本 0.13.65、0 console/page error、宿主真发本包（served-bundle.json 四标记全中）`CONFIRMED` |
 | W5 用户视角 | harness/render_panel.mjs + measure.py，1440/390，真 bundle 真 CSS | details 默认收起、`?`、点开 5 句（新措辞）、验收 3 格（标题+状态）、gated 验收 failed `CONFIRMED`（render-readings.json + shots/） |
 | W5 未做 | 声明 | `NOT_RUN`：隔离档案真模型 run 后点验收、Firefox/Safari、暗色主题；未碰 live、未重启 3080 |
+
+## 2026-11-29 — 外部子代理翻译层重做（feat/external-bridge-redo）
+
+| 项 | 命令 | 结果 |
+| --- | --- | --- |
+| 类型 | `npx tsc -p tsconfig.json --noEmit` | exit 0，无输出 `CONFIRMED`（.rsi/evidence/external-bridge-redo/typecheck.txt） |
+| 静态 | `npm run lint` | 0 errors / 14 warnings（14 条全在未改动旧 spec）；改动 11 文件单跑 oxlint 0/0 `CONFIRMED`（lint.txt） |
+| 全量测试 | `npx vitest run` | 126 文件 / 2236 用例全绿，exit 0，161.9s `CONFIRMED`（vitest-full.txt） |
+| 相关 spec | external / progress-tab / contract-freeze / session-poison-events / i18n-parity / client | 133 + 159 用例全绿 `CONFIRMED` |
+| verify:lib | `npm run verify:lib`（提交后） | 待提交后跑，确认 lib = src 的 build |
+| 真机 soak | 声明 | `NOT_RUN`：本块未 fork profile、未装隔离 home、未碰 live、未重启 3080 |

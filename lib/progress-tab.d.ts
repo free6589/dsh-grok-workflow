@@ -30,10 +30,10 @@
  *   failure for the aggregate (card, segment, bar) while the failed row keeps its own mark
  *   (`recoveredFailureSeqs`). Red therefore means "still broken now", never "was broken".
  */
-import type { ProgressPlanAnnounceTask } from './records.js';
+import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js';
 /**
- * The ten progress records the tab folds — and, in the bundle, the whitelist the host routes
- * the tab by.
+ * The eleven progress records the tab folds — and, in the bundle, the whitelist the host
+ * routes the tab by.
  *
  * One name, two homes, one list: this copy is what {@link foldProgressRuns} reads, and
  * `src/client/index.js` carries the same constant (served verbatim, so it cannot import this
@@ -46,7 +46,8 @@ import type { ProgressPlanAnnounceTask } from './records.js';
  *
  * Not every entry is a lifecycle step: `summary-final`, `summary-rejected` and
  * `plan-announce` only ever *add* a reading of a run (the draft that shipped, the verdict
- * that stopped it, the plan it will walk), and they are still routed, because an event the
+ * that stopped it, the plan it will walk), and `agent-image` only ever *adds* pictures to
+ * a row a foreign child already opened. All four are still routed, because an event the
  * host never hands the tab cannot add anything either.
  *
  * The names moved house (from `tool-workflow/*` session events to
@@ -59,7 +60,7 @@ import type { ProgressPlanAnnounceTask } from './records.js';
  * values to a node and never decides a state, so it is not a lifecycle event and does not
  * belong in the routing list ({@link PROGRESS_DETAIL_EVENT_TYPE}).
  */
-export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/plan-announce", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/run-end"];
+export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/plan-announce", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/agent-image", "plugin:grok-workflow/progress/run-end"];
 /**
  * The optional detail payload, kept apart from {@link PROGRESS_EVENT_TYPES} on purpose.
  *
@@ -130,7 +131,28 @@ export interface ProgressMemberFact {
     endedAt?: number;
     /** Engine outcome (`completed` / `failed` / `cancelled` / …); absent while running. */
     outcome?: string;
+    /**
+     * Durable pictures this row produced, in arrival order.
+     *
+     * Only a foreign child's row carries them today: the engine's own children answer in
+     * prose and their pictures live in the child's transcript, while a subagent another
+     * entrance opened leaves its pictures as attachment references the bridge forwards
+     * (`src/external.ts`). Absent — never `[]` — when the row produced none, so a stream
+     * without them folds and renders exactly as it did before this record existed.
+     */
+    images?: ProgressImageRef[];
 }
+/**
+ * Read the `images` array of one `agent-image` record, bounded and validated.
+ *
+ * A restored record may carry whatever an earlier build wrote, so nothing is trusted: a
+ * reference short of its six facts, a media type the attachment service never stores, or a
+ * duplicate id is dropped. A half-read reference would draw a thumbnail that can only fail
+ * to load, which is worse than the honest absence the page already handles.
+ * @param value - the record's `images` field.
+ * @returns the valid references, in order, at most {@link PROGRESS_IMAGE_LIMIT}.
+ */
+export declare function readProgressImages(value: unknown): ProgressImageRef[];
 /** A liveness intervention recorded by the Guardian (not a task-quality verdict). */
 export interface ProgressGuardianFindingFact {
     seq: number;

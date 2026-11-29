@@ -178,6 +178,10 @@
       // puts it away.
       'progress.panel.calls': 'Calls',
       'progress.panel.collapse': 'Hide',
+      // The result pictures a foreign child's row carries (the opened sheet draws them).
+      'progress.panel.images': 'Result images',
+      'progress.panel.image': 'Result image',
+      'progress.panel.imageFailed': 'This image could not be loaded',
       // The state words a node speaks and never prints (`aria-label`).
       'progress.plan.waiting': 'Waiting',
       'progress.plan.running': 'Doing',
@@ -450,6 +454,10 @@
       // 手机上摊开调用用的那张抽屉：里面是什么，以及收起来的那一个控件。
       'progress.panel.calls': '调用',
       'progress.panel.collapse': '收起',
+      // 外部子代理那一行带回来的效果图（展开的抽屉里画）。
+      'progress.panel.images': '效果图',
+      'progress.panel.image': '效果图',
+      'progress.panel.imageFailed': '这张图没能加载',
       // 节点只说、不印的状态词（aria-label）。
       'progress.plan.waiting': '等着',
       'progress.plan.running': '在做',

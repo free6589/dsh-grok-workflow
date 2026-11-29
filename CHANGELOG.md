@@ -5,6 +5,22 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+### Added / 新增
+
+- **进度页也能看到别的入口开的子代理，以及它出的图 / The progress page now shows subagents opened by other entrances, with the pictures they made** —
+  A child started by the `subagent` tool, an agent team, or a skill's headless run used to live only in
+  its own session, so the page stayed empty while work was running. A translation layer now listens to
+  the global session feed and turns that child's start, pictures and end into one "外部子代理" row in
+  the parent conversation: joined into the workflow run the reader is already watching when there is
+  one, otherwise its own small run. The pictures it rendered are drawn as thumbnails under that call
+  row. Children this plugin's own engine opened are skipped, so one call never shows twice, and a
+  conversation with no such child keeps exactly the page it had.
+  / 别的入口（`subagent` 工具、Agent Teams、技能里的无头 agent）开的子代理，以前只活在它自己的会话里，
+  页面看着空、其实活儿在跑。现在加了一层翻译：监听全局会话事件，把这个子代理的开工、出图、收工，译成父会话
+  进度页里的一行「外部子代理」——父会话有正在跑的工作流就并进去当一行，没有就给它自己开一小段；它出的图以
+  缩略图挂在那条调用行下面。本插件引擎自己开的子代理会被跳过，不会重复成两行；没有这类子代理的旧会话，页面
+  跟原来一模一样。
+
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 
