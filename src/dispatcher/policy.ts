@@ -324,6 +324,14 @@ export function decideIntent(read: TaskReader, intent: DispatcherIntent): Dispat
       }
       if (current.status === 'completed') return completedRefusal(intent.op, intent.id)
       if (current.status === 'running') return runningRefusal(intent.op, intent.id)
+      if (current.status === 'blocked') {
+        return refusal(
+          intent.op,
+          'invalid:already-blocked',
+          `dispatcher refused mark-blocked on task "${intent.id}": it is already blocked; use reassign to return it to pending before another attempt`,
+          intent.id,
+        )
+      }
       if (intent.reason.trim() === '') {
         return refusal(intent.op, 'invalid:bad-intent', `dispatcher refused mark-blocked on task "${intent.id}": reason must be non-empty`, intent.id)
       }
