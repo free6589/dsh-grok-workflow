@@ -5,6 +5,15 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+### Fixed / 修复
+
+- **点节点不再把页面顶跑，调用在流程图下方展开 / Opening a node no longer scrolls the page** —
+  以前点规划或子任务，页面会被滚到调用栏顶上、流程图被顶出屏幕。现在点击不动页面：调用栏就在流程图下面按内容自己展开，
+  读者的位置和流程图都留在原处。
+  / Tapping 规划 or a task used to scroll the page onto the calls sheet and push the figure off screen.
+  Now a click never scrolls: the calls sheet opens below the figure at its own height, and both the
+  reader's place and the figure stay where they were.
+
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 

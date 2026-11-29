@@ -5591,3 +5591,33 @@ spine 为空，pre-fix 形状会进脊柱。
   **14 warnings / 0 errors**；六份 spec **271 passed**；`npm test` **125 files / 2214 passed**；真机 soak
   见 README §3（390/1440 抽屉底与输入框上沿间距 **0**，完成态两块全 `done`，`consoleErrors: []`）。
   **本块没有合、没有推、没有打 tag、没有抬版本**（仍是 `0.13.65`），也没有碰 `~/.dsh` 与在跑的 3080。
+
+## D-183 · 点节点不跳顶：删掉「揭示 + 量高」，调用栏回文档流按内容高展开，页面一律不滚（2026-11-29，`fix/no-jump-37`，worktree `.agents/worktrees/fix/no-jump-37`，基线 `main` 尖端 `ad15bbe`；**未合、未推、未打 tag、版本仍是 `0.13.66`**）
+
+- **背景：** D-182 为「调用栏底边压输入框上沿」把抽屉做成整栏高，并用 `progressPanelReveal` 把滚动盒滚到抽屉顶；
+  其 Consequences 第 1 条已写明「打开时图被顶到上面看不见……若操作者只想要高度随内容，下一手改成内容高 + 底部占位」。
+  操作者 2026-11-29 报「点节点跳顶」：点规划/子任务后页面自动滚到顶、调用顶格、流程图被顶出屏幕，要求「点击后页面不滚动，
+  调用在流程图下方自然展开，视线不用挪」。
+- **Decision:**
+  1. **整段删除程序滚动与量高**：删 `progressPanelReveal`、`progressPanelScrollBox`、`progressPanelSheetHeight`；
+     删 ProgressView 的「量抽屉高」「揭示抽屉」两个 effect、`sheetHeight` state、`sheetRef`、panelProps.sheetHeight；
+     `shell.js` 不再导出 `revealSheet` / `sheetHeight`。
+  2. **抽屉按内容高**：`ProgressPanelSheet(nodes, props)` 不写 inline `height`；`.gw-progress-sheet` 的
+     `max-height: min(72vh, 560px)` + `overflow-y: auto` 是唯一上限（内容超出在抽屉内滚）。
+  3. **页面任何点击都不滚**：产物里不再出现 `scrollIntoView` / `scrollTop` / `scrollTo`，由新增
+     `test/progress-no-jump.spec.ts` 的源码钉 + 真实点击钉双钉住（改前红、改后绿）。
+- **Alternatives rejected:**
+  - **只在抽屉被顶出屏幕时才滚**：操作者原话「点击后页面不滚动」，任何条件滚动都还会跳；抽屉在流程图下方，不滚也看得见。
+  - **保留整栏高、只去掉滚动**：会在流程图下留一个半屏高的空盒子，与「自然展开」相反。
+  - **保留揭示但改 `block:'start'`/`'nearest'`**：仍会移动视口，且 `block:'end'` 之外的参数只是换一种跳法。
+- **Consequences / 已知边界（照实记）：**
+  1. **调用栏不再贴输入框上沿**：D-182 的「底边压输入框上沿」作废——与「点击后不滚动」不可同时成立，操作者明确要后者。
+  2. **抽屉是内容高**（改后实测 h=193 / h=335，不再 771），cap 72vh/560px；内容多时在抽屉内部滚动。
+  3. **真实 Chromium 读数**：点规划/点任务后 `scrollTop` 恒 0、流程图 `top` 恒 110、程序滚动调用 0 次（`readings.after.json`）。
+  4. **产物**：`src/client/index.js` 与 `lib/client.js` 同形 466760 字节、同 `sha256 5c83703d…f2c`。
+- **Evidence:** 分支 `fix/no-jump-37`：`src/client/progress-tab.js`、`src/client/shell.js`、`src/client/index.js` +
+  `lib/client.js`、`test/progress-no-jump.spec.ts`（新增）、`test/progress-panel.spec.ts`、`test/soak-gaps-responsive.spec.ts`、
+  `CHANGELOG.md`、`DESIGN-progress-tab.md` §28、本条。证据目录 `.rsi/evidence/panel-fixes-37/no-jump/`（README、`harness.mjs`、
+  `readings.before.json` / `readings.after.json`、`shots/`、`gate/`）。门禁（本树实测）：`tsc` **EXIT=0**；`lint` **14w0e**；
+  八份相关 spec **281 passed**；`npm test` **127 files / 2237 passed**；真实 Chromium 布局读数见 README §4 / §28.4。
+  **本块没有合、没有推、没有打 tag、没有抬版本**（仍是 `0.13.66`），也没有碰 `~/.dsh` 与在跑的 3080。

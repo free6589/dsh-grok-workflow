@@ -7195,3 +7195,8 @@ Issue #1 状态评论 issuecomment-6927842856。
 - 做了什么：在当前主线 `59b6c07` 重做需求 §5§6：说明书 `<details>` 默认收起只露 `?`（五句藏盒内全部改为 `rings/checks` 措辞）；验收五灯换三格 `ledger/isolated/human`（账面验=检查腿+复核腿+对账行），真机格 `failed` 硬压验收 `failed`；旧 `verify.machine/model`、`panel.steps`、`legend.steps` 退场。index.js 与 lib/client.js 同源重建同 sha。docs/ACCEPTANCE.md + knowledge/ACCEPTANCE-THREE-FRAMES.md 记三格。
 - 测试：tsc 0、lint 14w0e、5 份 spec 268 绿；隔离 fork live web→装本包→起服 3491、真 Chromium 0 报错、宿主真发本包（4 新标记全中）；真 Chromium 真面板 1440/390 两档：details 默认收起、`?`、点开 5 句、验收 3 格与真机闸全对。
 - 下一步：主代理决定合流到 main（本块不合并、不 push、不打 tag）；`NOT_RUN`：真模型 run 后再点验收、Firefox/Safari、暗色主题。scratch `.tmp/w5-accept-redo/` 收尾删。
+## 2026-11-29 — 点节点不跳顶（`fix/no-jump-37`，未合未推）
+- 做了什么：删掉 tasklights-36 加的「把滚动盒滚到抽屉顶」`progressPanelReveal` 与「把抽屉量到输入框上沿」`progressPanelSheetHeight`/`progressPanelScrollBox`，以及 ProgressView 里对应的两个 effect、`sheetHeight`/`sheetRef`；`ProgressPanelSheet` 回到 `(nodes, props)`，不写 inline 高，靠 `.gw-progress-sheet` 的 `max-height: min(72vh,560px)` 收口。产物 index.js 与 lib/client.js 同源重建同 sha（466760 字节 / `5c83703d…`）。
+- 证据：真实 Chromium（1440×900，滚动列 + 底部输入框卡，注入真产物 + 真样式，React 用最小替身）：改前点任务 `scrollTop 0→206`、流程图 `top 110→-96`、抽屉 inline `771px`、记录一次 `scrollTop=`；改后点规划/点任务 `scrollTop` 恒 0、流程图 `top` 恒 110、抽屉 h=193/335 无 inline 高、程序滚动 0 次、`consoleErrors: []`。新增 `test/progress-no-jump.spec.ts`（源码钉 + 真点击钉，红先绿后）。证据 `.rsi/evidence/panel-fixes-37/no-jump/`（README、harness、readings.before/after、shots、gate）。
+- 门禁：`tsc` EXIT 0、`lint` 14w0e（222 文件）、八份相关 spec 281 绿、`npm test` 127 文件 / 2237 全绿；`cmp src/client/index.js lib/client.js` 相同。
+- 留给下一手：① 调用栏不再贴输入框上沿（D-182 那条作废，两者不可同时成立，操作者要「不滚」）；抽屉是内容高，内容多时抽屉内滚。② 合流只在主代理做；本块没合、没推、没打 tag、没抬版本，也没碰 live。③ `NOT_RUN`：Firefox/Safari、读屏软件、live 档案升级（红线）。

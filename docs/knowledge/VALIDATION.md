@@ -10318,3 +10318,18 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | 相关 spec | external / progress-tab / contract-freeze / session-poison-events / i18n-parity / client | 133 + 159 用例全绿 `CONFIRMED` |
 | verify:lib | `npm run verify:lib`（提交后） | `lib/ at 88bb099 is the build of src/ at 88bb099 (349 files, byte-identical)` `CONFIRMED`（external-bridge-redo/verify-lib.txt） |
 | 真机 soak | 声明 | `NOT_RUN`：本块未 fork profile、未装隔离 home、未碰 live、未重启 3080 |
+
+## 2026-11-29 · 点节点不跳顶（`fix/no-jump-37`，本树实测，证据 `.rsi/evidence/panel-fixes-37/no-jump/gate/`）
+
+| 项 | 命令 | 结果 |
+| --- | --- | --- |
+| 类型 | `npx tsc -p tsconfig.json --noEmit` | EXIT 0，无诊断 `CONFIRMED`（typecheck.out） |
+| 静态 | `npm run lint` | 14 warnings / 0 errors，222 文件，EXIT 0 `CONFIRMED`（lint.out，与基线一致未新增） |
+| 相关 spec | `npx vitest run` 八份（no-jump/panel/panel-model/connector/screen-walk/soak-gaps/i18n-parity/client） | 8 files / 281 passed，SPEC_EXIT=0 `CONFIRMED`（targeted-specs.out） |
+| 全量 | `npm test`（build + vitest） | 127 files / 2237 passed，TEST_EXIT=0，181.26s `CONFIRMED`（full-test.out） |
+| 产物 | `node scripts/build-client.mjs` + `cmp` | 两文件同形 466760 字节、同 sha256 `5c83703d…f2c`，cmp 空 `CONFIRMED`（build.out） |
+| 红先钉子 | 换回 HEAD 产物跑 `test/progress-no-jump.spec.ts` | 3 用例全红（记录到 `scrollIntoView` 请求 / 源码含 `scrollIntoView`），换回改后 3/3 绿 `CONFIRMED` |
+| 真机布局 | 真实 Chromium 1440×900 注入真产物+真样式（`harness.mjs`） | 改前点任务 `scrollTop 0→206`、`top 110→-96`；改后 `scrollTop` 恒 0、`top` 恒 110、程序滚动 0 次、`consoleErrors: []` `CONFIRMED`（readings.before/after.json） |
+| 真机 soak（fork 隔离实例） | — | `NOT_RUN`：本块未 fork live 档案、未装隔离 home、未碰 live、未重启 3080；真实浏览器布局已在注入真产物的 Chromium 里量到 |
+
+（如实记：清跑前有一次与其它 vitest + 无头 Chromium 并发时，`test/reliability.spec.ts` 的「deliberate stop」偶发 `run did not start`；该文件单独跑 19/19 绿，无并发清跑整套 127/2237 绿，结论以清跑为准。）

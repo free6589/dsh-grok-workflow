@@ -1938,3 +1938,43 @@ header.gw-progress-bar
 
 截图与 `readings.json`：`.rsi/evidence/tasklights-36/`。
 **`NOT_RUN`**：Firefox / Safari、读屏软件、live 档案升级（红线）、把三条分支并进发布。
+
+## 28. 点节点不跳顶：调用栏回到文档流按内容高展开，页面一律不滚（2026-11-29，`fix/no-jump-37`）
+
+### 28.1 问题（`CONFIRMED`，真实 Chromium 布局）
+
+`§27`（`b686853`）为了「调用栏底边压到输入框上沿」，量出「滚动盒顶 → 输入框上沿 − 8」写成抽屉的 inline 高，
+再用 `progressPanelReveal` 把滚动盒滚到「抽屉顶 = 盒顶 + 8」。结果：抽屉变成整栏高，一打开就把页面滚到抽屉顶，
+**流程图被顶到滚动区上方看不见**。改前 1440×900 实测（`readings.before.json`）：点任务后 `scrollTop 0→206`，
+流程图 `top 110→-96`（顶部出屏），抽屉 inline `height: 771px`，且记录到一次 `scrollTop=` 写入。
+
+### 28.2 决定
+
+1. **删掉整段「揭示 + 量高」**：`progressPanelReveal`、`progressPanelScrollBox`、`progressPanelSheetHeight`
+   三个函数删除；ProgressView 里的「量抽屉高」与「揭示抽屉」两个 effect、`sheetHeight` state、`sheetRef`、
+   panelProps 的 `sheetHeight` 一并删除。`shell.js` 不再导出这两个测试钩子。
+2. **抽屉回到文档流、按内容高**：`ProgressPanelSheet(nodes, props)` 不写 inline 高；`.gw-progress-sheet`
+   自带的 `max-height: min(72vh, 560px)` + `overflow-y: auto` 是唯一上限，内容超出就在抽屉内部滚动。
+3. **页面任何点击都不滚**：不写 `scrollIntoView`、不写 `scrollTop`、不写 `scrollTo`——产物里这三个名字一个都不剩，
+   由 `test/progress-no-jump.spec.ts` 的源码钉子与真实点击钉子双钉住。
+
+**为什么不是「只在抽屉被顶出屏幕时才滚」**：操作者原话「点击后页面不滚动」，任何条件滚动都还会跳；抽屉在流程图
+下方，不滚也看得见（往下拉一屏即可）。**为什么不是「保留整栏高、只去掉滚动」**：那会在流程图下留一个半屏高的
+空盒子，正是「自然展开」要避免的。
+
+### 28.3 与 §27 的取舍（照实记）
+
+§27 的 D-182 已写明「抽屉整栏高、打开时图被顶上去」是「拉高到输入框上沿」的代价，并预告「若操作者只想要高度
+随内容，下一手改成内容高 + 底部占位」。本块就是那条下一手：**抽屉改为内容高、不再贴输入框上沿**。两条需求
+（「底边压输入框上沿」与「点击后不滚动」）不可同时成立，操作者 2026-11-29 明确要后者，故前者作废。
+
+### 28.4 读数（真实 Chromium，`readings.after.json`）
+
+| 阶段 | `scrollTop` | 流程图 `top` | 抽屉 | 程序滚动调用 |
+| --- | --- | --- | --- | --- |
+| 初始 | 0 | 110 | 无 | 0 |
+| 点规划 | 0 | 110 | h=193，无 inline 高，static | 0 |
+| 点任务 | 0 | 110 | h=335，无 inline 高，static | 0 |
+
+`consoleErrors: []`。截图与 `readings.before/after.json`：`.rsi/evidence/panel-fixes-37/no-jump/`。
+**`NOT_RUN`**：Firefox / Safari、读屏软件、live 档案升级（红线）。

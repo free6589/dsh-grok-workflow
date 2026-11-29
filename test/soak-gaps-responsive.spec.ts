@@ -51,7 +51,6 @@ interface Bundle {
     component: (props: Record<string, unknown>) => unknown
     css: string
     derivePanelGraph: (run: ProgressRun, t?: (key: string) => string) => { nodes: Array<{ id: string, openable: boolean }> }
-    revealSheet: (box?: unknown) => void
   }
 }
 
@@ -346,16 +345,4 @@ describe('soak-gaps responsive guards', () => {
     expect(small).toContain('display: inline')
   })
 
-  it('sheet reveal: bottom-aligned to the composer, and never throws without a box', () => {
-    // `block: 'end'` parks the sheet's bottom edge on the column's bottom, which is the
-    // composer's top edge — the operator's "与输入框上沿对齐". Pin the parameter and the
-    // guard: no box, null, or a host without layout must not throw.
-    const asked: unknown[] = []
-    progress.revealSheet({ scrollIntoView: (options: unknown) => { asked.push(options) } })
-    expect(asked).toEqual([{ block: 'end' }])
-    progress.revealSheet(undefined)
-    progress.revealSheet(null)
-    progress.revealSheet({})
-    expect(asked).toHaveLength(1)
-  })
 })

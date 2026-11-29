@@ -427,8 +427,6 @@
       panelMermaid,
       parsePanelMermaid,
       layoutPanelGraph,
-      revealSheet: progressPanelReveal,
-      sheetHeight: progressPanelSheetHeight,
       detailFor: progressDetailFor,
       detailSources: progressDetailSources,
       detailField: progressDetailField,
