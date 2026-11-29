@@ -308,6 +308,9 @@ export class TaskBoard {
       if (this.tasks.has(input.id)) {
         throw new TaskboardError('duplicate-id', `task id already exists: ${input.id}`)
       }
+      if (this.wouldCreateDependencyCycle(input.id, blockedBy)) {
+        throw new TaskboardError('invalid-input', `task ${input.id} would create a dependency cycle`)
+      }
       if (this.tasks.size + 1 > TASKBOARD_LIMITS.maxTasks) {
         throw new TaskboardError('too-large', `board holds at most ${TASKBOARD_LIMITS.maxTasks} tasks`)
       }
@@ -452,8 +455,30 @@ export class TaskBoard {
       if (task.status === 'completed') {
         throw new TaskboardError('immutable', `task ${id} is completed and cannot change`)
       }
+      if (this.wouldCreateDependencyCycle(id, next)) {
+        throw new TaskboardError('invalid-input', `task ${id} would create a dependency cycle`)
+      }
       return { ...task, blocked_by: next }
     })
+  }
+
+  /**
+   * Check whether a proposed predecessor list can reach this task through
+   * the existing dependency edges. Missing ids remain legal forward
+   * references, but adding their eventual owner must not close a cycle.
+   */
+  private wouldCreateDependencyCycle(taskId: string, predecessors: readonly string[]): boolean {
+    const pending = [...predecessors]
+    const visited = new Set<string>()
+    while (pending.length > 0) {
+      const candidate = pending.pop()!
+      if (candidate === taskId) return true
+      if (visited.has(candidate)) continue
+      visited.add(candidate)
+      const predecessor = this.tasks.get(candidate)
+      if (predecessor !== undefined) pending.push(...predecessor.blocked_by)
+    }
+    return false
   }
 
   private requireDependencies(task: TaskRecord): void {
