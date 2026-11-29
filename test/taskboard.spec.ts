@@ -591,6 +591,23 @@ describe('taskboard crash recovery', () => {
     expect(await writer.done).toBe('SIGKILL')
   })
 
+  it('does not mistake a reused pid for the owner of an abandoned lock', async () => {
+    const dir = join(scratch, 'crash-lock-reused-pid')
+    const board = await openTaskboard(dir, { lockStaleMs: 0, lockTimeoutMs: 40 })
+    await mkdir(dir, { recursive: true })
+    const lockPath = join(dir, '.store.jsonl.lock')
+
+    // A stale lock can outlive its process. The OS may later give that same PID
+    // to an unrelated process; this test process stands in for that new owner.
+    await writeFile(lockPath, `${process.pid}\\n`, 'utf8')
+    const ancient = new Date(0)
+    await utimes(lockPath, ancient, ancient)
+
+    const created = await board.create({ id: 'after-pid-reuse', title: 'After PID reuse' })
+    expect(created.status).toBe('pending')
+    expect(await lockPresent(dir)).toBe(false)
+  })
+
   it('keeps a fresh lock respected and fails the mutation when the wait runs out', async () => {
     const dir = join(scratch, 'crash-lock-live')
     const board = await openTaskboard(dir, { lockStaleMs: 60_000, lockTimeoutMs: 40 })
