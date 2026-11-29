@@ -571,6 +571,26 @@ describe('taskboard crash recovery', () => {
     expect((await openTaskboard(dir)).get('unlocked').status).toBe('pending')
   })
 
+  it('does not reap an old-looking lock while its owner process is still alive', async () => {
+    const dir = join(scratch, 'live-stale-lock')
+    const progress = join(scratch, 'live-stale-lock.log')
+    const writer = spawnWriter(dir, 'hold-lock', progress)
+    try {
+      await waitFor(async () => ((await progressLines(progress)) >= 1 ? true : undefined), 'the live held lock')
+      const board = await openTaskboard(dir, { lockStaleMs: 80, lockTimeoutMs: 50 })
+      // The owner is deliberately still alive after the configured stale age.
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      const blocked = await board.create({ id: 'must-not-enter', title: 'Must not enter' }).catch((cause: unknown) => cause)
+      expect(writer.child.exitCode).toBeNull()
+      expect(isTaskboardError(blocked, 'io')).toBe(true)
+      expect(await lockPresent(dir)).toBe(true)
+      expect((await openTaskboard(dir)).size).toBe(0)
+    } finally {
+      writer.child.kill('SIGKILL')
+    }
+    expect(await writer.done).toBe('SIGKILL')
+  })
+
   it('keeps a fresh lock respected and fails the mutation when the wait runs out', async () => {
     const dir = join(scratch, 'crash-lock-live')
     const board = await openTaskboard(dir, { lockStaleMs: 60_000, lockTimeoutMs: 40 })

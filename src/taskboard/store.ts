@@ -548,10 +548,26 @@ export class TaskBoard {
     try {
       const info = await stat(this.lockFile)
       if (Date.now() - info.mtimeMs < this.lockStaleMs) return false
+
+      // Age alone is not proof of a crash: a writer may be paused in fsync or
+      // blocked by a slow filesystem for longer than the stale window. The lock
+      // already records its owner PID, so only reap it after the OS confirms the
+      // process no longer exists. EPERM and every other uncertain result fail
+      // closed; a live writer must never lose exclusivity to a waiting peer.
+      const ownerText = await readFile(this.lockFile, 'utf8')
+      const ownerPid = Number(ownerText.trim())
+      if (!Number.isSafeInteger(ownerPid) || ownerPid <= 0) return false
+      try {
+        process.kill(ownerPid, 0)
+        return false
+      } catch (ownerError) {
+        if ((ownerError as NodeJS.ErrnoException)?.code !== 'ESRCH') return false
+      }
+
       await rm(this.lockFile, { force: true })
       return true
     } catch (error) {
-      // Vanished between the failed open and this stat: the lock is already gone.
+      // The holder or another reaper removed it while we inspected it.
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return true
       throw new TaskboardError('io', `taskboard lock check failed: ${describe(error)}`)
     }
