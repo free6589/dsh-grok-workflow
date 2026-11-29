@@ -5,6 +5,49 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
+  / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
+
+## [0.13.68] - 2026-11-29
+
+### Fixed / 修复
+
+- **调用不再占会话：工作流只许后台跑 / Workflow runs now run in the background only** —
+  调一下立刻返回运行号，活儿在插件后台接着跑，主会话马上空出来随时能聊；进度页照常实时看，
+  新增一个查询口按运行号看状态和结果。插件卸载时把还在跑的后台活儿取消干净，不留无主工作。
+  / Calling the workflow tool now returns a run id immediately while the work continues in the
+  plugin's own background; the conversation stays free. A status query reads state and report by
+  run id, and unloading the plugin cancels active runs so nothing is left ownerless.
+  **升级须知：不用迁移任何东西。** / **Upgrade note: nothing to migrate.**
+- **外面开的子代理不再记成两行 / A child started outside the engine is no longer recorded twice** —
+  引擎登记自己的工人后，翻译层不再给它另写一行翻版；真正外来的子代理照常成行。
+  / Once the engine claims its own worker, the translation layer no longer writes a duplicate row;
+  genuinely external children still get their row.
+- **失败的任务重跑，卡立刻变蓝 / A retried task turns blue the moment its retry starts** —
+  以前任务失败变黄后，重跑开始了卡片还黄着，看不出在重跑；现在重跑一开工就变回蓝色"在干"。
+  / A failed card stayed yellow through its retry; now it turns doing-blue as soon as the retry starts.
+- **进度页实时上屏 / The progress page updates live** —
+  子任务开工、完成、没过、重跑，页面马上跟上，不用手动刷新；插件侧增量化路径与全量重放逐事件零分歧。
+  / State changes reach the page immediately without a manual reload; the incremental live path and
+  full replay agree on every event.
+- **没跑插件的会话不套插件骨架 / Sessions that never ran the plugin no longer get its skeleton** —
+  起点/规划/汇总/验收/终点、步数、验收三格、"未通过"裁定只在插件真跑过时画；没跑过就只画值班表——
+  每个外部子代理一行，在干/干完/没过三种状态，图与调用点开可看。
+  / The workflow skeleton, step counters, acceptance grid and verdicts render only for plugin runs;
+  other sessions show a plain duty roster of external children with running / done / failed.
+
+### Added / 新增
+
+- **工作流开关=家规 / The workflow switch is now a house rule** —
+  开关打开，插件往会话挂长期规矩：动东西、超一步、要验收的活儿必须走本插件（后台跑）；
+  一句话问答、闲聊、顺手小改不走；自带团队协作、共享任务板、裸子代理在禁走名单上。
+  开关还带事后查岗：家规开着却绕开工作流干多步活，进度页记违规亮出。关了就回到点名才用。
+  / With the switch on, the plugin mounts a standing rule: multi-step work that touches things,
+  spans steps or needs acceptance must run through this plugin in the background; one-line answers,
+  chat and tiny fixes don't. The built-in team tools are on the forbidden list, and bypassing the
+  workflow while the rule is on is flagged as a violation on the progress page. Switch off returns
+  to opt-in usage.
+
 - **同一个子代理只显示一行：修掉引擎和外部翻译层的双记竞态 / One row per subagent: fixed the double-record race between the engine and the external bridge** —
   子代理抢在引擎登记之前说出第一句话时，过去会同时出现一条自己的工作行和一条「外部子代理」失败行。现在引擎开口期间翻译层会等登记落地，真正外来的子代理照常显示。
   / When a subagent's first event beat the engine's own claim, the panel used to show both the engine's row and a
