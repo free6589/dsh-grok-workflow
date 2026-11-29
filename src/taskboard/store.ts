@@ -509,13 +509,16 @@ export class TaskBoard {
    */
   private async withLock<T>(work: () => Promise<T>): Promise<T> {
     await mkdir(this.dir, { recursive: true })
+    // Resolve process identity before creating the lock file. A crash between
+    // O_EXCL creation and the first write must not be stretched by procfs reads.
+    const ownerText = await lockOwnerText()
     const deadline = Date.now() + this.lockTimeoutMs
     for (;;) {
       let acquired = false
       try {
         const handle = await open(this.lockFile, 'wx')
         try {
-          await handle.writeFile(await lockOwnerText(), 'utf8')
+          await handle.writeFile(ownerText, 'utf8')
         } finally {
           await handle.close()
         }
