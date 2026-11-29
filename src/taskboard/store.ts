@@ -759,12 +759,18 @@ async function lockOwnerText(): Promise<string> {
 }
 
 function parseLockOwner(text: string): LockOwner | undefined {
+  const trimmed = text.trim()
+  // A bare PID is valid JSON too (for example, JSON.parse('123') returns 123),
+  // but legacy taskboard locks store just that number followed by a newline.
+  if (!trimmed.startsWith('{')) {
+    const pid = Number(trimmed)
+    return Number.isSafeInteger(pid) && pid > 0 ? { pid } : undefined
+  }
   let candidate: unknown
   try {
-    candidate = JSON.parse(text)
+    candidate = JSON.parse(trimmed)
   } catch {
-    const pid = Number(text.trim())
-    return Number.isSafeInteger(pid) && pid > 0 ? { pid } : undefined
+    return undefined
   }
   if (typeof candidate !== 'object' || candidate === null) return undefined
   const value = candidate as Record<string, unknown>
