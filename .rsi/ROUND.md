@@ -1370,3 +1370,4 @@ no history is rewritten, and no round is force-pushed.
   `docs/RELEASING.md` "A code commit does not automatically mean a new public version"）。
   `package.json` 保持 `0.12.15`，`CHANGELOG.md` `[Unreleased]` 保持空。
 - **status:** OK
+\n## Round 43 — 2026-11-30 — Taskboard 锁 PID 复用会造成假活锁（`CONFIRMED`，PR #56）\n\n- **主题**：锁只有 PID 时，进程号复用会让已废弃锁被误当成活锁；写操作只能等超时。\n- **修复**：Linux 新锁写 PID + kernel boot ID + process starttime tick；旧数字 PID 文件仍可解析。检测到同 PID、不同出生身份时回收。非 Linux / procfs 不可读不做冒险回收，不能声称跨平台都解决。\n- **红证据**：旧实现 Actions `46285794368`，Node22/24 的 PID reuse 回归均失败（40ms 锁超时）。\n- **绿证据**：Actions `46286956630` Node22/24 全绿，typecheck/lint/build/lib diff/test/npm pack 全通过，131 个 test files。\n- **证据包**：`.rsi/evidence/taskboard-lock-pid-reuse-2026-11-30/README.md`。本地与真实 profile soak `NOT_RUN`，未重启服务。\n- **状态**：PR #56 open/draft/未合并；叠在 PR #51 上。\n
