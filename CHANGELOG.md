@@ -5,6 +5,36 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [0.13.69] - 2026-11-30
+
+### Fixed / 修复
+
+- **外部子代理满员时，正在跑的那行不再被挤掉 / A full roster no longer evicts a child that is still running** —
+  以前「外部子代理」的行数一到上限，就把最早的那行顶掉，哪怕它还在跑，它的图、它的收尾也跟着断了。
+  现在只有已经收工或已经结束的行才让位；正在跑的保住位置，新来的等有空位再由它后来的事件补进来。
+  / The roster used to push out its oldest row at the cap even when that child was still working, which cut off
+  its pictures and its ending. Only a settled or finished row is retired now; running children keep their
+  place, and a newcomer is admitted once a slot frees up.
+- **块预览跨会话也有总数上限，内存不再一直涨 / Block previews are now capped across sessions** —
+  单个会话里的预览早就有上限，但会话一多，总数没有天花板，越开越占内存。现在全机最多留 256 条，
+  超出就按最早的一条让位；过期没用的预览照旧留到这一刻，所以「预览已过期」的提示还在，
+  真被让位的那些才会变成「找不到预览」。
+  / Previews were capped per session but not in total, so many sessions kept growing the process-wide map.
+  A global cap of 256 now retires the oldest entry; expired previews are still kept until then, so
+  "preview expired" still reports as before, while evicted ones report as not found.
+- **已经判为卡住的任务，重复下令不会再被派一次 / An already blocked task is no longer blocked a second time** —
+  同一个任务已经停在「卡住」，再对它下同样的令不再被默默接受，而是当场说明它已经卡住了、
+  想重试得先把它重新指派回待办。以前这条令会悄无声息地通过，看着像处理过，其实还卡在原处。
+  / Sending the same order at a task that already sits at blocked is refused outright instead of silently
+  passing; the refusal says to reassign it back to pending before another attempt.
+- **缓存吃紧时，正在跑的那场运行不会从记录里掉出去 / A live run no longer falls out of the record cache** —
+  翻译层按最近使用记住每个会话的运行状态，缓存满了就按最旧淘汰，被淘汰的可能正是你正在看的那场。
+  现在只有已经收工的会话才当牺牲品；还有活跑着的会话被钉住，晚到的外部子代理仍然归到那场父运行下面，
+  不会另起一条孤零零的行。
+  / The translation layer caches recent conversation state by recency and used to evict the oldest even when
+  a run was still live there. Finished conversations are the only ones sacrificed now; a conversation with
+  work in flight is pinned, so a late foreign child still lands under its parent run, not on its own row.
+
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 
