@@ -1370,3 +1370,12 @@ no history is rewritten, and no round is force-pushed.
   `docs/RELEASING.md` "A code commit does not automatically mean a new public version"）。
   `package.json` 保持 `0.12.15`，`CHANGELOG.md` `[Unreleased]` 保持空。
 - **status:** OK
+
+## 2026-11-29 — progress image replay fix
+
+- **Theme:** Preserve external-child image references when the progress view re-folds after later events.
+- **Files changed:** `src/client/progress-tab.js`, `test/client.spec.ts`, assembled `src/client/index.js`, shipped `lib/client.js`, plus this report and memory/evidence records.
+- **Evidence:** `.rsi/evidence/progress-image-replay-2026-11-29/README.md`.
+- **Verification:** baseline fragment assembly matched `src/client/index.js`; baseline `src/client/index.js` matched `lib/client.js`; after the update, remote reads confirmed assembled index and shipped lib are identical. Regression test added for image retention after `agent-end` and `run-end`.
+- **Not run:** local typecheck, lint, tests, full CI, isolated live-profile soak. The current execution environment cannot resolve `github.com`; no local clone/dependencies are available. Remote PR CI is pending.
+- **Release:** none. No tag or version change; do not release until PR review and CI are complete.
