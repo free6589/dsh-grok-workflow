@@ -5,6 +5,11 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
+  / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
+
+## [0.13.67] - 2026-11-29
+
 ### Fixed / 修复
 
 - **汇总不再提前亮 / The summary no longer lights before it ran** —
