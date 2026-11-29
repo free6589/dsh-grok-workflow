@@ -59,6 +59,8 @@ agent），进度页也要出现，并且它出的图要看得见；旧会话保
   证据：[vitest-full.txt](./vitest-full.txt)
 - 相关 spec 单独：`external / progress-tab / contract-freeze / session-poison-events / i18n-parity / client` 全绿
   （133 + 159 用例）。
+- `npm run verify:lib`（提交后）—— `lib/ at 88bb099 is the build of src/ at 88bb099 (349 files, byte-identical)`，
+  exit 0。证据：[verify-lib.txt](./verify-lib.txt)
 
 ## 未做 / 边界
 

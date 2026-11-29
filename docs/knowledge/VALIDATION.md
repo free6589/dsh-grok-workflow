@@ -10316,5 +10316,5 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | 静态 | `npm run lint` | 0 errors / 14 warnings（14 条全在未改动旧 spec）；改动 11 文件单跑 oxlint 0/0 `CONFIRMED`（lint.txt） |
 | 全量测试 | `npx vitest run` | 126 文件 / 2236 用例全绿，exit 0，161.9s `CONFIRMED`（vitest-full.txt） |
 | 相关 spec | external / progress-tab / contract-freeze / session-poison-events / i18n-parity / client | 133 + 159 用例全绿 `CONFIRMED` |
-| verify:lib | `npm run verify:lib`（提交后） | 待提交后跑，确认 lib = src 的 build |
+| verify:lib | `npm run verify:lib`（提交后） | `lib/ at 88bb099 is the build of src/ at 88bb099 (349 files, byte-identical)` `CONFIRMED`（external-bridge-redo/verify-lib.txt） |
 | 真机 soak | 声明 | `NOT_RUN`：本块未 fork profile、未装隔离 home、未碰 live、未重启 3080 |
