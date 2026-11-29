@@ -737,10 +737,10 @@ async function linuxProcessIdentity(pid: number): Promise<{ bootId: string; star
     // after its final closing parenthesis. starttime is field 22; state is 3.
     const close = statText.lastIndexOf(')')
     if (close < 0) return undefined
-    const fields = statText.slice(close + 1).trim().split(/\\s+/)
+    const fields = statText.slice(close + 1).trim().split(/\s+/)
     const startTimeTicks = fields[19]
     const bootId = bootIdText.trim()
-    if (!/^\\d+$/.test(startTimeTicks ?? '') || bootId === '') return undefined
+    if (!/^\d+$/.test(startTimeTicks ?? '') || bootId === '') return undefined
     return { bootId, startTimeTicks }
   } catch {
     return undefined
@@ -751,8 +751,8 @@ async function linuxProcessIdentity(pid: number): Promise<{ bootId: string; star
 async function lockOwnerText(): Promise<string> {
   const identity = await linuxProcessIdentity(process.pid)
   return identity === undefined
-    ? `${process.pid}\\n`
-    : `${JSON.stringify({ pid: process.pid, ...identity })}\\n`
+    ? `${process.pid}\n`
+    : `${JSON.stringify({ pid: process.pid, ...identity })}\n`
 }
 
 function parseLockOwner(text: string): LockOwner | undefined {
