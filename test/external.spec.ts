@@ -14,6 +14,7 @@ import{ Session, SESSION_FORMAT_VERSION, appendPluginRecord, pluginRecordOf } fr
 import{ describe, expect, it } from 'vitest'
 import {
   EXTERNAL_SEQ_BASE,
+  EXTERNAL_SESSION_LIMIT,
   externalImagesOf,
   externalImageRefOf,
   externalParentOf,
@@ -249,6 +250,30 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(run?.stopReason).toBe('completed')
     expect(run?.members).toHaveLength(1)
     expect(run?.members[0]).toMatchObject({ label: LABEL, childId: 'child-alone', outcome: 'completed' })
+  })
+
+  it('keeps a live parent run when other conversations rotate through the bounded state cache', () => {
+    const { host, parent } = setUp()
+    host.record(parent, PROGRESS_RUN_START, { runId: 'run-live-cache', name: '任务团队' })
+
+    // Sixty-four closed conversations are enough to pressure the bounded cache.
+    // None should displace the still-open run belonging to parent-1.
+    for (let index = 0; index < EXTERNAL_SESSION_LIMIT; index += 1) {
+      const otherId = `other-parent-${index}`
+      const other = Session.create(otherId as never)
+      host.sessions.set(otherId, other)
+      const runId = `other-run-${index}`
+      host.record(other, PROGRESS_RUN_START, { runId, name: 'Other workflow' })
+      host.record(other, PROGRESS_RUN_END, { runId, stopReason: 'completed' })
+    }
+
+    const kid = child(host, 'child-after-session-cache-eviction')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+
+    const start = recordsOf(parent).find((record) =>
+      record.type === PROGRESS_AGENT_START && record.data['childId'] === 'child-after-session-cache-eviction')
+    expect(start?.data['runId']).toBe('run-live-cache')
+    expect(recordsOf(parent).filter((record) => record.type === PROGRESS_RUN_START)).toHaveLength(1)
   })
 
   it('gives a second foreign child its own run instead of folding it into the first', () => {
