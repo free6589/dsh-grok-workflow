@@ -154,9 +154,10 @@ describe('splitHash 归一化', () => {
     expect(hashOf(noisy)).toBe(hashOf(previewInput()))
   })
 
-  it('写范围走 normalizeWritePath：大小写、./、重复斜杠都归一', () => {
-    const messy = previewInput({ blocks: [entry({ writesPaths: ['./src/./Block//Store.ts'] })] })
-    expect(hashOf(messy)).toBe(hashOf(previewInput()))
+  it('写范围归一分隔符但保留文件名大小写', () => {
+    const messy = previewBlocks(previewInput({ blocks: [entry({ writesPaths: ['./src/./Block//Store.ts'] })] }))
+    expect(messy.split.blocks[0]?.writesPaths).toEqual(['src/Block/Store.ts'])
+    expect(messy.splitHash).not.toBe(hashOf(previewInput()))
   })
 
   it('写范围去重后不影响 hash', () => {

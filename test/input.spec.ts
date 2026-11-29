@@ -34,7 +34,7 @@ describe('caller task validation', () => {
       title: 'Doc', objective: 'Write it', expectedOutput: 'File',
       acceptanceCriteria: ['exists'], writesPaths: ['docs/A.md', './docs/a.md', 'lib'],
     }], 6)
-    expect(ok?.at(0)?.writesPaths).toEqual(['docs/a.md', 'lib'])
+    expect(ok?.at(0)?.writesPaths).toEqual(['docs/A.md', 'docs/a.md', 'lib'])
     const empty = normalizeCallerTasks([{
       title: 'Read', objective: 'Read it', expectedOutput: 'Answer',
       acceptanceCriteria: ['given'], writesPaths: [],

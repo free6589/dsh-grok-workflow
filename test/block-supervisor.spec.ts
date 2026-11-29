@@ -31,6 +31,7 @@ import type { BlockEntry, BlockRow, BlockTaskRow } from '../src/block/index.js'
 import { resolveConfig } from '../src/config.js'
 import { runBlockSupervisor } from '../src/supervisor/index.js'
 import { SCOPE_CRITERION } from '../src/supervisor/checks.js'
+import { normalizeWritePath } from '../src/paths.js'
 import { SKIPPED_JUDGE_NOTE, SUPERVISOR_FAILED, evidenceHashOf } from '../src/supervisor/verdict.js'
 import { runWorkflowScript } from './helpers.js'
 
@@ -343,6 +344,23 @@ describe('declared paths are read in the directory the block was approved in', (
     expect(absent.outcome.outcome).toBe('veto')
     expect(absent.outcome.failures.map(failure => failure.criterion)).toContain('notes/b.md')
     expect(JSON.stringify(absent.outcome.failures)).toContain('路径不存在')
+  })
+
+  it('preserves mixed-case paths through the artifact check on a case-sensitive filesystem', async () => {
+    const root = scratchRoot()
+    writeFileSync(join(root, 'ReadMe.md'), '# mixed case\\n')
+    const declared = normalizeWritePath('ReadMe.md')!
+    expect(declared).toBe('ReadMe.md')
+
+    const { outcome } = await judge({
+      root,
+      exists: null,
+      judge: false,
+      block: { writesPaths: [declared] },
+      tasks: writing([declared]),
+    })
+    expect(outcome.failures).toEqual([])
+    expect(outcome.outcome).toBe('skipped')
   })
 
   it('treats a symlinked spelling of the approved directory as inside it', async () => {

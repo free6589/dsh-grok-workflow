@@ -247,17 +247,20 @@ function normalizeWritePath(raw) {
       if (parts.length > 0) parts.pop();
       continue;
     }
-    parts.push(segment.toLowerCase());
+    parts.push(segment);
   }
   if (parts.length === 0) return absolute ? '/' : '.';
   return (absolute ? '/' : '') + parts.join('/');
 }
 
 function writePathOverlap(left, right) {
-  if (left === right) return true;
-  if (left === '/' || left === '.' || right === '/' || right === '.') return true;
-  const leftBase = left.charAt(left.length - 1) === '/' ? left : left + '/';
-  const rightBase = right.charAt(right.length - 1) === '/' ? right : right + '/';
+  // Keep actual path spelling intact; fold only the scheduling comparison.
+  const a = left.toLowerCase();
+  const b = right.toLowerCase();
+  if (a === b) return true;
+  if (a === '/' || a === '.' || b === '/' || b === '.') return true;
+  const leftBase = a.charAt(a.length - 1) === '/' ? a : a + '/';
+  const rightBase = b.charAt(b.length - 1) === '/' ? b : b + '/';
   return leftBase.indexOf(rightBase) === 0 || rightBase.indexOf(leftBase) === 0;
 }
 
