@@ -154,6 +154,12 @@ describe('plugin lifecycle and tool boundary', () => {
     // The call returns before the run settles: that is the only mode.
     expect(started.status).toBe('running')
     expect(started.runId).toMatch(/^wfg-/)
+    // The primary tool's first result is an admission receipt, not a WorkflowReport.
+    // Its renderer must accept the exact value returned by execute().
+    const immediate = ctx.tool!.output.render({}, started)
+    expect(immediate[0]!.text).toContain(started.runId)
+    expect(immediate[0]!.text).toContain('still running')
+    expect(immediate[0]!.text).toContain('grok_workflow_status')
     const view = await settledRun(ctx, started.runId)
     expect(view.status).toBe('completed')
     expect(view.report?.tasks[0]?.status).toBe('verified')
