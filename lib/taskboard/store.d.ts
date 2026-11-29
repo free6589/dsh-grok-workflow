@@ -150,6 +150,12 @@ export declare class TaskBoard {
      * with `immutable`; re-claiming afterwards re-checks the new wiring.
      */
     setDependencies(id: string, blockedBy: readonly string[], expectedVersion?: number): Promise<TaskRecord>;
+    /**
+     * Check whether a proposed predecessor list can reach this task through
+     * the existing dependency edges. Missing ids remain legal forward
+     * references, but adding their eventual owner must not close a cycle.
+     */
+    private wouldCreateDependencyCycle;
     private requireDependencies;
     private mutate;
     /**
