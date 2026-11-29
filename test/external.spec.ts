@@ -1,0 +1,340 @@
+/**
+ * The foreign-child bridge (`src/external.ts`): pure rules, then the wiring on real sessions.
+ *
+ * Requirement (progress-page rework §3): a child another entrance opened — the `subagent`
+ * tool, an agent team, a skill's headless run — must show up on the progress page with the
+ * pictures it rendered, while a conversation that had no such child keeps the page it had.
+ *
+ * The test stays inside this repository's boundary: real `Session`, real
+ * `appendPluginRecord`, real `foldProgressRuns`; the host's `session/event` feed is emitted
+ * by hand (its dispatch belongs to DSH, not to this plugin), and no model or network is
+ * involved.
+ */
+import{ Session, SESSION_FORMAT_VERSION, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
+import{ describe, expect, it } from 'vitest'
+import {
+  EXTERNAL_SEQ_BASE,
+  externalImagesOf,
+  externalImageRefOf,
+  externalParentOf,
+  externalRunId,
+  externalStopReason,
+  externalTurnOutcome,
+  installExternalBridge,
+  isExternalRunId,
+  nextExternalSeq,
+} from '../src/external.js'
+import {
+  PROGRESS_AGENT_IMAGE,
+  PROGRESS_AGENT_START,
+  PROGRESS_RUN_END,
+  PROGRESS_RUN_START,
+  rememberOwnedChild,
+} from '../src/records.js'
+import{ foldProgressRuns } from '../src/progress-tab.js'
+
+/** The header of one subagent child, in the shape the harness writes it. */
+function childHeader(id: string, parentId: string) {
+  return {
+    version: SESSION_FORMAT_VERSION,
+    id: id as never,
+    createdAt: 0,
+    isSeeded: false,
+    origin: 'subagent' as const,
+    parentSession: parentId as never,
+    delegationDepth: 1,
+  }
+}
+
+/** Every plugin record one session log carries, in log order. */
+function recordsOf(session: Session) {
+  const out: Array<{ type: string, data: Record<string, unknown> }> = []
+  for (const event of session.ownEvents()) {
+    const record = pluginRecordOf(event)
+    if (record !== undefined) out.push({ type: record.type, data: record.data as Record<string, unknown> })
+  }
+  return out
+}
+
+/**
+ * A host whose `on` and `get('sessions')` are the two seams the bridge uses.
+ *
+ * `record` writes a progress record into a session the way the recorder does and then
+ * relays it on the event feed, because a real `appendPluginRecord` publishes: the bridge
+ * learns a conversation's open runs from the same feed it translates children from, and a
+ * test that skipped the relay would be testing a bridge nobody runs.
+ */
+function fakeHost() {
+  const listeners = new Map<string, Array<(...args: unknown[]) => void>>()
+  const sessions = new Map<string, Session>()
+  const ctx = {
+    on(event: string, handler: (...args: unknown[]) => void) {
+      const list = listeners.get(event) ?? []
+      list.push(handler)
+      listeners.set(event, list)
+      return () => {
+        const at = list.indexOf(handler)
+        if (at !== -1) list.splice(at, 1)
+      }
+    },
+    get(name: string) {
+      if (name !== 'sessions') return undefined
+      return{ get: (id: string) => sessions.get(id) }
+    },
+  }
+  const emit = (event: string, ...args: unknown[]) => {
+    for (const handler of Array.from(listeners.get(event) ?? [])) handler(...args)
+  }
+  return {
+    ctx,
+    sessions,
+    emit,
+    /** Append a progress record to a session and relay it, as a real append would. */
+    record(session: Session, type: string, data: Record<string, unknown>) {
+      appendPluginRecord(session, type as never, data as never)
+      emit('session/event', session, { type, data })
+    },
+    listenerCount(event: string) {
+      return (listeners.get(event) ?? []).length
+    },
+  }
+}
+
+describe('foreign-child bridge: pure rules', () => {
+  it('recognises only a subagent child with a parent, and never guesses one', () => {
+    expect(externalParentOf(childHeader('c1', 'p1'))).toBe('p1')
+    expect(externalParentOf({ origin: 'subagent' })).toBeUndefined()
+    expect(externalParentOf({ origin: 'subagent', parentSession: '  ' })).toBeUndefined()
+    expect(externalParentOf({ parentSession: 'p1' })).toBeUndefined()
+    expect(externalParentOf(undefined)).toBeUndefined()
+    expect(externalParentOf(null)).toBeUndefined()
+  })
+
+  it('names a standalone run by its child, and recognises its own runs', () => {
+    expect(externalRunId('kid')).toBe('external:kid')
+    expect(isExternalRunId(externalRunId('kid'))).toBe(true)
+    expect(isExternalRunId('run-live')).toBe(false)
+  })
+
+  it('reads one image reference in both spellings and drops anything half-written', () => {
+    const camel = { attachmentId: 'a1', mediaType: 'image/png', bytes: 20, width: 4, height: 5, name: 'x.png' }
+    expect(externalImageRefOf(camel)).toEqual(camel)
+    expect(externalImageRefOf({ attachment_id: 'a1', media_type: 'image/gif', bytes: 9, width: 1, height: 1 }))
+      .toEqual({ attachmentId: 'a1', mediaType: 'image/gif', bytes: 9, width: 1, height: 1 })
+    expect(externalImageRefOf({ ...camel, mediaType: 'image/svg+xml' })).toBeUndefined()
+    expect(externalImageRefOf({ ...camel, width: 0 })).toBeUndefined()
+    expect(externalImageRefOf({ ...camel, attachmentId: '  ' })).toBeUndefined()
+    expect(externalImageRefOf({ ...camel, bytes: undefined })).toBeUndefined()
+    expect(externalImageRefOf(null)).toBeUndefined()
+  })
+
+  it('collects pictures from tool meta, a message and a user block, deduplicated and bounded', () => {
+    const meta = { meta: { images:[{ attachment_id: 'a1', media_type: 'image/png', bytes: 3, width: 1, height: 1 }] } }
+    const message = {
+      message: {
+        content: [
+         { type: 'text', text: 'done' },
+         { type: 'image', attachment: { attachmentId: 'a2', mediaType: 'image/jpeg', bytes: 4, width: 2, height: 2 } },
+        ],
+      },
+    }
+    expect(externalImagesOf({ ...meta, ...message }).map((image) => image.attachmentId)).toEqual(['a1', 'a2'])
+    // `/edit_image` writes its result as a user message: the blocks sit at the top level.
+    const userBlock = { content:[{ type: 'image', attachment: { attachmentId: 'a3', mediaType: 'image/webp', bytes: 5, width: 3, height: 3 } }] }
+    expect(externalImagesOf(userBlock).map((image) => image.attachmentId)).toEqual(['a3'])
+    // One attachment reported by two carriers is one picture.
+    const both = {
+      meta: { images:[{ attachment_id: 'a2', media_type: 'image/jpeg', bytes: 4, width: 2, height: 2 }] },
+      ...message,
+    }
+    expect(externalImagesOf(both).map((image) => image.attachmentId)).toEqual(['a2'])
+    const many = {
+      meta: {
+        images: Array.from({ length: 9 }, (_, index) => ({
+          attachment_id: `b${index}`, media_type: 'image/png', bytes: 1, width: 1, height: 1,
+        })),
+      },
+    }
+    expect(externalImagesOf(many)).toHaveLength(6)
+    expect(externalImagesOf({ meta: { images: 'nope' } })).toEqual([])
+    expect(externalImagesOf({})).toEqual([])
+  })
+
+  it('maps every turn-end reason this build knows, and never invents one', () => {
+    expect(externalTurnOutcome({ reason: { kind: 'completed' } })).toBe('completed')
+    expect(externalTurnOutcome({ reason: { kind: 'aborted' } })).toBe('cancelled')
+    expect(externalTurnOutcome({ reason: { kind: 'blocked' } })).toBe('failed')
+    expect(externalTurnOutcome({ reason: { kind: 'error' } })).toBe('failed')
+    expect(externalTurnOutcome({ reason: { kind: 'interrupted' } })).toBe('failed')
+    expect(externalTurnOutcome({ reason: { kind: 'max-tokens' } })).toBe('failed')
+    expect(externalTurnOutcome({ reason: { kind: 'forked' } })).toBeUndefined()
+    expect(externalTurnOutcome({})).toBeUndefined()
+    expect(externalTurnOutcome(null)).toBeUndefined()
+    expect(externalStopReason('completed')).toBe('completed')
+    expect(externalStopReason('cancelled')).toBe('cancelled')
+    expect(externalStopReason('failed')).toBe('error')
+  })
+
+  it('allocates a member seq above the engine range and above anything already written', () => {
+    expect(nextExternalSeq(0)).toBe(EXTERNAL_SEQ_BASE)
+    expect(nextExternalSeq(3)).toBe(EXTERNAL_SEQ_BASE)
+    expect(nextExternalSeq(EXTERNAL_SEQ_BASE + 4)).toBe(EXTERNAL_SEQ_BASE + 5)
+    expect(nextExternalSeq(Number.NaN)).toBe(EXTERNAL_SEQ_BASE)
+  })
+})
+
+describe('foreign-child bridge: one live conversation', () => {
+  const LABEL = '外部子代理'
+
+  function setUp() {
+    const host = fakeHost()
+    const parent = Session.create('parent-1' as never)
+    host.sessions.set('parent-1', parent)
+    const stop = installExternalBridge({ ctx: host.ctx, logger: { warn: () => {} }, label: () => LABEL })
+    return{ host, parent, stop }
+  }
+
+  function child(host: ReturnType<typeof fakeHost>, id: string, parentId = 'parent-1') {
+    const session = Session.create(id as never, [], childHeader(id, parentId) as never)
+    host.sessions.set(id, session)
+    return session
+  }
+
+  it('joins the run the reader is looking at instead of displacing it', () => {
+    const{ host, parent } = setUp()
+    host.record(parent, PROGRESS_RUN_START, { runId: 'run-live', name: '任务团队' })
+    const kid = child(host, 'child-join')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    host.emit('session/event', kid, {
+      type: 'tool/result',
+      data: {
+        turn: 1, step: 1,
+        meta: { images:[{ attachment_id: 'att-1', media_type: 'image/png', bytes: 9, width: 3, height: 3, name: 'shot.png' }] },
+      },
+    })
+    host.emit('session/event', kid, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+
+    const records = recordsOf(parent)
+    // No second run node: the child is one more row on the run the reader is looking at.
+    expect(records.filter((record) => record.type === PROGRESS_RUN_START)).toHaveLength(1)
+    const start = records.find((record) => record.type === PROGRESS_AGENT_START)
+    expect(start?.data).toMatchObject({ runId: 'run-live', label: LABEL, phase: LABEL, childId: 'child-join' })
+    expect(Number(start?.data['seq'])).toBeGreaterThanOrEqual(EXTERNAL_SEQ_BASE)
+    const image = records.find((record) => record.type === PROGRESS_AGENT_IMAGE)
+    expect(image?.data['images']).toEqual([
+     { attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'shot.png' },
+    ])
+    // A joined run belongs to the workflow: this layer must not close it.
+    expect(records.some((record) => record.type === PROGRESS_RUN_END)).toBe(false)
+  })
+
+  it('opens a standalone run when the conversation has none open, and closes it with the turn', () => {
+    const{ host, parent } = setUp()
+    const kid = child(host, 'child-alone')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    host.emit('session/event', kid, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+
+    const records = recordsOf(parent)
+    expect(records[0]).toEqual({ type: PROGRESS_RUN_START, data: { runId: externalRunId('child-alone'), name: LABEL } })
+    const runEnd = records.find((record) => record.type === PROGRESS_RUN_END)
+    expect(runEnd?.data['stopReason']).toBe('completed')
+
+    const [run] = foldProgressRuns(records.map((record, index) => ({  ...record, seq: index, time: 1_000 + index })))
+    expect(run?.runId).toBe(externalRunId('child-alone'))
+    expect(run?.stopReason).toBe('completed')
+    expect(run?.members).toHaveLength(1)
+    expect(run?.members[0]).toMatchObject({ label: LABEL, childId: 'child-alone', outcome: 'completed' })
+  })
+
+  it('gives a second foreign child its own run instead of folding it into the first', () => {
+    const{ host, parent } = setUp()
+    const first = child(host, 'child-a')
+    host.emit('session/event', first, { type: 'turn/start', data: { turn: 1 } })
+    const second = child(host, 'child-b')
+    host.emit('session/event', second, { type: 'turn/start', data: { turn: 1 } })
+    const starts = recordsOf(parent).filter((record) => record.type === PROGRESS_RUN_START)
+    expect(starts.map((record) => record.data['runId'])).toEqual([externalRunId('child-a'), externalRunId('child-b')])
+  })
+
+  it('carries the pictures into the folded row the page draws', () => {
+    const{ host, parent } = setUp()
+    const kid = child(host, 'child-image')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    host.emit('session/event', kid, {
+      type: 'user/message',
+      data: {
+        role: 'user',
+        content:[{ type: 'image', attachment: { attachmentId: 'att-9', mediaType: 'image/webp', bytes: 8, width: 4, height: 2 } }],
+      },
+    })
+    host.emit('session/event', kid, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+    const [run] = foldProgressRuns(recordsOf(parent).map((record, index) => ({  ...record, seq: index, time: 1 })))
+    expect(run?.members[0]?.images).toEqual([
+     { attachmentId: 'att-9', mediaType: 'image/webp', bytes: 8, width: 4, height: 2 },
+    ])
+  })
+
+  it('skips a child this plugin opened itself, by either witness', () => {
+    // The registry the recorder fills.
+    rememberOwnedChild('child-owned')
+    const owned = setUp()
+    const kid = child(owned.host, 'child-owned')
+    owned.host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    owned.host.emit('session/event', kid, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+    expect(recordsOf(owned.parent)).toEqual([])
+
+    // The engine row seen on the feed before the child's first event.
+    const seen = setUp()
+    seen.host.record(seen.parent, PROGRESS_RUN_START, { runId: 'run-x', name: '任务团队' })
+    seen.host.record(seen.parent, PROGRESS_AGENT_START, { runId: 'run-x', seq: 1, label: '执行', childId: 'child-seen' })
+    const kid2 = child(seen.host, 'child-seen')
+    seen.host.emit('session/event', kid2, { type: 'turn/start', data: { turn: 1 } })
+    // Only the recorder's own two rows exist: the bridge wrote nothing for this child.
+    expect(recordsOf(seen.parent).filter((record) => record.type === PROGRESS_AGENT_START)).toHaveLength(1)
+  })
+
+  it('ignores a top-level session, and a child whose parent cannot be reached', () => {
+    const{ host, parent } = setUp()
+    const top = Session.create('top-level' as never)
+    host.sessions.set('top-level', top)
+    host.emit('session/event', top, { type: 'turn/start', data: { turn: 1 } })
+    expect(recordsOf(top)).toEqual([])
+    expect(recordsOf(parent)).toEqual([])
+    // A child whose parent is not live has nowhere to write: appending needs a real session.
+    const orphan = Session.create('child-orphan' as never, [], childHeader('child-orphan', 'missing-parent') as never)
+    host.sessions.set('child-orphan', orphan)
+    host.emit('session/event', orphan, { type: 'turn/start', data: { turn: 1 } })
+    expect(recordsOf(orphan)).toEqual([])
+  })
+
+  it('settles a row honestly when the child disappears mid-turn', () => {
+    const{ host, parent } = setUp()
+    const kid = child(host, 'child-gone')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    host.emit('session/disposed', kid)
+    const records = recordsOf(parent)
+    const end = records.find((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    expect(end?.data['outcome']).toBe('failed')
+    expect(records.find((record) => record.type === PROGRESS_RUN_END)?.data['stopReason']).toBe('error')
+    expect(records.some((record) => record.type === PROGRESS_AGENT_IMAGE)).toBe(false)
+  })
+
+  it('writes nothing at all for a conversation with no foreign activity', () => {
+    const{ parent } = setUp()
+    expect(recordsOf(parent)).toEqual([])
+    expect(foldProgressRuns([])).toEqual([])
+  })
+
+  it('drops both listeners and all tracking state on dispose', () => {
+    const{ host, stop } = setUp()
+    expect(host.listenerCount('session/event')).toBe(1)
+    expect(host.listenerCount('session/disposed')).toBe(1)
+    stop()
+    expect(host.listenerCount('session/event')).toBe(0)
+    expect(host.listenerCount('session/disposed')).toBe(0)
+    // A post-dispose event reaches nobody and writes nothing.
+    const kid = child(host, 'child-after')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    expect(recordsOf(kid)).toEqual([])
+  })
+})

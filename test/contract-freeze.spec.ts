@@ -12,6 +12,7 @@ import {
 import {
   DISPOSE_RECORD,
   PROGRESS_AGENT_END,
+  PROGRESS_AGENT_IMAGE,
   PROGRESS_AGENT_START,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
@@ -39,9 +40,9 @@ import {
  * 契约冻结钉子（wave-contract-2026-11-27）：只断言冻结面现状，不引入新行为。
  *
  * 冻结了什么（读端键 + 快照现状）：
- * - progress-tab 读端键：PROGRESS_EVENT_TYPES 10 项（顺序固定）、3 个事件常量、
+ * - progress-tab 读端键：PROGRESS_EVENT_TYPES 11 项（顺序固定）、3 个事件常量、
  *   DETAIL_FIELDS 7 项（顺序固定）、VIEW_TARGET/NODE_KIND。
- * - client 镜像白名单：src/client/index.js 内同名 PROGRESS_EVENT_TYPES 10 项、
+ * - client 镜像白名单：src/client/index.js 内同名 PROGRESS_EVENT_TYPES 11 项、
  *   DETAIL_FIELDS、VIEW/NODE 常量，与 typed 侧逐条一致。
  * - records 的 plugin 键：TERMINAL/ROUTING/DISPOSE 三个 plugin:grok-workflow/* 常量
  *   存在且互不相同；progress 六事件常量与 progress-tab 侧一致。
@@ -72,6 +73,9 @@ const FROZEN_EVENTS = [
   'plugin:grok-workflow/progress/guardian-start',
   'plugin:grok-workflow/progress/guardian-finding',
   'plugin:grok-workflow/progress/guardian-end',
+  // The pictures one member row produced (a foreign child's own result): one more routed
+  // fact, added on purpose with the foreign-child bridge (see src/external.ts).
+  'plugin:grok-workflow/progress/agent-image',
   'plugin:grok-workflow/progress/run-end',
 ] as const
 
@@ -108,8 +112,8 @@ function clientProgress(): Record<string, unknown> {
   return progress!
 }
 
-describe('contract-freeze: progress-tab 读端键（10+3+7+2）', () => {
-  it('PROGRESS_EVENT_TYPES 冻结为 10 项且顺序固定', () => {
+describe('contract-freeze: progress-tab 读端键（11+3+7+2）', () => {
+  it('PROGRESS_EVENT_TYPES 冻结为 11 项且顺序固定', () => {
     expect([...PROGRESS_EVENT_TYPES]).toEqual([...FROZEN_EVENTS])
   })
 
@@ -162,9 +166,10 @@ describe('contract-freeze: records 的 plugin 键存在', () => {
     expect(PROGRESS_RUN_END).toBe('plugin:grok-workflow/progress/run-end')
     expect(PROGRESS_SUMMARY_FINAL).toBe(PROGRESS_SUMMARY_FINAL_EVENT_TYPE)
     expect(PROGRESS_SUMMARY_REJECTED).toBe(PROGRESS_SUMMARY_REJECTED_EVENT_TYPE)
+    expect(PROGRESS_AGENT_IMAGE).toBe('plugin:grok-workflow/progress/agent-image')
     for (const event of [
       PROGRESS_RUN_START, PROGRESS_AGENT_START, PROGRESS_AGENT_END,
-      PROGRESS_SUMMARY_FINAL, PROGRESS_SUMMARY_REJECTED, PROGRESS_RUN_END,
+      PROGRESS_SUMMARY_FINAL, PROGRESS_SUMMARY_REJECTED, PROGRESS_AGENT_IMAGE, PROGRESS_RUN_END,
     ]) {
       expect((PROGRESS_EVENT_TYPES as readonly string[]).includes(event)).toBe(true)
     }

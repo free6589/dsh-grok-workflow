@@ -323,6 +323,49 @@ export interface ProgressGuardianEnd {
     cancelled: boolean;
     findingCount: number;
 }
+/**
+ * The pictures one member row produced, attached to that row.
+ *
+ * A child this plugin's engine did not open — a `subagent` call, an agent team, a skill's
+ * headless run — has no `agent-start` of ours, no report and no settled row to hang a
+ * result on: its only durable trace is its own session log, where an image tool leaves the
+ * attachment reference of every picture it rendered. The foreign-child bridge
+ * (`src/external.ts`) copies those references into the parent's progress stream as this
+ * record, so the progress page can draw the picture under the call row that produced it.
+ *
+ * References only: an attachment id and its intrinsic facts, resolved for display by the
+ * session's own attachment authorization. No bytes, no path, no URL — the record stays
+ * small, it survives a fork like every other record, and the picture is never readable by
+ * anyone the conversation was not already readable by.
+ */
+export declare const PROGRESS_AGENT_IMAGE = "plugin:grok-workflow/progress/agent-image";
+/** One durable image reference, in the shape the attachment service reads back. */
+export interface ProgressImageRef {
+    attachmentId: string;
+    mediaType: string;
+    bytes: number;
+    width: number;
+    height: number;
+    /** Display name stripped of local paths, when the producer supplied one. */
+    name?: string;
+}
+/** Payload of {@link PROGRESS_AGENT_IMAGE}: the pictures one member row carries. */
+export interface ProgressAgentImage {
+    runId: string;
+    /** `seq` of the member row these pictures belong to. */
+    seq: number;
+    images: ProgressImageRef[];
+}
+/** Pictures one member row keeps: one generation batch, bounded for a restored log. */
+export declare const PROGRESS_IMAGE_LIMIT = 6;
+/**
+ * The media types the attachment service admits.
+ *
+ * Pinned here rather than imported from the attachment package: a reference naming any
+ * other type is by construction not something `imageUrl` can resolve, and dropping it at
+ * the writer keeps a broken thumbnail out of a restored log.
+ */
+export declare const PROGRESS_IMAGE_MEDIA_TYPES: readonly string[];
 /** One planned task as the panel's task ladder needs it. */
 export interface ProgressPlanAnnounceTask {
     /** Plan task id (the report's `tasks[].id`), which keys the task's rows. */
@@ -369,6 +412,8 @@ declare module '@deepseek-ai/dsh-session' {
         'plugin:grok-workflow/progress/guardian-end': ProgressGuardianEnd;
         /** Progress: the plan the run will execute, announced once before its first call. */
         'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce;
+        /** Progress: the pictures one member row produced (a foreign child's own result). */
+        'plugin:grok-workflow/progress/agent-image': ProgressAgentImage;
     }
 }
 /**
@@ -489,6 +534,10 @@ export interface WorkflowProgressRecorder {
     /** Stop recording and drop any buffered events. */
     dispose(): void;
 }
+/** Remember one child session the workflow engine opened (bounded, oldest forgotten first). */
+export declare function rememberOwnedChild(childId: string): void;
+/** Whether one child session was opened by this plugin's own workflow engine. */
+export declare function isOwnedChild(childId: string): boolean;
 /**
  * Create the progress recorder for one run.
  *

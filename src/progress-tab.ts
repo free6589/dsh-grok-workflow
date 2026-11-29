@@ -34,19 +34,22 @@
 import { NAMING_LANGUAGES, SYNTHESIS_FINAL_MARK, synthesisDraftLabel } from './naming.js'
 import {
   PROGRESS_AGENT_END,
+  PROGRESS_AGENT_IMAGE,
   PROGRESS_AGENT_START,
   PROGRESS_GUARDIAN_END,
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
+  PROGRESS_IMAGE_LIMIT,
+  PROGRESS_IMAGE_MEDIA_TYPES,
   PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_RUN_START,
   normalizeProgressRecord,
 } from './records.js'
-import type { ProgressPlanAnnounceTask } from './records.js'
+import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js'
 
 /**
- * The ten progress records the tab folds — and, in the bundle, the whitelist the host routes
- * the tab by.
+ * The eleven progress records the tab folds — and, in the bundle, the whitelist the host
+ * routes the tab by.
  *
  * One name, two homes, one list: this copy is what {@link foldProgressRuns} reads, and
  * `src/client/index.js` carries the same constant (served verbatim, so it cannot import this
@@ -59,7 +62,8 @@ import type { ProgressPlanAnnounceTask } from './records.js'
  *
  * Not every entry is a lifecycle step: `summary-final`, `summary-rejected` and
  * `plan-announce` only ever *add* a reading of a run (the draft that shipped, the verdict
- * that stopped it, the plan it will walk), and they are still routed, because an event the
+ * that stopped it, the plan it will walk), and `agent-image` only ever *adds* pictures to
+ * a row a foreign child already opened. All four are still routed, because an event the
  * host never hands the tab cannot add anything either.
  *
  * The names moved house (from `tool-workflow/*` session events to
@@ -82,6 +86,7 @@ export const PROGRESS_EVENT_TYPES = [
   'plugin:grok-workflow/progress/guardian-start',
   'plugin:grok-workflow/progress/guardian-finding',
   'plugin:grok-workflow/progress/guardian-end',
+  'plugin:grok-workflow/progress/agent-image',
   'plugin:grok-workflow/progress/run-end',
 ] as const
 
@@ -203,6 +208,51 @@ export interface ProgressMemberFact {
   endedAt?: number
   /** Engine outcome (`completed` / `failed` / `cancelled` / …); absent while running. */
   outcome?: string
+  /**
+   * Durable pictures this row produced, in arrival order.
+   *
+   * Only a foreign child's row carries them today: the engine's own children answer in
+   * prose and their pictures live in the child's transcript, while a subagent another
+   * entrance opened leaves its pictures as attachment references the bridge forwards
+   * (`src/external.ts`). Absent — never `[]` — when the row produced none, so a stream
+   * without them folds and renders exactly as it did before this record existed.
+   */
+  images?: ProgressImageRef[]
+}
+
+/**
+ * Read the `images` array of one `agent-image` record, bounded and validated.
+ *
+ * A restored record may carry whatever an earlier build wrote, so nothing is trusted: a
+ * reference short of its six facts, a media type the attachment service never stores, or a
+ * duplicate id is dropped. A half-read reference would draw a thumbnail that can only fail
+ * to load, which is worse than the honest absence the page already handles.
+ * @param value - the record's `images` field.
+ * @returns the valid references, in order, at most {@link PROGRESS_IMAGE_LIMIT}.
+ */
+export function readProgressImages(value: unknown): ProgressImageRef[] {
+  if (!Array.isArray(value)) return []
+  const out: ProgressImageRef[] = []
+  for (const entry of value) {
+    if (out.length >= PROGRESS_IMAGE_LIMIT) break
+    const record = asRecord(entry)
+    if (record === undefined) continue
+    const attachmentId = typeof record['attachmentId'] === 'string' ? record['attachmentId'].trim() : ''
+    const mediaType = typeof record['mediaType'] === 'string' ? record['mediaType'] : ''
+    if (attachmentId === '' || !PROGRESS_IMAGE_MEDIA_TYPES.includes(mediaType)) continue
+    const bytes = Number(record['bytes'])
+    const width = Number(record['width'])
+    const height = Number(record['height'])
+    const positive = (numeric: number): boolean => Number.isSafeInteger(numeric) && numeric > 0
+    if (!positive(bytes) || !positive(width) || !positive(height)) continue
+    if (out.some((known) => known.attachmentId === attachmentId)) continue
+    const rawName = record['name']
+    const name = typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim() : ''
+    const image: ProgressImageRef = { attachmentId, mediaType, bytes, width, height }
+    if (name !== '') image.name = name.slice(0, 120)
+    out.push(image)
+  }
+  return out
 }
 
 /** A liveness intervention recorded by the Guardian (not a task-quality verdict). */
@@ -669,6 +719,25 @@ export function foldProgressRuns(records: readonly ProgressEventRecord[]): Progr
         started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [],
       }
       draft.guardian = { ...previous, ended: true, cancelled: data['cancelled'] === true }
+      continue
+    }
+    if (type === PROGRESS_AGENT_IMAGE) {
+      // Pictures hang on a row the stream already declared: an `agent-image` for a `seq`
+      // nobody opened is not a row, so it adds nothing. Duplicates are dropped and the row
+      // is capped, so one chatty child cannot grow a single row without bound.
+      const memberSeq = Number(data['seq'])
+      if (!Number.isFinite(memberSeq)) continue
+      const member = draft.members.get(memberSeq)
+      if (member === undefined) continue
+      const images = readProgressImages(data['images'])
+      if (images.length === 0) continue
+      const existing = member.images ?? []
+      for (const image of images) {
+        if (existing.length >= PROGRESS_IMAGE_LIMIT) break
+        if (existing.some((known) => known.attachmentId === image.attachmentId)) continue
+        existing.push(image)
+      }
+      member.images = existing
       continue
     }
     if (type === PROGRESS_AGENT_START) {

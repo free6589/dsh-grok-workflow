@@ -27,6 +27,7 @@ import {
   PROGRESS_AGENT_END,
   PROGRESS_AGENT_START,
   PROGRESS_GUARDIAN_END,
+  PROGRESS_AGENT_IMAGE,
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
   PROGRESS_PLAN_ANNOUNCE,
@@ -152,6 +153,9 @@ describe('progress tab: the event contract', () => {
       PROGRESS_GUARDIAN_START,
       PROGRESS_GUARDIAN_FINDING,
       PROGRESS_GUARDIAN_END,
+      // Pictures one member row carries: routed and folded, and absent from every stream
+      // written before this record existed.
+      PROGRESS_AGENT_IMAGE,
       PROGRESS_RUN_END,
     ])
     // Each entry is the new plugin-record name: the old `tool-workflow/*` channel
@@ -1747,5 +1751,51 @@ describe('design document: the released spine matches PROGRESS_STAGES', () => {
     // A guard that finds nothing proves nothing: the doc states the count more than once.
     expect(stated.length).toBeGreaterThanOrEqual(2)
     expect(stated).toEqual(stated.map(() => PROGRESS_STAGES.length))
+  })
+})
+
+describe('progress tab: a foreign child pictures ride its row and nothing else', () => {
+  const PICTURE = { attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'shot.png' }
+
+  /** One run with a single declared row, optionally carrying image records. */
+  function streamWithImages(images: Array<Record<string, unknown>>) {
+    const records = [
+      rec(PROGRESS_RUN_START, { runId: 'r-pic', name: '外部' }, 1),
+      rec(PROGRESS_AGENT_START, { runId: 'r-pic', seq: 1_000_000, label: '外部子代理', phase: '外部子代理', childId: 'kid' }, 2),
+      ...images.map((record, index) => rec(PROGRESS_AGENT_IMAGE, record, 3 + index)),
+      rec(PROGRESS_AGENT_END, { runId: 'r-pic', seq: 1_000_000, outcome: 'completed' }, 10),
+      rec(PROGRESS_RUN_END, { runId: 'r-pic', stopReason: 'completed' }, 11),
+    ]
+    const [run] = foldProgressRuns(records)
+    expect(run, 'the fixture must fold into one run').toBeDefined()
+    return run!
+  }
+
+  it('hangs the pictures on the row the seq names, and leaves it absent with no record', () => {
+    expect(streamWithImages([{ runId: 'r-pic', seq: 1_000_000, images: [PICTURE] }]).members[0]?.images).toEqual([PICTURE])
+    // No record: the field is absent, never an empty list, so an old stream folds as before.
+    expect(streamWithImages([]).members[0]?.images).toBeUndefined()
+    // A record for a seq nobody opened is not a row: it adds nothing at all.
+    expect(streamWithImages([{ runId: 'r-pic', seq: 999, images: [PICTURE] }]).members[0]?.images).toBeUndefined()
+  })
+
+  it('deduplicates one attachment reported twice and stops at the per-row bound', () => {
+    const twice = streamWithImages([
+      { runId: 'r-pic', seq: 1_000_000, images: [PICTURE] },
+      { runId: 'r-pic', seq: 1_000_000, images: [PICTURE] },
+    ])
+    expect(twice.members[0]?.images).toHaveLength(1)
+    const many = Array.from({ length: 9 }, (_, index) => ({ ...PICTURE, attachmentId: 'att-' + index }))
+    expect(streamWithImages([{ runId: 'r-pic', seq: 1_000_000, images: many }]).members[0]?.images).toHaveLength(6)
+  })
+
+  it('drops a half-written reference rather than drawing a picture that cannot load', () => {
+    const bad = [
+      { attachmentId: 'a-svg', mediaType: 'image/svg+xml', bytes: 1, width: 1, height: 1 },
+      { attachmentId: 'a-zero', mediaType: 'image/png', bytes: 1, width: 0, height: 1 },
+      { attachmentId: 'a-missing', mediaType: 'image/png', width: 1, height: 1 },
+      { attachmentId: '  ', mediaType: 'image/png', bytes: 1, width: 1, height: 1 },
+    ]
+    expect(streamWithImages([{ runId: 'r-pic', seq: 1_000_000, images: bad }]).members[0]?.images).toBeUndefined()
   })
 })

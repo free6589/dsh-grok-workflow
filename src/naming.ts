@@ -507,6 +507,21 @@ export function unphasedLabel(language: NamingLanguage = 'zh'): string {
 }
 
 /**
+ * The row label of a subagent this plugin did not open.
+ *
+ * The foreign-child bridge (`src/external.ts`) writes a member row for a child another
+ * entrance opened — the `subagent` tool, an agent team, a skill's headless run — and that
+ * row needs a name a reader recognises as "not one of this engine's roles". Deliberately
+ * not part of {@link NAMING_COPY}: the guest script never writes it, so it must not enter
+ * the generated script realm.
+ * @param language - copy language.
+ * @returns that row's label, which is also its card header.
+ */
+export function externalSubagentLabel(language: NamingLanguage = 'zh'): string {
+  return language === 'en' ? 'External subagent' : '外部子代理'
+}
+
+/**
  * Render the naming table and its two formatters as script-realm JS source.
  *
  * The guest script cannot import host code, so this is generated from the single

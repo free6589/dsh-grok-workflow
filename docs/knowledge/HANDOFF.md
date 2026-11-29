@@ -1,3 +1,11 @@
+## 2026-11-29 — 外部子代理翻译层重做交接（redo-external 后台完成，feat/external-bridge-redo，未合未推）
+
+- **From:** redo-external · **To:** lead
+- **做了什么**：在当前主线 `cb1fa85` 新建 `feat/external-bridge-redo`，重写外部翻译层（不 cherry-pick `e0ec89a`）：`src/external.ts`（新）+ `records.ts`（agent-image 记录 + owned-child 登记）+ `progress-tab.ts`（事件 10→11、images 折叠、readProgressImages）+ `naming.ts`（externalSubagentLabel）+ `index.ts`(ctx.effect 安装) + `client/progress-tab.js`/`i18n.js`（镜像/折叠/缩略图画在调用行下/注册注入 imageUrl）+ 重建 `lib/**` 与 `src/client/index.js`。契约：`PROGRESS_EVENT_TYPES` 10→11（`agent-image` 在 `guardian-end` 与 `run-end` 之间），contract-freeze/session-poison/i18n-parity/client/progress-tab 五份 spec 同步。
+- **证据**：`.rsi/evidence/external-bridge-redo/README.md`（改了什么/为何重写/契约/门禁/边界）；`typecheck.txt` exit0；`lint.txt` 0 errors/14 warnings（全在旧 spec）；`vitest-full.txt` 126 文件 2236 用例全绿。相对 `e0ec89a` 的四处修正写进 README。
+- **没做**：未合入、未 push、未打 tag、未发版；**真机 soak NOT_RUN**（本块只跑本机静态+单测门禁）；未碰线上 `~/.dsh`、未重启 3080 实例。
+- **下一步**：lead 审 diff 后决定合流；合前在隔离 home fork 当前 web profile 装本分支包，做一次用户视角冒烟（发消息→外部子代理那行出现→点开见缩略图→切中英文），再决定是否随下个 release 走。
+
 ## 2026-11-28 — v0.13.64 发版收尾交接（agent-9 后台收尾，release+tag+push+Release 全绿）
 
 - **From:** agent-9 · **To:** lead
