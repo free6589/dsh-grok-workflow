@@ -129,8 +129,6 @@ interface Bundle {
     derivePanelGraph: (run: ProgressRun, t?: Translator) => PanelGraph
     parsePanelMermaid: (text: string) => Parsed
     layoutPanelGraph: (parsed: Parsed, sizes: Record<string, { w: number, h: number }>, availableWidth: number, floors: Map<string, number>) => Layout
-    revealSheet: (box?: unknown) => void
-    sheetHeight: (box?: unknown) => number | undefined
   }
 }
 
@@ -1850,69 +1848,23 @@ describe('a narrow screen draws the opened calls under the figure', () => {
     expect(hooksOf(tapped, 'data-gw-progress-sheet')).toHaveLength(0)
   })
 
-  it('measures the calls bar to the composer’s top edge, and draws no placeholder room', () => {
-    // The old placeholder (`.gw-progress-sheet-room`, 35vh) existed only to make centring
-    // possible. The bar now measures the gap to the composer's top edge itself, so the
-    // placeholder and the room it bought are gone: the page's last box is the sheet's own.
+  it('draws the calls bar in the page flow at its own height, with no measured height and no placeholder room', () => {
+    // Opening a node must not scroll the page (the operator's "点节点不跳顶", 2026-11-29), so
+    // the bar is no longer stretched to the composer's top edge and carries no inline height:
+    // it grows with what it carries and the stylesheet's own cap is the only limit.
     expect(ruleWith('.gw-progress-sheet-room')).toBeUndefined()
     const roomOf = (page: unknown) => walk(page).filter((element) => classesOf(element).includes('gw-progress-sheet-room'))
     expect(roomOf(onPhone(() => pageOf(runningRun())))).toHaveLength(0)
     expect(roomOf(onPhone(() => clickNode(mount(runningRun()), 'plan')))).toHaveLength(0)
     expect(roomOf(withNarrow(false, () => clickNode(mount(runningRun()), 'plan')))).toHaveLength(0)
-    // The measurement itself: the visible column (no scroll ancestor in a stub) from 0 to the
-    // composer card's top (620), less the 8 px gap — so 612, and it is not capped below the
-    // line it has to reach. A host with no composer marker measures to the viewport (792).
-    const doc = { defaultView: { innerHeight: 800 }, querySelector: () => ({ getBoundingClientRect: () => ({ top: 620 }) }) }
-    const box = { ownerDocument: doc, getBoundingClientRect: () => ({ top: 300 }) }
-    expect(progress.sheetHeight(box)).toBe(612)
-    const bare = { ownerDocument: { defaultView: { innerHeight: 800 }, querySelector: () => null }, getBoundingClientRect: () => ({ top: 300 }) }
-    expect(progress.sheetHeight(bare)).toBe(792)
-    // Nothing to measure is not an error, and never a negative box: a short gap still leaves
-    // a usable minimum, and a host without layout gets no inline height at all.
-    const tight = { ownerDocument: { defaultView: { innerHeight: 800 }, querySelector: () => ({ getBoundingClientRect: () => ({ top: 100 }) }) }, getBoundingClientRect: () => ({ top: 300 }) }
-    expect(progress.sheetHeight(tight)).toBe(160)
-    // On a host with its own scroll box (the real one), the column's top is the box's top, so
-    // the bar's height is the box's visible room above the composer.
-    const scroller = {
-      ownerDocument: {
-        defaultView: { innerHeight: 800, getComputedStyle: () => ({ overflowY: 'auto' }) },
-        documentElement: {},
-        querySelector: () => ({ getBoundingClientRect: () => ({ top: 620 }) }),
-      },
-      getBoundingClientRect: () => ({ top: 100 }),
-      scrollTop: 500,
+    // The sheet carries no inline height at either width: nothing is measured onto it.
+    for (const page of [onPhone(() => clickNode(mount(runningRun()), 'plan')), withNarrow(false, () => clickNode(mount(runningRun()), 'plan'))]) {
+      const sheet = hookOf(page, 'data-gw-progress-sheet')
+      expect(sheet.props.style, 'the sheet must not carry an inline height').toBeUndefined()
     }
-    const inBox = { ownerDocument: scroller.ownerDocument, parentElement: scroller, getBoundingClientRect: () => ({ top: 300 }) }
-    expect(progress.sheetHeight(inBox)).toBe(512)
-    expect(progress.sheetHeight(undefined)).toBeUndefined()
-    expect(progress.sheetHeight({})).toBeUndefined()
-  })
-
-  it('brings the sheet’s bottom edge to the bottom of the column, on the input box’s top', () => {
-    // The shell pins its composer to the bottom of the column, so `block: 'end'` parks the
-    // sheet's last pixel on the composer's top edge — the operator's "拉到最底部，与输入框上沿
-    // 对齐". The parameter is the behaviour, so it is pinned here.
-    const asked: unknown[] = []
-    const box = { scrollIntoView: (options: unknown) => { asked.push(options) } }
-    progress.revealSheet(box)
-    expect(asked).toEqual([{ block: 'end' }])
-    // With a scroll box, it scrolls the box instead: the sheet's top lands 8 px inside it,
-    // which is what puts the sheet's bottom on the composer's top edge.
-    const scroller = {
-      ownerDocument: { defaultView: { innerHeight: 800, getComputedStyle: () => ({ overflowY: 'auto' }) }, documentElement: {} },
-      getBoundingClientRect: () => ({ top: 100 }),
-      scrollTop: 500,
-    }
-    const inBox = { ownerDocument: scroller.ownerDocument, parentElement: scroller, getBoundingClientRect: () => ({ top: 400 }), scrollIntoView: (options: unknown) => { asked.push(options) } }
-    progress.revealSheet(inBox)
-    expect(scroller.scrollTop).toBe(792)
-    expect(asked).toHaveLength(1)
-    // Nothing to bring into view is not an error: no sheet yet, a desktop, a host without a
-    // layout engine.
-    progress.revealSheet(undefined)
-    progress.revealSheet(null)
-    progress.revealSheet({})
-    expect(asked).toHaveLength(1)
+    // The 72vh/560px cap is what bounds the box, and the sheet is the one scroll box.
+    expect(ruleWith('.gw-progress-sheet')).toContain('max-height: min(72vh, 560px)')
+    expect(ruleWith('.gw-progress-sheet')).toContain('overflow-y: auto')
   })
 
   it('opens the plan into a list of every task card, each with its own bar', () => {

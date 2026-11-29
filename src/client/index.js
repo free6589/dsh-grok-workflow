@@ -6016,21 +6016,17 @@ window.__ModuleLoader__.load({
      * figure. A task opens its own bar and its calls: its progress, then what it called.
      * @param nodes - the opened nodes that have something to show, in the order they opened.
      * @param props - translator, the row props, the task cards and the close handler.
-     * @param sheetRef - the ref the page scrolls into view when the sheet opens.
      * @returns the sheet element.
      */
-    function ProgressPanelSheet(nodes, props, sheetRef) {
+    function ProgressPanelSheet(nodes, props) {
       const names = nodes.map((node) => node.label).filter((label) => label !== '').join('、')
-      const height = props.sheetHeight
       return h('div', {
         className: 'gw-progress-sheet',
         'data-gw-progress-sheet': true,
         role: 'region',
         'aria-label': props.t('progress.panel.calls') + (names === '' ? '' : '：' + names),
-        ref: sheetRef,
-        // Measured to the composer's top edge; absent on a host that cannot measure, where
-        // the stylesheet's own cap stands instead.
-        ...height === undefined ? {} : { style: { height: `${height}px`, maxHeight: 'none' } },
+        // No inline height: the sheet grows with what it carries, so opening a node never
+        // stretches a tall empty box under the figure.
       },
       h('div', { key: 'head', className: 'gw-progress-sheet-head' },
         h('span', { key: 'title', className: 'gw-progress-sheet-title' }, props.t('progress.panel.calls')),
@@ -6076,111 +6072,6 @@ window.__ModuleLoader__.load({
           t(PROGRESS_PLAN_KEY[task.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[task.state])),
         ProgressPanelSteps(task, t),
       ])))
-    }
-
-    /**
-     * Bring the sheet to its place in the column, so its bottom edge rests on the composer.
-     *
-     * The host paints its composer *over* the column (measured on a 390 px host: the scroll box
-     * runs to the viewport's bottom, and the composer's top is 676 while the box ends at 844),
-     * so no scroll-to-the-end can park a box against the input. Instead the sheet is made as
-     * tall as the visible column above the composer (`progressPanelSheetHeight`), and this
-     * scrolls the column so the sheet's top sits 8 px inside it — which lands its bottom edge on
-     * the composer's top. Where the page has no scroll box at all, the old `block: 'end'` is the
-     * safe fallback.
-     *
-     * A host without layout passes no box, and a page with no sheet never calls this at all:
-     * the guard is what keeps it from being a no-op that still throws.
-     * @param box - the sheet element, when the page drew one.
-     */
-    function progressPanelReveal(box) {
-      if (box === undefined || box === null || typeof box.scrollIntoView !== 'function') return
-      const scroller = progressPanelScrollBox(box)
-      if (scroller === null || typeof scroller.scrollTop !== 'number') {
-        box.scrollIntoView({ block: 'end' })
-        return
-      }
-      // Park the sheet's top just inside the column: the sheet is as tall as the column above
-      // the composer, so its bottom then rests on the composer's top edge.
-      const boxTop = typeof box.getBoundingClientRect === 'function' ? box.getBoundingClientRect().top : undefined
-      const scrollTop = typeof scroller.getBoundingClientRect === 'function' ? scroller.getBoundingClientRect().top : undefined
-      if (!Number.isFinite(boxTop) || !Number.isFinite(scrollTop)) {
-        box.scrollIntoView({ block: 'end' })
-        return
-      }
-      const offset = boxTop - scrollTop + scroller.scrollTop
-      scroller.scrollTop = Math.max(0, Math.round(offset - 8))
-    }
-
-    /**
-     * The scroll box the tab really scrolls in, or `null` when the page has none.
-     *
-     * The panel's column is not the window: the shell gives the conversation its own scrolling
-     * element, and the composer's top edge is where that element's content ends (measured on a
-     * 390 px host: the last box's bottom is the composer's top). Walking up from the sheet is
-     * the only honest way to find it — the host's class names are hashed.
-     * @param box - the sheet element.
-     * @returns the nearest ancestor that scrolls vertically, or `null`.
-     */
-    function progressPanelScrollBox(box) {
-      let element = box.parentElement
-      while (element !== undefined && element !== null) {
-        const doc = element.ownerDocument
-        if (doc === undefined || doc === null || element === doc.documentElement) return null
-        const view = doc.defaultView
-        if (view === undefined || view === null || typeof view.getComputedStyle !== 'function') return null
-        let style
-        try {
-          style = view.getComputedStyle(element)
-        } catch (error) {
-          return null
-        }
-        if (style !== undefined && (style.overflowY === 'auto' || style.overflowY === 'scroll')) return element
-        element = element.parentElement
-      }
-      return null
-    }
-
-    /**
-     * How tall the calls bar may be so its bottom edge lands on the composer's top edge.
-     *
-     * The host pins its composer card over the bottom of the screen and marks it
-     * `[data-composer-card]`; that element's top is the line the operator asked the calls bar
-     * to stop at ("拉到最底部，与输入框上沿对齐", 2026-11-29). The composer is painted *over* the
-     * column, so the bar's bottom cannot be parked at the column's end: the bar is made exactly
-     * as tall as the visible column above the composer (the column's top comes from the scroll
-     * box), and {@link progressPanelReveal} then scrolls it so that its top sits just inside the
-     * column — which puts its bottom edge on the composer's top edge, at every width.
-     *
-     * Everything is guarded: a stub renderer passes no box, a host without the attribute falls
-     * back to the viewport's bottom, and a page with no layout engine returns `undefined` (the
-     * stylesheet's own cap then stands).
-     * @param box - the sheet element.
-     * @returns the height in px, or `undefined` when the page cannot measure.
-     */
-    function progressPanelSheetHeight(box) {
-      if (box === undefined || box === null || typeof box.getBoundingClientRect !== 'function') return undefined
-      const doc = box.ownerDocument
-      const view = doc === undefined || doc === null ? undefined : doc.defaultView
-      const viewport = view === undefined || view === null || !Number.isFinite(view.innerHeight) ? undefined : view.innerHeight
-      const card = doc === undefined || doc === null || typeof doc.querySelector !== 'function'
-        ? null
-        : doc.querySelector('[data-composer-card]')
-      const limit = card !== null && card !== undefined && typeof card.getBoundingClientRect === 'function'
-        ? card.getBoundingClientRect().top
-        : viewport
-      if (!Number.isFinite(limit)) return undefined
-      const scroller = progressPanelScrollBox(box)
-      let columnTop = 0
-      if (scroller !== null && typeof scroller.getBoundingClientRect === 'function') {
-        const top = scroller.getBoundingClientRect().top
-        if (Number.isFinite(top)) columnTop = top
-      }
-      const room = limit - columnTop - 8
-      if (!Number.isFinite(room)) return undefined
-      // The floor is for a column shorter than a usable bar: the bar then keeps a readable
-      // height and the composer simply covers its last few pixels.
-      return Math.max(160, Math.floor(room))
     }
 
     /**
@@ -6596,12 +6487,7 @@ window.__ModuleLoader__.load({
       // There is no third piece of state: the monitor's mark is a square that opens
       // nothing, so no reader's click changes the header's height.
       const graphRef = useRef(null)
-      const sheetRef = useRef(null)
       const [measure, setMeasure] = useState(EMPTY_PANEL_MEASURE)
-      // How tall the calls bar may grow so its bottom lands on the composer's top edge. The
-      // page measures it because only the live DOM knows where the host pinned its input box;
-      // a host that cannot measure leaves it `undefined` and the stylesheet's cap stands.
-      const [sheetHeight, setSheetHeight] = useState(undefined)
       // The list no longer depends on the width: both widths share the sheet under the
       // figure, so there is no breakpoint state to keep in step with the window.
       // WHY removed: `narrow` existed only to pick the box; one box needs no picker.
@@ -6703,7 +6589,6 @@ window.__ModuleLoader__.load({
         // The opened list also draws the result pictures a row carries (a foreign
         // child's own pictures). Absent when this composition injected no reader.
         imageCache,
-        sheetHeight,
       }
       // Only what a reader could open is carried into the sheet: a node that declares nothing
       // has no list, so tapping one asks for lines that do not exist and the sheet stays away.
@@ -6713,66 +6598,12 @@ window.__ModuleLoader__.load({
           .map((id) => graph.nodes.find((node) => node.id === id && node.openable))
           .filter((node) => node !== undefined)
       const sheet = panelProps !== undefined && sheetNodes.length > 0
-        ? ProgressPanelSheet(sheetNodes, panelProps, sheetRef)
+        ? ProgressPanelSheet(sheetNodes, panelProps)
         : null
-      // The bar is measured to the composer's top edge when it opens, and again whenever the
-      // window changes size — the one thing the page flow cannot work out by itself. The
-      // inline height is a render, so the reveal below runs once more with the final box.
-      useEffect(() => {
-        const box = sheetRef === undefined || sheetRef === null ? undefined : sheetRef.current
-        if (box === undefined || box === null) {
-          setSheetHeight(undefined)
-          return undefined
-        }
-        const doc = box.ownerDocument
-        const view = doc === undefined || doc === null ? undefined : doc.defaultView
-        const measureSheet = () => {
-          const next = progressPanelSheetHeight(box)
-          setSheetHeight((current) => (current === next ? current : next))
-        }
-        // Read the settled layout, not the one mid-transition: a bare measure on the resize
-        // event saw the old column (443 px on a phone instead of the 592 px it really had).
-        const settle = () => {
-          if (view !== undefined && view !== null && typeof view.requestAnimationFrame === 'function') {
-            view.requestAnimationFrame(() => view.requestAnimationFrame(measureSheet))
-          } else {
-            measureSheet()
-          }
-        }
-        settle()
-        if (view === undefined || view === null) return undefined
-        // The host's own layout settles after the resize event: the composer's top can still be
-        // moving when the first frames pass, and a height measured then leaves the bar short of
-        // the line by exactly that drift (measured on a phone: 557 px instead of 592). One
-        // delayed pass, plus a pass whenever the composer changes size, is what converges.
-        const timers = []
-        if (typeof view.setTimeout === 'function') {
-          timers.push(view.setTimeout(measureSheet, 320))
-        }
-        const composerCard = doc === undefined || doc === null || typeof doc.querySelector !== 'function'
-          ? null
-          : doc.querySelector('[data-composer-card]')
-        let observer
-        const Observer = view.ResizeObserver
-        if (composerCard !== null && composerCard !== undefined && typeof Observer === 'function') {
-          observer = new Observer(measureSheet)
-          observer.observe(composerCard)
-        }
-        if (typeof view.addEventListener === 'function') view.addEventListener('resize', settle)
-        return () => {
-          for (const timer of timers) {
-            if (typeof view.clearTimeout === 'function') view.clearTimeout(timer)
-          }
-          if (observer !== undefined) observer.disconnect()
-          if (typeof view.removeEventListener === 'function') view.removeEventListener('resize', settle)
-        }
-      }, [sheetNodes.length])
-      // A list that opened below the fold would leave a reader who just tapped a card with
-      // nothing to read. The sheet is in the page's flow, so bringing it into view costs no
-      // layout and covers nothing; `block: 'end'` parks its bottom on the input box's top.
-      useEffect(() => {
-        progressPanelReveal(sheetRef === undefined || sheetRef === null ? undefined : sheetRef.current)
-      }, [sheetNodes.length, sheetHeight])
+      // Opening a node writes no scroll: the sheet stands in the page's own flow under the
+      // figure, so a click grows the page downwards and leaves the reader's place where it
+      // was. Scrolling the column onto the sheet (the old reveal) pulled the figure off the
+      // top of the screen — the operator's "点节点不跳顶" (2026-11-29).
 
       // The dock's button is the only thing the `conversation` service is needed for: with no
       // way to write the box, the page offers no button instead of one that would do nothing
@@ -8621,8 +8452,6 @@ window.__ModuleLoader__.load({
       panelMermaid,
       parsePanelMermaid,
       layoutPanelGraph,
-      revealSheet: progressPanelReveal,
-      sheetHeight: progressPanelSheetHeight,
       detailFor: progressDetailFor,
       detailSources: progressDetailSources,
       detailField: progressDetailField,

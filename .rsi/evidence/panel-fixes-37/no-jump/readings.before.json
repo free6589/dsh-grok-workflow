@@ -1,0 +1,313 @@
+{
+  "label": "before",
+  "bundleSha256": "2f939e204203a72e7e06d4b92deb3ced8ad3ef08052daf52b53bc4590be27fb7",
+  "viewport": "1440x900",
+  "readings": [
+    {
+      "stage": "mounted",
+      "viewport": 900,
+      "scrollTop": 0,
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "header": {
+        "top": 0,
+        "bottom": 96,
+        "height": 96,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "figure": {
+        "top": 110,
+        "bottom": 236,
+        "height": 126,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "sheet": null,
+      "composerTop": 779,
+      "sheetGapToComposer": null,
+      "figureInView": true,
+      "sheetInView": null,
+      "openedNodes": [
+        {
+          "id": "start",
+          "expanded": null
+        },
+        {
+          "id": "plan",
+          "expanded": "false"
+        },
+        {
+          "id": "t1",
+          "expanded": "false"
+        },
+        {
+          "id": "t2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s3",
+          "expanded": "false"
+        },
+        {
+          "id": "t2_s4",
+          "expanded": "false"
+        },
+        {
+          "id": "sum",
+          "expanded": null
+        },
+        {
+          "id": "accept",
+          "expanded": null
+        },
+        {
+          "id": "end",
+          "expanded": null
+        }
+      ],
+      "scrollCalls": []
+    },
+    {
+      "stage": "settled",
+      "viewport": 900,
+      "scrollTop": 0,
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "header": {
+        "top": 0,
+        "bottom": 96,
+        "height": 96,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "figure": {
+        "top": 110,
+        "bottom": 236,
+        "height": 126,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "sheet": null,
+      "composerTop": 779,
+      "sheetGapToComposer": null,
+      "figureInView": true,
+      "sheetInView": null,
+      "openedNodes": [
+        {
+          "id": "start",
+          "expanded": null
+        },
+        {
+          "id": "plan",
+          "expanded": "false"
+        },
+        {
+          "id": "t1",
+          "expanded": "false"
+        },
+        {
+          "id": "t2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s3",
+          "expanded": "false"
+        },
+        {
+          "id": "t2_s4",
+          "expanded": "false"
+        },
+        {
+          "id": "sum",
+          "expanded": null
+        },
+        {
+          "id": "accept",
+          "expanded": null
+        },
+        {
+          "id": "end",
+          "expanded": null
+        }
+      ],
+      "scrollCalls": []
+    },
+    {
+      "stage": "after-plan-click",
+      "viewport": 900,
+      "scrollTop": 0,
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "header": {
+        "top": 0,
+        "bottom": 96,
+        "height": 96,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "figure": {
+        "top": 110,
+        "bottom": 236,
+        "height": 126,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "sheet": {
+        "top": 278,
+        "bottom": 471,
+        "height": 193,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "composerTop": 779,
+      "sheetGapToComposer": 308,
+      "figureInView": true,
+      "sheetInView": true,
+      "openedNodes": [
+        {
+          "id": "start",
+          "expanded": null
+        },
+        {
+          "id": "plan",
+          "expanded": "true"
+        },
+        {
+          "id": "t1",
+          "expanded": "false"
+        },
+        {
+          "id": "t2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s3",
+          "expanded": "false"
+        },
+        {
+          "id": "t2_s4",
+          "expanded": "false"
+        },
+        {
+          "id": "sum",
+          "expanded": null
+        },
+        {
+          "id": "accept",
+          "expanded": null
+        },
+        {
+          "id": "end",
+          "expanded": null
+        }
+      ],
+      "scrollCalls": [
+        {
+          "method": "scrollTop=",
+          "value": 270,
+          "target": "column"
+        }
+      ]
+    },
+    {
+      "stage": "after-task-click",
+      "viewport": 900,
+      "scrollTop": 206,
+      "scrollHeight": 1106,
+      "clientHeight": 900,
+      "header": {
+        "top": -206,
+        "bottom": -110,
+        "height": 96,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "figure": {
+        "top": -96,
+        "bottom": 30,
+        "height": 126,
+        "inlineHeight": null,
+        "position": "static"
+      },
+      "sheet": {
+        "top": 72,
+        "bottom": 843,
+        "height": 771,
+        "inlineHeight": "771px",
+        "position": "static"
+      },
+      "composerTop": 779,
+      "sheetGapToComposer": -64,
+      "figureInView": true,
+      "sheetInView": true,
+      "openedNodes": [
+        {
+          "id": "start",
+          "expanded": null
+        },
+        {
+          "id": "plan",
+          "expanded": "true"
+        },
+        {
+          "id": "t1",
+          "expanded": "true"
+        },
+        {
+          "id": "t2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s2",
+          "expanded": "false"
+        },
+        {
+          "id": "t1_s3",
+          "expanded": "false"
+        },
+        {
+          "id": "t2_s4",
+          "expanded": "false"
+        },
+        {
+          "id": "sum",
+          "expanded": null
+        },
+        {
+          "id": "accept",
+          "expanded": null
+        },
+        {
+          "id": "end",
+          "expanded": null
+        }
+      ],
+      "scrollCalls": [
+        {
+          "method": "scrollTop=",
+          "value": 270,
+          "target": "column"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "shots": [
+    "/home/fish/projects_mine/dsh-grok-workflow/.agents/worktrees/fix/no-jump-37/.tmp/no-jump-harness-before/shots/01-before-before.png",
+    "/home/fish/projects_mine/dsh-grok-workflow/.agents/worktrees/fix/no-jump-37/.tmp/no-jump-harness-before/shots/02-before-plan-open.png",
+    "/home/fish/projects_mine/dsh-grok-workflow/.agents/worktrees/fix/no-jump-37/.tmp/no-jump-harness-before/shots/03-before-task-open.png"
+  ]
+}
