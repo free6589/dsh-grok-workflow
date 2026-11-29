@@ -205,6 +205,35 @@ describe('taskboard CRUD and schema v1', () => {
     expect(isTaskboardError(selfDep, 'invalid-input')).toBe(true)
   })
 
+  it('rejects a forward-reference dependency cycle when a later task closes it', async () => {
+    const board = await freshBoard('dependency-cycle-create')
+    await board.create({ id: 'task-a', title: 'A waits for B', blocked_by: ['task-b'] })
+
+    const error = await board.create({
+      id: 'task-b',
+      title: 'B waits for A',
+      blocked_by: ['task-a'],
+    }).catch((cause: unknown) => cause)
+
+    expect(isTaskboardError(error, 'invalid-input')).toBe(true)
+    expect(board.has('task-b')).toBe(false)
+    await expect(board.claim('task-a', 'agent-a')).rejects.toMatchObject({
+      code: 'dependency-blocked',
+      unmet: ['task-b'],
+    })
+  })
+
+  it('rejects a dependency update that closes an existing cycle', async () => {
+    const board = await freshBoard('dependency-cycle-update')
+    await board.create({ id: 'task-a', title: 'A' })
+    await board.create({ id: 'task-b', title: 'B', blocked_by: ['task-a'] })
+
+    const error = await board.setDependencies('task-a', ['task-b']).catch((cause: unknown) => cause)
+
+    expect(isTaskboardError(error, 'invalid-input')).toBe(true)
+    expect(board.get('task-a').blocked_by).toEqual([])
+  })
+
   it('has reports presence by id and agrees with get', async () => {
     const board = await freshBoard('has')
     await board.create({ id: 'task-1', title: 'Present' })
