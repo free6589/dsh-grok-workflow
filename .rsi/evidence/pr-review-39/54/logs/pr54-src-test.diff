@@ -1,0 +1,87 @@
+diff --git a/src/dispatcher/policy.ts b/src/dispatcher/policy.ts
+index 7915266..cb155da 100644
+--- a/src/dispatcher/policy.ts
++++ b/src/dispatcher/policy.ts
+@@ -97,6 +97,7 @@ export type DispatcherRefusalCode =
+   | 'invalid:task-missing'
+   | 'invalid:duplicate-id'
+   | 'invalid:not-pending'
++  | 'invalid:already-blocked'
+   | 'invalid:bad-intent'
+   | 'invalid:bad-address'
+   | 'invalid:session-inactive'
+@@ -324,6 +325,14 @@ export function decideIntent(read: TaskReader, intent: DispatcherIntent): Dispat
+       }
+       if (current.status === 'completed') return completedRefusal(intent.op, intent.id)
+       if (current.status === 'running') return runningRefusal(intent.op, intent.id)
++      if (current.status === 'blocked') {
++        return refusal(
++          intent.op,
++          'invalid:already-blocked',
++          `dispatcher refused mark-blocked on task "${intent.id}": it is already blocked; use reassign to return it to pending before another attempt`,
++          intent.id,
++        )
++      }
+       if (intent.reason.trim() === '') {
+         return refusal(intent.op, 'invalid:bad-intent', `dispatcher refused mark-blocked on task "${intent.id}": reason must be non-empty`, intent.id)
+       }
+diff --git a/test/dispatcher-board.spec.ts b/test/dispatcher-board.spec.ts
+index 7c00f60..4a9c4f4 100644
+--- a/test/dispatcher-board.spec.ts
++++ b/test/dispatcher-board.spec.ts
+@@ -107,6 +107,33 @@ describe('DispatcherSession on the TaskBoard store', () => {
+     })
+   })
+ 
++  it('refuses a second mark-blocked on an already-blocked row without throwing or changing its reason', async () => {
++    const session = createDispatcherSession()
++    expect((await handleDispatcherIntent(session, {
++      op: 'create',
++      id: 'blocked-twice',
++      title: 'Blocked twice',
++    })).ok).toBe(true)
++    expect((await handleDispatcherIntent(session, {
++      op: 'mark-blocked',
++      id: 'blocked-twice',
++      reason: 'first reason',
++    })).ok).toBe(true)
++
++    const second = await handleDispatcherIntent(session, {
++      op: 'mark-blocked',
++      id: 'blocked-twice',
++      reason: 'replacement reason',
++    })
++    expect(second.ok).toBe(false)
++    if (second.ok) return
++    expect(second.code).toBe('invalid:already-blocked')
++    expect(session.get('blocked-twice')).toMatchObject({
++      status: 'blocked',
++      blockedReason: 'first reason',
++    })
++  })
++
+   it('clears the floor on stop: reads empty until resume restores truth', async () => {
+     const dir = join(scratch, 'stop-clears')
+     const session = createDispatcherSession(dir)
+diff --git a/test/dispatcher.spec.ts b/test/dispatcher.spec.ts
+index df067f4..969fdba 100644
+--- a/test/dispatcher.spec.ts
++++ b/test/dispatcher.spec.ts
+@@ -86,6 +86,17 @@ describe('dispatcher whitelist (four allowed operations)', () => {
+     })
+   })
+ 
++  it('refuses to mark an already-blocked task again', () => {
++    const decision = decideRawIntent(
++      reader({ id: 'task-blocked', title: 'T', status: 'blocked' }),
++      { op: 'mark-blocked', id: 'task-blocked', reason: 'another reason' },
++    )
++    expect(decision.ok).toBe(false)
++    if (decision.ok) return
++    expect(decision.code).toBe('invalid:already-blocked')
++    expect(decision.message).toContain('reassign')
++  })
++
+   it('mark-blocked flags a pending task with a reason', () => {
+     const decision = decideRawIntent(
+       reader({ id: 'task-1', title: 'T', status: 'pending' }),

@@ -1,0 +1,4 @@
+# QUERY AT 2026-11-30T00:57:17+08:00
+# cmd: gh pr view 53 --json headRefOid,statusCheckRollup
+{"headRefOid":"bd852a6465bca84130f8bf56233ff4c686547bad","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-11-29T16:31:10Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/free6589/dsh-grok-workflow/actions/runs/46284311234/job/141413350808","name":"Node 22","startedAt":"2026-11-29T16:29:44Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-11-29T16:31:01Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/free6589/dsh-grok-workflow/actions/runs/46284311234/job/141413351055","name":"Node 24","startedAt":"2026-11-29T16:29:43Z","status":"COMPLETED","workflowName":"CI"}]}
+exit=0

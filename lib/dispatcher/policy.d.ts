@@ -96,7 +96,7 @@ export type DispatcherEffect = {
     patch: DispatcherTaskPatch;
 };
 /** Every way a decision can be refused. */
-export type DispatcherRefusalCode = 'forbidden:completed-immutable' | 'forbidden:running-immutable' | 'forbidden:verdict-immutable' | 'invalid:unknown-op' | 'invalid:task-missing' | 'invalid:duplicate-id' | 'invalid:not-pending' | 'invalid:bad-intent' | 'invalid:bad-address' | 'invalid:session-inactive';
+export type DispatcherRefusalCode = 'forbidden:completed-immutable' | 'forbidden:running-immutable' | 'forbidden:verdict-immutable' | 'invalid:unknown-op' | 'invalid:task-missing' | 'invalid:duplicate-id' | 'invalid:not-pending' | 'invalid:already-blocked' | 'invalid:bad-intent' | 'invalid:bad-address' | 'invalid:session-inactive';
 /** Outcome of one intent: either an effect to apply, or an explicit refusal. */
 export type DispatcherDecision = {
     ok: true;

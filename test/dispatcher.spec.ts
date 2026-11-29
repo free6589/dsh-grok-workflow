@@ -86,6 +86,17 @@ describe('dispatcher whitelist (four allowed operations)', () => {
     })
   })
 
+  it('refuses to mark an already-blocked task again', () => {
+    const decision = decideRawIntent(
+      reader({ id: 'task-blocked', title: 'T', status: 'blocked' }),
+      { op: 'mark-blocked', id: 'task-blocked', reason: 'another reason' },
+    )
+    expect(decision.ok).toBe(false)
+    if (decision.ok) return
+    expect(decision.code).toBe('invalid:already-blocked')
+    expect(decision.message).toContain('reassign')
+  })
+
   it('mark-blocked flags a pending task with a reason', () => {
     const decision = decideRawIntent(
       reader({ id: 'task-1', title: 'T', status: 'pending' }),

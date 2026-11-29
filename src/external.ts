@@ -302,18 +302,9 @@ interface TrackedChild {
   closed: boolean
 }
 
-/** A bounded map keeping its oldest entry count in check without touching the log. */
-function rememberBounded<T>(map: Map<string, T>, key: string, value: T, limit: number): void {
-  if (map.has(key)) {
-    map.set(key, value)
-    return
-  }
-  while (map.size >= limit) {
-    const oldest = map.keys().next()
-    if (oldest.done) break
-    map.delete(oldest.value)
-  }
-  map.set(key, value)
+/** A settled child can be retired; an in-flight child must keep its slot until it ends. */
+function childCanBeRetired(child: TrackedChild): boolean {
+  return child.closed || (child.settled && !child.synthetic)
 }
 
 /**
@@ -331,6 +322,9 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
   if (host === undefined || host === null || typeof host.on !== 'function') return () => {}
   const children = new Map<string, TrackedChild>()
   const runs = new Map<string, SessionRuns>()
+  /** Recently retired ids stop late events from reopening an already recorded row. */
+  const retiredChildren = new Set<string>()
+  const retiredChildOrder: string[] = []
   /** Child ids this layer saw claimed by an engine row (belt and braces beside the registry). */
   const claimed = new Set<string>()
   const claimedOrder: string[] = []
@@ -374,6 +368,35 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     if (warned.has(childId)) return
     warned.add(childId)
     input.logger.warn(message)
+  }
+
+  /** Remember a child id after retirement so late events cannot reopen a duplicate row. */
+  const rememberRetiredChild = (childId: string): void => {
+    if (retiredChildren.has(childId)) return
+    retiredChildren.add(childId)
+    retiredChildOrder.push(childId)
+    while (retiredChildOrder.length > EXTERNAL_CHILD_LIMIT * 8) {
+      const oldest = retiredChildOrder.shift()
+      if (oldest !== undefined) retiredChildren.delete(oldest)
+    }
+  }
+
+  /**
+   * Reserve a child-tracking slot without evicting a child that is still in flight.
+   * When the cap is full, only a settled/closed row may be retired; otherwise the
+   * incoming child is left untracked until a later event arrives after a slot frees.
+   */
+  const reserveChildSlot = (childId: string): boolean => {
+    if (children.has(childId)) return true
+    if (retiredChildren.has(childId)) return false
+    if (children.size < EXTERNAL_CHILD_LIMIT) return true
+    for (const [oldestId, oldest] of children) {
+      if (!childCanBeRetired(oldest)) continue
+      children.delete(oldestId)
+      rememberRetiredChild(oldestId)
+      return true
+    }
+    return false
   }
 
   /** The run state of one conversation, created on first use. */
@@ -482,6 +505,10 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
   }
   /** Open the row (joining an open run, or opening a standalone one) and track it. */
   const openChild = (childId: string, parentId: string): TrackedChild | undefined => {
+    if (!reserveChildSlot(childId)) {
+      warnOnce('external-child-capacity', `foreign-child tracking reached its ${EXTERNAL_CHILD_LIMIT}-child active limit; waiting for a tracked child to settle before admitting another`)
+      return undefined
+    }
     const parent = sessionOf(parentId)
     if (parent === undefined) return undefined
     const state = runsOf(parentId)
@@ -510,7 +537,7 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
       images: new Set<string>(),
       closed: false,
     }
-    rememberBounded(children, childId, child, EXTERNAL_CHILD_LIMIT)
+    children.set(childId, child)
     return child
   }
 
@@ -573,7 +600,7 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     const header = (session as { header?: ExternalSessionHeader }).header
     const parentId = externalParentOf(header)
     if (parentId === undefined) return
-    if (isClaimed(sessionId)) return
+    if (isClaimed(sessionId) || retiredChildren.has(sessionId)) return
     try {
       let child = children.get(sessionId)
       if (child === undefined) {
@@ -605,6 +632,7 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     const child = children.get(childId)
     if (child === undefined) return
     children.delete(childId)
+    rememberRetiredChild(childId)
     if (child.closed) return
     // A child that went away mid-turn never reported back; `failed` is the honest word, and
     // the fold draws that row as blocked rather than as work that finished.
@@ -634,6 +662,8 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     }
     children.clear()
     runs.clear()
+    retiredChildren.clear()
+    retiredChildOrder.length = 0
     claimed.clear()
     claimedOrder.length = 0
     warned.clear()

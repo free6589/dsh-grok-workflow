@@ -1,0 +1,15 @@
+0887e155dde6dc752a773cc4e8b262e235422511
+100644 ec7de3962a68d7b893edb49b9578d4c35b94d6a0 1	lib/external.d.ts.map
+100644 5f7122a641a1cb04b2abfae5aeaf6cf58ab20945 2	lib/external.d.ts.map
+100644 40dd9fc1cab340a3225eade8f8663e8c83e24321 3	lib/external.d.ts.map
+100644 1fcbb35468130bda1bcc1f8bf25b2b24b9b0ee4b 1	lib/external.js.map
+100644 14a95eaec705e1550c95348b4776b65c4958cb31 2	lib/external.js.map
+100644 652efe7d51e503596422dad1e6cb64c1a35924fb 3	lib/external.js.map
+
+Auto-merging lib/external.d.ts.map
+CONFLICT (content): Merge conflict in lib/external.d.ts.map
+Auto-merging lib/external.js
+Auto-merging lib/external.js.map
+CONFLICT (content): Merge conflict in lib/external.js.map
+Auto-merging src/external.ts
+Auto-merging test/external.spec.ts

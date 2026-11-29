@@ -1,0 +1,7 @@
+
+> dsh-grok-workflow@0.13.68 verify:lib
+> node scripts/verify-lib.mjs
+
+client bundle assembled: 479845 bytes → src/client/index.js
+client bundle: 488449 bytes → lib/client.js
+lib/ at ba6136c is the build of src/ at ba6136c (357 files, byte-identical)
