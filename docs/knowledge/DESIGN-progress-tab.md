@@ -1938,3 +1938,38 @@ header.gw-progress-bar
 
 截图与 `readings.json`：`.rsi/evidence/tasklights-36/`。
 **`NOT_RUN`**：Firefox / Safari、读屏软件、live 档案升级（红线）、把三条分支并进发布。
+
+## 28. 汇总不提前亮：外来子代理的行不参与任何格子的状态（2026-11-29，`fix/panel-fixes-37`）
+
+**起因**（操作者真机报告）：会话 `ffba6eca` 跑两个计划任务，进行到任务 2 执行中，17 条进度事件里
+**一条汇总/收工记录都没有**，页面上的「汇总」却提前亮了——红，而且是读者站位。
+
+**根因**（`CONFIRMED`，样本 `test/fixtures/panel-fixes-37-real-events.json`，取自该会话原样事件）：
+
+| 事实 | 读数 |
+| --- | --- |
+| 折叠结果 | 1 个 run / 8 行调用；`summaryFinalDraft`、`summaryRejected`、`stopReason` 全为 `undefined` |
+| 其中 4 行 | `label=phase=外部子代理`（`src/external.ts` 翻译层写的别的入口开的子代理） |
+| 这 4 行的 `seq` | 从 `EXTERNAL_SEQ_BASE = 1_000_000` 起（该层的号段，故意压在引擎 1,2,3 之上，防撞号） |
+| 旧页面怎么读 | `panelBoxRows` 拿 `seq` 当**位置**比大小，于是这 4 行永远排在所有工作行之后 → 按「最后一个工作行之后、没有腿的行」折进**汇总**盒 |
+| 旧读数 | 汇总 `failed`、`calls=4`、可点开（3 条 `failed` + 1 条未结算）；规划盒 0 行；卡住句误报「卡在 3：外部子代理 第 1 遍没过」；读者站位仍在任务 2（`at` 3/7） |
+
+**改法**（`src/client/progress-tab.js` 三处，规则各一句）：
+
+1. **摆放按到达顺序，不按 `seq`**：`panelRecordedPosition` / `panelRecordedOrder` 与 `panelBoxRows` 的
+   「前面 / 后面」比较改用折叠时记的 `order`（到达序号）；`seq` 只做结算键。外来行于是落在它真正到达的位置
+   （规划里、或某张任务卡的调用里），不再被一律甩给汇总。
+2. **外来行不上色、不站位、不报卡住**：`progressRowIsForeign`（`row.seq >= PROGRESS_EXTERNAL_SEQ_BASE`，
+   镜像 `EXTERNAL_SEQ_BASE`）把外来行排除在 `plan` / `summarize` / 任务卡的**状态**、读者站位、卡住判定之外；
+   行本身照画在它落到的盒子里（契约「没有一行会消失」不变）。
+3. **边界有钉**：`test/progress-panel.spec.ts` 直接 import `EXTERNAL_SEQ_BASE` 钉两侧——
+   `= BASE` 是外来行（不算色），`= BASE - 1` 仍是本 run 自己的行（该红就红）。
+
+**修后读数**（同一样本，`CONFIRMED`）：`start/plan/t1 = done`、`t2 = doing` 且 `current`、
+`sum/accept/end = pending`、汇总 `calls=[]` 且 `openable=false`、顶上句第 3 步、无卡住句。
+
+- **为什么不动翻译层**：那 4 行是同一批子代理被引擎和翻译层各写了一遍（`childId` 相同）的副作用，
+  属于该层自己的竞态，不是本页的读数问题；本页的责任是「外来行绝不替本 run 的阶段上色」，这条与谁写的行无关。
+- **为什么不只改汇总**：`seq` 当位置用，同样会把外来行塞进规划/任务卡的状态、抢走读者站位、报假卡住；
+  三处一起按同一句规则收口，才不会换个样本再犯。
+- **`NOT_RUN`**：隔离 fork 真机截图（本块只做模型级与页面树级验证）；翻译层竞态的修复（另立块）。

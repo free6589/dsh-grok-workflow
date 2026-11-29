@@ -5,6 +5,13 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- **汇总不再提前亮 / The summary no longer lights before it ran** —
+  还没有任何汇总/收工记录时，汇总、验收、终点都停在「未开始」；读者站位留在真正在跑的那张任务卡上。
+  别的入口开的子代理那一行（`外部子代理`）照画，但不再替任何格子着色、不再抢站位、不再触发卡住句。
+  / With no summary or close record yet, 汇总 / 验收 / 终点 stay 「未开始」 and the reader's place stays on the
+  task that is actually running. A foreign child's row is still drawn, but no longer colours a box, takes the
+  reader's place, or raises the stuck line.
+
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 

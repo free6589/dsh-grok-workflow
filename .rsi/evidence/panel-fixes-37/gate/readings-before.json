@@ -1,0 +1,76 @@
+{
+  "run": {
+    "rows": 8,
+    "summaryFinalDraft": null,
+    "stopReason": null
+  },
+  "headline": {
+    "at": 3,
+    "total": 7
+  },
+  "stuck": {
+    "nodeId": "sum",
+    "at": 3,
+    "kind": "failed",
+    "role": "外部子代理",
+    "attempt": 1
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "start",
+      "state": "done",
+      "current": false,
+      "calls": 0,
+      "openable": false
+    },
+    {
+      "id": "plan",
+      "kind": "plan",
+      "state": "done",
+      "current": false,
+      "calls": 0,
+      "openable": true
+    },
+    {
+      "id": "t1",
+      "kind": "task",
+      "state": "done",
+      "current": false,
+      "calls": 3,
+      "openable": true
+    },
+    {
+      "id": "t2",
+      "kind": "task",
+      "state": "doing",
+      "current": true,
+      "calls": 1,
+      "openable": true
+    },
+    {
+      "id": "sum",
+      "kind": "summarize",
+      "state": "failed",
+      "current": false,
+      "calls": 4,
+      "openable": true
+    },
+    {
+      "id": "accept",
+      "kind": "accept",
+      "state": "pending",
+      "current": false,
+      "calls": 0,
+      "openable": false
+    },
+    {
+      "id": "end",
+      "kind": "end",
+      "state": "pending",
+      "current": false,
+      "calls": 0,
+      "openable": false
+    }
+  ]
+}

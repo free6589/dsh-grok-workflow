@@ -1,0 +1,282 @@
+
+> dsh-grok-workflow@0.13.66 test
+> npm run build && vitest run
+
+
+> dsh-grok-workflow@0.13.66 build
+> tsc -p tsconfig.build.json && node scripts/build-client.mjs
+
+client bundle assembled: 471747 bytes → src/client/index.js
+client bundle: 480088 bytes → lib/client.js
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow
+
+ ✓ test/lifecycle-disposal.spec.ts (15 tests) 23053ms
+     ✓ records what it cancelled before it cancels it  2517ms
+     ✓ distinguishes an unload cancellation from a caller cancellation  1108ms
+     ✓ tells the interrupted session exactly once, and says what was lost  2014ms
+     ✓ says the process was shutting down when a signal arrived first  941ms
+     ✓ cancels the runs even when the session refuses both the notice and the record  936ms
+     ✓ one session can no longer starve every other session  2927ms
+     ✓ counts an admitted run that has not started yet against its own session only  3663ms
+     ✓ keeps a process-wide backstop and names the sessions holding it  8871ms
+(node:55528) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+stdout | test/checkpoint-engine-wire.spec.ts > engine wiring writes real checkpoints > records a verified run with no extra child calls from the resume scan
+[smoke] status=completed file=/tmp/dsh-grok-workflow-test-checkpoints/checkpoint-c810aa7b-5ec2-4417-a3dd-bca077d796f4-2754d05c.json resume=none reason=the run already completed, so re-driving it would redo verified work
+
+stdout | test/checkpoint-engine-wire.spec.ts > engine wiring writes real checkpoints > records a rejected run and answers the resume question with what to re-drive
+[smoke] status=failed file=/tmp/dsh-grok-workflow-test-checkpoints/checkpoint-2444e9ca-9238-4378-943b-2ed148ec3fde-a2eaa48e.json resume=resume unfinished=a
+
+ ✓ test/checkpoint-engine-wire.spec.ts (6 tests) 20596ms
+     ✓ records a verified run with no extra child calls from the resume scan  4417ms
+     ✓ records a rejected run and answers the resume question with what to re-drive  4134ms
+     ✓ carries this session's cancelled checkpoint into the next run  2779ms
+     ✓ starts fresh when the leftover may still be live  3196ms
+     ✓ does not inherit another session's crash  3065ms
+     ✓ lets an explicit caller carry-over outrank the leftover  3001ms
+(node:55876) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/progress.spec.ts (14 tests) 18740ms
+     ✓ records run-start, one row per subagent, then run-end  3393ms
+     ✓ closes the node as cancelled when the caller cancels  1390ms
+     ✓ records which summary draft the run shipped, and nothing when no draft passed  7309ms
+     ✓ leaves the workflow intact when the session refuses every progress append  3348ms
+     ✓ always writes progress (showProgress fixed on, T4), and still runs the workflow  3223ms
+ ✓ test/timeout.spec.ts (22 tests) 12159ms
+     ✓ settles a hung call as a timeout and retries the task instead of failing the run  1070ms
+     ✓ extends a stalled call once the guardian says wait, and the child still wins  2506ms
+     ✓ kills the stalled call when the guardian says kill, and the task still retries  1005ms
+     ✓ stops granting waits at the run deadline without asking the guardian again (rule B)  3005ms
+     ✓ broadcasts a rescue line when the guardian says rescue, and grants the slice  2504ms
+     ✓ fails a stalled call straight to retry when no guardian is configured  1004ms
+     ✓ settles a hung call within budget in a realm with no timer at all  1011ms
+ ✓ test/reliability.spec.ts (19 tests) 6152ms
+     ✓ reports a deliberate stop as cancelled instead of blaming configuration  663ms
+     ✓ files a deliberate stop under its own category when it produces a report  1055ms
+     ✓ cancels in-flight runs and refuses new work when the plugin unloads  615ms
+     ✓ starts clean after a reload instead of inheriting the old queue  1117ms
+     ✓ always writes the routing ledger (recordRuns fixed on, T4)  1051ms
+     ✓ uses the live configuration for a tool call, not the load-time snapshot (F3)  552ms
+     ✓ uses the live roles chain for a tool-started run, not the load-time snapshot  1044ms
+ ✓ test/plugin-lifecycle.spec.ts (19 tests) 6150ms
+     ✓ registers the tool and prompt section, then executes through the workflow engine  742ms
+     ✓ accepts an objective exactly at the limit  595ms
+     ✓ enforces the fixed per-session run cap (maxActiveRuns=2, T4)  1167ms
+     ✓ cancels and disposes active runs during plugin unload  631ms
+     ✓ rejects a malformed successful workflow report instead of trusting it  690ms
+     ✓ returns the canonical validated report and drops unknown engine fields  615ms
+     ✓ rejects a complete-shaped report whose task status contradicts completed  642ms
+     ✓ returns a failed report when the deadline cancels the run  622ms
+ ✓ test/unload-drain.spec.ts (5 tests) 6333ms
+     ✓ settles the child call already running before it cancels the run  1769ms
+     ✓ stops at the ceiling and says what it had to leave running  1084ms
+     ✓ opens no window when nothing is in flight, and says nothing about one  1028ms
+     ✓ skips the window when the process is shutting down  1172ms
+     ✓ uses the fixed policy by default, so no caller can unbound the wait  1277ms
+ ✓ test/block-tools.spec.ts (31 tests) 6300ms
+     ✓ records a card nod as question-reply and a typed yes as user, with the user's own words either way  551ms
+     ✓ returns the same verdict for the same evidence instead of a second line  433ms
+     ✓ records a skipped close as a third outcome, not as a pass  1085ms
+     ✓ keeps the judge off when the block was ordered that way, with no verify on close  327ms
+     ✓ judges by default when the row carries no switch at all  310ms
+     ✓ keeps a second close working off the split the accepted row already carries  339ms
+     ✓ closes against the directory the block was approved in, not the closing session's  315ms
+     ✓ refuses a dispatcher block and names the way to reach it  338ms
+ ✓ test/guardian.spec.ts (29 tests) 4222ms
+     ✓ runWorkflow wires a resident guardian next to progress and archiver  1660ms
+     ✓ the run subscribes phase/log heartbeats alongside the guardian pair  614ms
+     ✓ a rescue log line queues guidance without interrupting the child  1820ms
+ ✓ test/objective-limit.spec.ts (12 tests) 4134ms
+     ✓ accepts a 4000-character objective and returns a report carrying it whole  751ms
+     ✓ accepts a 4001-character objective and returns a report carrying it whole  705ms
+     ✓ accepts a 32000-character objective and returns a report carrying it whole  622ms
+     ✓ builds a fallback plan from the whole 4000-character objective when the planner fails  624ms
+     ✓ builds a fallback plan from the whole 4001-character objective when the planner fails  692ms
+     ✓ builds a fallback plan from the whole 32000-character objective when the planner fails  654ms
+ ✓ test/block-supervisor.spec.ts (29 tests) 3829ms
+     ✓ 4 · scope is inside the approval: a write outside the approved paths  475ms
+     ✓ joins a relative declared path onto the root instead of the process cwd  302ms
+(node:56479) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/planner-resubmit.spec.ts (12 tests) 3302ms
+     ✓ re-fires on a route this call has not paid when the planner hangs  1019ms
+     ✓ does not re-wait a hung route when the chain has nothing else to try  1019ms
+     ✓ keeps a recovered leg inside the walks the cap pays for  1024ms
+ ✓ test/timeout-config.spec.ts (12 tests) 2533ms
+     ✓ fires a configured 3600000 ms deadline with a Timeout report naming the bound  705ms
+     ✓ fires a small configured deadline (120000 ms) with the same Timeout shape  605ms
+     ✓ arms no timer at 0: advancing 24 h leaves the run pending with no Timeout  628ms
+     ✓ reports cause cancelled — not timeout — when the caller aborts an unlimited run  581ms
+(node:56554) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/dead-routes.spec.ts (24 tests) 2241ms
+     ✓ counts a call that hung, even though a hang does not switch models  2022ms
+(node:56645) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/memory-archive.spec.ts (20 tests) 1390ms
+     ✓ puts the first child's result on disk before the run settles, and the round verdict at settle  528ms
+     ✓ archives a round that hit the deadline, with its cause, so a later session still learns it happened  444ms
+(node:56681) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/replan.spec.ts (25 tests) 1847ms
+     ✓ hands the boundary planner the live token, then closes the queue with the run  579ms
+     ✓ keeps the payload byte-identical for a caller that asks for no channel  531ms
+     ✓ opens nothing when the live replan switch is off, even with a session named  563ms
+ ✓ test/checkpoint-bound.spec.ts (5 tests) 1825ms
+     ✓ measures the integrity record and derives the payload ceiling from it  798ms
+     ✓ writes at the payload ceiling and reads the file back intact  359ms
+     ✓ refuses one payload byte above the ceiling as too large  647ms
+ ✓ test/checkpoint-wiring.spec.ts (44 tests) 1214ms
+     ✓ writes one cancelled checkpoint when the plugin is unloaded mid-run  533ms
+     ✓ runs fresh when no checkpoint says resume, and resumes from the newest resumable one  523ms
+ ✓ test/checkpoint-schema.spec.ts (38 tests) 1394ms
+     ✓ bounds the payload by the file bound minus the integrity record  652ms
+ ✓ test/steering-inbox.spec.ts (14 tests) 1243ms
+     ✓ hands the message from the inbox to the boundary pull, and closes with the run  681ms
+     ✓ queues nothing when the replan switch is off, whatever arrives  549ms
+ ✓ test/delivery-human-block.spec.ts (46 tests) 1388ms
+     ✓ stays inside the cap for every knob, in both language orders  681ms
+ ✓ test/block-preview.spec.ts (95 tests) 1620ms
+ ✓ test/block-ledger.spec.ts (20 tests) 1935ms
+     ✓ 同一 id 写到第 20 版后，第 21 版报 version-limit 且账本仍是 20 行  1000ms
+ ✓ test/heartbeat-guard.spec.ts (15 tests) 705ms
+ ✓ test/m3-intake.spec.ts (19 tests) 799ms
+ ✓ test/taskboard.spec.ts (26 tests) 722ms
+     ✓ recovers a real board after a writer process is SIGKILLed mid-mutation  314ms
+(node:57490) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:57490) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:57490) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ test/block-flag.spec.ts (11 tests) 982ms
+     ✓ adds no observation when the flag is off  447ms
+ ✓ test/profile-clone.spec.ts (6 tests) 379ms
+stderr | test/client.spec.ts > client settings page: reading, failure and retry > keeps still reading, read failed and not served as three different pages
+[grok-workflow] no settings namespace projects this plugin's fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.
+
+stderr | test/client.spec.ts > client progress tab: the button fills the box instead of sending > never claims the box was filled when the editor refuses
+[grok-workflow] the progress tab could not fill the input box (the editor is locked); the button reports nothing instead of claiming it did.
+
+ ✓ test/client.spec.ts (159 tests) 536ms
+ ✓ test/redact.spec.ts (47 tests) 129ms
+ ✓ test/notrun-shots.spec.ts (5 tests) 271ms
+ ✓ test/issue-watch.spec.ts (2 tests) 296ms
+ ✓ test/iterate-plan.spec.ts (21 tests) 238ms
+ ✓ test/loop-runtime-wiring.spec.ts (5 tests) 260ms
+ ✓ test/fallback-shards.spec.ts (16 tests) 286ms
+(node:57894) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/naming-sequence.spec.ts (6 tests) 268ms
+ ✓ test/config-limits-repair.spec.ts (28 tests) 262ms
+ ✓ test/waves.spec.ts (28 tests) 263ms
+ ✓ test/orchestrator.spec.ts (26 tests) 225ms
+(node:57969) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/null-collapse.spec.ts (29 tests) 247ms
+ ✓ test/routing.spec.ts (25 tests) 180ms
+(node:57998) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/summary-outcome.spec.ts (16 tests) 213ms
+ ✓ test/command.spec.ts (27 tests) 216ms
+ ✓ test/paths.spec.ts (18 tests) 197ms
+(node:58023) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/experience-pack.spec.ts (26 tests) 193ms
+ ✓ test/route-concurrency.spec.ts (15 tests) 208ms
+ ✓ test/synthesis-guardrails.spec.ts (18 tests) 198ms
+(node:58065) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/engine-contract.spec.ts (15 tests) 172ms
+ ✓ test/wave4-acceptance.spec.ts (8 tests) 156ms
+(node:58090) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/failure-paths.spec.ts (15 tests) 167ms
+ ✓ test/loader.spec.ts (3 tests) 167ms
+ ✓ test/inheritance.spec.ts (16 tests) 159ms
+ ✓ test/block-flag-baseline.spec.ts (14 tests) 144ms
+ ✓ test/recovery-kill-restart.spec.ts (3 tests) 177ms
+ ✓ test/final-answer-rewrite.spec.ts (12 tests) 163ms
+ ✓ test/config.spec.ts (50 tests) 144ms
+ ✓ test/report-audit.spec.ts (13 tests) 145ms
+ ✓ test/carryover.spec.ts (25 tests) 140ms
+ ✓ test/update-entry.spec.ts (20 tests) 167ms
+ ✓ test/synth-redispatch.spec.ts (3 tests) 121ms
+ ✓ test/intake.spec.ts (9 tests) 7ms
+ ✓ test/captain-memory.spec.ts (8 tests) 111ms
+ ✓ test/loop-surface.spec.ts (21 tests) 104ms
+ ✓ test/naming.spec.ts (18 tests) 98ms
+(node:58291) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/team-engine.spec.ts (12 tests) 89ms
+ ✓ test/verifier-resubmit.spec.ts (8 tests) 101ms
+ ✓ test/judge-leg-retry.spec.ts (9 tests) 97ms
+ ✓ test/recovery-artifacts.spec.ts (9 tests) 77ms
+ ✓ test/mode-surface.spec.ts (25 tests) 97ms
+ ✓ test/loop-brakes.spec.ts (33 tests) 76ms
+ ✓ test/loop.spec.ts (35 tests) 89ms
+ ✓ test/resume-continuation.spec.ts (25 tests) 77ms
+ ✓ test/progress-connector.spec.ts (16 tests) 81ms
+ ✓ test/compact-step-pairing.spec.ts (7 tests) 70ms
+ ✓ test/contract-freeze.spec.ts (17 tests) 85ms
+ ✓ test/update-surface.spec.ts (29 tests) 69ms
+ ✓ test/soak-gaps-responsive.spec.ts (6 tests) 36ms
+ ✓ test/soak-gaps-logic.spec.ts (9 tests) 171ms
+ ✓ test/records-redaction.spec.ts (3 tests) 74ms
+ ✓ test/progress-tab.spec.ts (90 tests) 70ms
+(node:58488) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58488) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:58488) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ test/composition.spec.ts (8 tests) 67ms
+ ✓ test/dispatcher.spec.ts (19 tests) 52ms
+ ✓ test/delivery.spec.ts (16 tests) 40ms
+ ✓ test/progress-panel-model.spec.ts (28 tests) 53ms
+ ✓ test/report.spec.ts (45 tests) 33ms
+ ✓ test/config-removed-keys.spec.ts (7 tests) 28ms
+ ✓ test/s1-quote-21.spec.ts (14 tests) 231ms
+ ✓ test/heartbeat-identity.spec.ts (16 tests) 33ms
+ ✓ test/settings-projection.spec.ts (4 tests) 28ms
+ ✓ test/force-team.spec.ts (21 tests) 41ms
+ ✓ test/progress-hint-absent.spec.ts (8 tests) 56ms
+ ✓ test/dispatcher-board.spec.ts (4 tests) 33ms
+ ✓ test/report-ledger-parity.spec.ts (8 tests) 25ms
+ ✓ test/config-synthesis-fallback.spec.ts (8 tests) 48ms
+ ✓ test/board-reader.spec.ts (2 tests) 29ms
+ ✓ test/dead-key-upgrade-note.spec.ts (3 tests) 30ms
+ ✓ test/docs-config-keys.spec.ts (14 tests) 25ms
+ ✓ test/step-total-words.spec.ts (5 tests) 20ms
+ ✓ test/overlap-readings-name.spec.ts (5 tests) 25ms
+ ✓ test/resume-validator.spec.ts (20 tests) 20ms
+ ✓ test/progress-screen-walk.spec.ts (5 tests) 28ms
+ ✓ test/docs-version.spec.ts (8 tests) 17ms
+ ✓ test/progress-panel.spec.ts (64 tests) 212ms
+ ✓ test/input.spec.ts (13 tests) 15ms
+ ✓ test/external.spec.ts (15 tests) 19ms
+ ✓ test/handoff.spec.ts (15 tests) 14ms
+ ✓ test/rsi-ledger.spec.ts (5 tests) 20ms
+ ✓ test/mode.spec.ts (16 tests) 17ms
+ ✓ test/panel-links.spec.ts (16 tests) 29ms
+ ✓ test/iterate.spec.ts (9 tests) 24ms
+ ✓ test/i18n-parity.spec.ts (8 tests) 18ms
+ ✓ test/criterion.spec.ts (5 tests) 11ms
+ ✓ test/config-notices-route.spec.ts (8 tests) 13ms
+ ✓ test/docs-architecture-version.spec.ts (3 tests) 8ms
+ ✓ test/child-evidence.spec.ts (15 tests) 12ms
+ ✓ test/progress-entry.spec.ts (7 tests) 8ms
+ ✓ test/soak-gaps-retry.spec.ts (2 tests) 9ms
+ ✓ test/session-poison-events.spec.ts (3 tests) 9ms
+ ✓ test/step-count-unify.spec.ts (3 tests) 9ms
+ ✓ test/iterate-template.spec.ts (7 tests) 6ms
+ ✓ test/upstream.spec.ts (8 tests) 7ms
+ ✓ test/df-taxonomy-14.spec.ts (4 tests) 4ms
+ ✓ test/browser-tri-states.spec.ts (3 tests) 5ms
+ ✓ test/h1-virtualkey-16.spec.ts (3 tests) 5ms
+ ✓ test/pixel-sweep.spec.ts (3 tests) 4ms
+ ✓ test/count-criterion-23.spec.ts (3 tests) 4ms
+
+ Test Files  126 passed (126)
+      Tests  2242 passed (2242)
+   Start at  13:50:58
+   Duration  175.56s (transform 3.23s, setup 0ms, import 11.68s, tests 147.02s, environment 16ms)
+
+FULL_SUITE_EXIT=0

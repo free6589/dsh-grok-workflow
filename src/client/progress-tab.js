@@ -1452,9 +1452,50 @@
       return say(PROGRESS_FLOW_WORD_KEY[leg])
     }
 
-    /** Recorded order: the engine's own sequence, which is the one order every box reads. */
+    /**
+     * The lowest `seq` a foreign child's row carries.
+     *
+     * Mirror of `EXTERNAL_SEQ_BASE` in `src/external.ts`, which the host cannot share with this
+     * file (it serves this bundle verbatim): that layer numbers a translated child's row far
+     * above the engine's own range, so the number itself marks the row.
+     * `test/progress-panel.spec.ts` pins this value against `EXTERNAL_SEQ_BASE`.
+     */
+    const PROGRESS_EXTERNAL_SEQ_BASE = 1_000_000
+
+    /**
+     * Whether one row is a foreign child's call rather than a stage of this run.
+     *
+     * `src/external.ts` translates another entrance's child (the `subagent` tool, an agent
+     * team, a skill's headless run) into this plugin's rows: the row is drawn on this page,
+     * but it is not a step the run walked. It may sit in the box its arrival points at, yet it
+     * may not colour that box, take the reader's place, or raise a stuck line — a foreign
+     * child's failure must not redden a task it merely ran beside (2026-11-29 真机样本).
+     * The engine numbers its own calls from 1 inside a run, so no engine row reaches the base.
+     * @param row - one row of the picture.
+     * @returns true for a foreign child's row.
+     */
+    function progressRowIsForeign(row) {
+      return typeof row.seq === 'number' && row.seq >= PROGRESS_EXTERNAL_SEQ_BASE
+    }
+
+    /**
+     * One row's recorded position: when it arrived.
+     *
+     * `seq` is the settlement key, never a position. A foreign child's row is written with a
+     * `seq` above the engine's own range (`EXTERNAL_SEQ_BASE` in `src/external.ts`) so the two
+     * writers cannot collide, and reading that number as an order would drop the row after
+     * every call of the run. The fold stamps each member's arrival index as `order`; a
+     * hand-built row without one falls back to its `seq`, which is monotone for a real stream.
+     * @param row - one row of the picture.
+     * @returns the position the row arrived at.
+     */
+    function panelRecordedPosition(row) {
+      return Number.isFinite(row.order) ? row.order : row.seq
+    }
+
+    /** Recorded order: when each call arrived, which is the one order every box reads. */
     function panelRecordedOrder(left, right) {
-      return left.seq - right.seq
+      return panelRecordedPosition(left) - panelRecordedPosition(right) || left.seq - right.seq
     }
 
     /**
@@ -1566,8 +1607,11 @@
     function progressPanelStuck(run, steps) {
       if (run.stopReason === 'cancelled') return undefined
       for (const step of steps) {
-        const recovered = progressRecoveredFailures(step.node.calls)
-        const failed = step.node.calls.find((member) => member.outcome === 'failed' && !recovered.has(member.seq))
+        // Only this run's own stage calls can hold it: a foreign child's failure is drawn on
+        // its row but never accuses the box it landed in.
+        const own = step.node.calls.filter((row) => !progressRowIsForeign(row))
+        const recovered = progressRecoveredFailures(own)
+        const failed = own.find((member) => member.outcome === 'failed' && !recovered.has(member.seq))
         if (failed === undefined) continue
         return {
           nodeId: step.node.id,
@@ -1670,16 +1714,23 @@
         else if (leg === 'plan') plan.push(row)
         else if (leg === 'summarize') sum.push(row)
       }
-      const firstSum = sum.length === 0 ? undefined : sum[0].seq
-      // The unlabelled rows behind one work row, by that row's `seq`: they ride in its task.
+      // The first summary row's place, for the one branch where no work row exists.
+      const firstSum = sum.length === 0 ? undefined : panelRecordedPosition(sum[0])
+      // The unlabelled rows behind one work row ride in its task. Placement reads recorded
+      // **positions**, never `seq`: a foreign child's `seq` sits above the engine's own range,
+      // so comparing seqs would drop its row after every call the run made.
+      const positionOf = new Map()
+      for (let index = 0; index < rows.length; index += 1) positionOf.set(rows[index].seq, index)
+      const workAt = work.map((row) => positionOf.get(row.seq))
       const loose = new Map()
-      for (const row of rows) {
+      for (let index = 0; index < rows.length; index += 1) {
+        const row = rows[index]
         if (progressFlowLegOf(row.label) !== undefined) continue
         let ahead
         let behind
-        for (const other of work) {
-          if (other.seq < row.seq) ahead = other
-          else { behind = other; break }
+        for (let step = 0; step < work.length; step += 1) {
+          if (workAt[step] < index) ahead = work[step]
+          else { behind = work[step]; break }
         }
         if (ahead !== undefined && behind !== undefined) {
           const riding = loose.get(ahead.seq)
@@ -1690,7 +1741,7 @@
         if (behind !== undefined) { plan.push(row); continue }
         if (ahead !== undefined) { sum.push(row); continue }
         // No work row at all: the summary is the only box that can come after anything.
-        if (firstSum === undefined || row.seq < firstSum) plan.push(row)
+        if (firstSum === undefined || index < firstSum) plan.push(row)
         else sum.push(row)
       }
       const numbered = new Map()
@@ -1853,15 +1904,20 @@
       // A shipped draft wins over a rejected claim: the recorder never writes both, a
       // hand-written stream could, and the page must not deny a draft the run really shipped.
       const rejected = run.summaryFinalDraft === undefined ? run.summaryRejected : undefined
-      const planState = boxes.plan.length > 0
-        ? progressNodeState(boxes.plan, ended)
+      // A box's colour is decided by this run's own calls. A foreign child's row may be drawn
+      // in the box its arrival points at, but it never colours it: 汇总 once read red because
+      // four `外部子代理` rows sat in it carrying a failure no stage of this run had earned.
+      const planOwn = boxes.plan.filter((row) => !progressRowIsForeign(row))
+      const planState = planOwn.length > 0
+        ? progressNodeState(planOwn, ended)
         // The task cards are the recorded evidence that a plan ran, so a plan with no call of
         // its own is not "unreached" once there is work under it.
         : boxes.tasks.length > 0 ? 'done' : 'pending'
+      const sumOwn = boxes.sum.filter((row) => !progressRowIsForeign(row))
       const sumState = rejected !== undefined
         ? 'failed'
-        : boxes.sum.length > 0
-          ? progressNodeState(boxes.sum, ended)
+        : sumOwn.length > 0
+          ? progressNodeState(sumOwn, ended)
           : ended ? endState : 'pending'
       const checks = panelChecks(rows)
       // 真机不过不发版: a broken 真机验 holds the acceptance black whatever the run's own end
@@ -1869,7 +1925,8 @@
       const realMachine = checks.find((check) => check.key === 'isolated')
       const acceptState = realMachine !== undefined && realMachine.state === 'failed' ? 'failed' : endState
       const tasks = boxes.tasks.map((task) => {
-        const state = progressNodeState(task.rows, ended)
+        // The card's own stage calls decide it; a foreign row riding it does not.
+        const state = progressNodeState(task.rows.filter((row) => !progressRowIsForeign(row)), ended)
         return {
           id: task.id,
           kind: 'task',
@@ -1952,7 +2009,11 @@
       for (const node of nodes) {
         for (const row of node.calls) owners.set(row.seq, node)
       }
-      const open = rows.find((row) => row.outcome === undefined)
+      // The reader's place is a call the run is waiting on. A foreign child's row is not a
+      // stage of this run, so it cannot drag the reader into the box it merely landed in; when
+      // nothing else is open, it still stands in as the last resort.
+      const openLeg = rows.find((row) => row.outcome === undefined && !progressRowIsForeign(row))
+      const open = openLeg === undefined ? rows.find((row) => row.outcome === undefined) : openLeg
       let place = open === undefined ? undefined : owners.get(open.seq)
       if (place === undefined && ended) {
         place = nodes.find((node) => node.state === 'failed' || node.state === 'blocked')

@@ -1,3 +1,18 @@
+## 汇总不提前亮验证记（2026-11-29，`fix/panel-fixes-37`，agent-53 执行）
+
+| state | command | result |
+| --- | --- | --- |
+| 真实样本 | 会话 `ffba6eca` 17 条进度事件原样落 `test/fixtures/panel-fixes-37-real-events.json` | 折 1 run / 8 行；无 `summaryFinalDraft` / `summaryRejected` / `stopReason` `CONFIRMED` |
+| 先红 | 旧产物（`git show HEAD:src/client/index.js`，`.rsi/evidence/panel-fixes-37/gate/red.out`）+ 新回归用例 `npx vitest run test/progress-panel.spec.ts -t '汇总不提前亮'` | 5 失败 / 1 通过：汇总 `failed` 且 `calls=4`、外来行占盒、边界不成立、页面树读数不符 `CONFIRMED` |
+| 后绿 | 同一条用例（修复后产物） | 64 / 64 全绿 `CONFIRMED` |
+| 类型 | `npx tsc -p tsconfig.json --noEmit` | exit 0 `CONFIRMED` |
+| Lint | `npm run lint` | 14 warnings / 0 errors `CONFIRMED` |
+| 相关 spec | `npx vitest run` 15 份（client / panel / panel-model / screen-walk / notrun-shots / soak-gaps / progress-tab / connector / overlap-readings / hint-absent / panel-links / dead-key / contract-freeze / i18n-parity / external） | 15 文件 / 448 测试全绿 `CONFIRMED` |
+| 产物 | `npm run build` + `cmp src/client/index.js lib/client.js` | 逐字节相同（480090 字节）`CONFIRMED` |
+| 全量 | `npm test`（build + vitest） | 见 `.rsi/evidence/panel-fixes-37/gate/full-test.out` |
+
+根因与三处改法：`DESIGN-progress-tab.md` §28；证据与先红后绿日志：`.rsi/evidence/panel-fixes-37/`。
+
 ## v0.13.64 发版验证记（2026-11-28，agent-9 后台收尾；release commit `3e695d9`，tag `v0.13.64`）
 
 | state | command | result |

@@ -1,0 +1,215 @@
+{
+ "description": "用户报告汇总提前亮——真实进度事件序列（截至任务2执行中，无任何汇总/收工记录）",
+ "events": [
+  {
+   "type": "plugin:grok-workflow/progress/run-start",
+   "seq": 67,
+   "time": 1795926904546,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "name": "任务团队 · 2 个任务"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/plan-announce",
+   "seq": 68,
+   "time": 1795926904547,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "tasks": [
+     {
+      "id": "rate-usd-cnh",
+      "phase": "任务 1 · 获取实时 USD/CNH 汇率"
+     },
+     {
+      "id": "scrape-pricing",
+      "phase": "任务 2 · Playwright 抓取定价页模型价格表"
+     }
+    ]
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/guardian-start",
+   "seq": 69,
+   "time": 1795926904547,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "armed": true,
+    "budgetMs": 7200000
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 70,
+   "time": 1795926905090,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000000,
+    "label": "外部子代理",
+    "phase": "外部子代理",
+    "childId": "af937915-253b-43d0-b135-38f9bafaab51"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 72,
+   "time": 1795926905098,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1,
+    "label": "执行",
+    "phase": "任务 1 · 获取实时 USD/CNH 汇率",
+    "childId": "af937915-253b-43d0-b135-38f9bafaab51"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-end",
+   "seq": 73,
+   "time": 1795926927692,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000000,
+    "outcome": "failed"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-end",
+   "seq": 74,
+   "time": 1795926927695,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1,
+    "outcome": "completed"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 75,
+   "time": 1795926928740,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000001,
+    "label": "外部子代理",
+    "phase": "外部子代理",
+    "childId": "5088f5dd-117c-4fa3-a921-8c7130f5b8bc"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 77,
+   "time": 1795926928747,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 2,
+    "label": "检查",
+    "phase": "任务 1 · 获取实时 USD/CNH 汇率",
+    "childId": "5088f5dd-117c-4fa3-a921-8c7130f5b8bc"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-end",
+   "seq": 78,
+   "time": 1795926972152,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000001,
+    "outcome": "failed"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-end",
+   "seq": 79,
+   "time": 1795926972154,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 2,
+    "outcome": "completed"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 80,
+   "time": 1795926973069,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000002,
+    "label": "外部子代理",
+    "phase": "外部子代理",
+    "childId": "96661020-37f3-4abf-a49a-848c10693f09"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 82,
+   "time": 1795926973078,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 3,
+    "label": "复核",
+    "phase": "任务 1 · 获取实时 USD/CNH 汇率",
+    "childId": "96661020-37f3-4abf-a49a-848c10693f09"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-end",
+   "seq": 83,
+   "time": 1795927011518,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000002,
+    "outcome": "failed"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-end",
+   "seq": 84,
+   "time": 1795927011520,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 3,
+    "outcome": "completed"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 85,
+   "time": 1795927012363,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 1000003,
+    "label": "外部子代理",
+    "phase": "外部子代理",
+    "childId": "971bfece-fb39-4d98-b905-f9d026ac6a94"
+   },
+   "ignorable": true
+  },
+  {
+   "type": "plugin:grok-workflow/progress/agent-start",
+   "seq": 87,
+   "time": 1795927012370,
+   "data": {
+    "runId": "82d5806a-7820-45c7-8242-83acef691440",
+    "seq": 4,
+    "label": "执行",
+    "phase": "任务 2 · Playwright 抓取定价页模型价格表",
+    "childId": "971bfece-fb39-4d98-b905-f9d026ac6a94"
+   },
+   "ignorable": true
+  }
+ ]
+}

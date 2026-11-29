@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { EXTERNAL_SEQ_BASE } from '../src/external.js'
 
 /**
  * The "进度" page is one task panel: a header, a horizontal fork, a stuck line, the Guardian
@@ -297,13 +298,13 @@ const START_WIDTH = 720
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 
 /** One declared call: a row of a run, settled or still open, 20 s long. */
-function member(seq: number, label: string, phase: string, outcome?: string): ProgressMember {
+function member(seq: number, label: string, phase: string, outcome?: string, order = seq - 1): ProgressMember {
   return {
     seq,
     label,
     phase,
     childId: `child-${seq}`,
-    order: seq - 1,
+    order,
     startedAt: BASE + seq * 60_000,
     endedAt: BASE + seq * 60_000 + 20_000,
     ...outcome === undefined ? {} : { outcome },
@@ -2009,5 +2010,128 @@ describe('the page manual: one question mark, five standing words, in both langu
     expect(copy).toContain('小方块：执行、检查、复核，走完一步绿一步')
     expect(copy).toContain('三点：三验，账面验·真机验·用户视角验')
     expect(copy).toContain('暗点是还没跑到，不是没过')
+  })
+})
+
+/**
+ * 汇总不提前亮：会话 ffba6eca 的真实事件样本。
+ *
+ * The operator's run had two plan tasks, the second still executing, seventeen progress
+ * events and **no** summary or close record — and 汇总 was lit anyway. The stream also
+ * carries four foreign-child rows (`外部子代理`, written by `src/external.ts` with a `seq`
+ * above the engine's own range so the two writers cannot collide). Read as a *position*,
+ * that `seq` puts them after every engine call, so the summary box collected four rows it
+ * never made — one of them failed — and read red while the run was still on task 2.
+ *
+ * The fixture is the run's own event log verbatim, so this pins the real stream rather than
+ * a hand-built approximation of it.
+ */
+describe('汇总不提前亮：真实事件样本（会话 ffba6eca）', () => {
+  const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/panel-fixes-37-real-events.json', import.meta.url), 'utf8')) as {
+    events: Array<Record<string, unknown>>
+  }
+  /** Whether one row names a stage leg — the recorder's own calls do, a foreign child's row does not. */
+  const namesLeg = (label: string): boolean => /执行|检查|复核|规划|汇总|execute|check|review|plan|summarize/iu.test(label)
+
+  function sampleRun(): ProgressRun {
+    const [run] = progress.fold(FIXTURE.events)
+    expect(run, 'the fixture must fold into one run').toBeDefined()
+    return run!
+  }
+
+  it('folds the sample with no summary row and no end', () => {
+    const run = sampleRun()
+    expect(run.members).toHaveLength(8)
+    expect(run.summaryFinalDraft).toBeUndefined()
+    expect(run.summaryRejected).toBeUndefined()
+    expect(run.stopReason).toBeUndefined()
+    // The four foreign rows name no leg: they are another entrance's children, not stages.
+    expect(run.members.filter((row) => !namesLeg(row.label))).toHaveLength(4)
+    expect(run.members.filter((row) => namesLeg(row.label))).toHaveLength(4)
+  })
+
+  it('leaves 汇总 / 验收 / 终点 unlit while task 2 is still running', () => {
+    const graph = progress.derivePanelGraph(sampleRun(), zh)
+    const byId = (id: string): PanelNode => {
+      const found = graph.nodes.find((node) => node.id === id)
+      expect(found).toBeDefined()
+      return found!
+    }
+    expect(byId('sum').state).toBe('pending')
+    expect(byId('sum').current).toBe(false)
+    expect(byId('accept').state).toBe('pending')
+    expect(byId('end').state).toBe('pending')
+    // No summary call was recorded, so the summary box holds none of the foreign rows the
+    // page once dumped on it, and it has nothing to open.
+    expect(byId('sum').calls).toEqual([])
+    expect(byId('sum').openable).toBe(false)
+    // The reader stands on the task that is executing, not on the summary it has not reached.
+    expect(byId('t2').current).toBe(true)
+    expect(graph.at).toBe(3)
+    // Nothing failed, so no stuck line accuses the summary.
+    expect(graph.stuck).toBeUndefined()
+    // 任务 1 walked its three gates and stays green although a foreign child failed.
+    expect(byId('t1').state).toBe('done')
+  })
+
+  it('renders that reading: 汇总 dark, 任务 2 the only current card', () => {
+    const page = pageOf(sampleRun())
+    const cards = nodesOf(page)
+    expect(cards.map((node) => [
+      attr(node, 'data-gw-progress-pnode'),
+      attr(node, 'data-kind'),
+      attr(node, 'data-state'),
+      attr(node, 'data-current'),
+    ])).toEqual([
+      ['start', 'start', 'done', 'false'],
+      ['plan', 'plan', 'done', 'false'],
+      ['t1', 'task', 'done', 'false'],
+      ['t2', 'task', 'doing', 'true'],
+      ['sum', 'summarize', 'pending', 'false'],
+      ['accept', 'accept', 'pending', 'false'],
+      ['end', 'end', 'pending', 'false'],
+    ])
+    expect(cards.filter((node) => attr(node, 'data-current') === 'true')).toHaveLength(1)
+    expect(hooksOf(page, 'data-gw-progress-stuck')).toHaveLength(0)
+  })
+
+  it('keeps a foreign call from lighting the box it lands in, wherever it lands', () => {
+    // A foreign row after the last work row is drawn in the summary box by the page's own
+    // placement rule; it still may not colour it, take the reader's place, or raise a stuck line.
+    const run = runOf('外来行', [
+      member(1, '执行', '任务 1 · 建表', undefined, 0),
+      member(1_000_000, '外部子代理', '外部子代理', 'failed', 1),
+    ])
+    const graph = progress.derivePanelGraph(run, zh)
+    const sum = graph.nodes.find((node) => node.id === 'sum')!
+    expect(sum.calls.map((row) => row.label)).toEqual(['外部子代理'])
+    expect(sum.state).toBe('pending')
+    expect(sum.current).toBe(false)
+    expect(graph.stuck).toBeUndefined()
+    expect(graph.nodes.filter((node) => node.current).map((node) => node.id)).toEqual(['t1_s1'])
+  })
+
+  it('marks a foreign row by `EXTERNAL_SEQ_BASE`, the boundary the bridge allocates from', () => {
+    const boxState = (seq: number): string => {
+      const run = runOf('外来行边界', [
+        member(1, '执行', '任务 1 · 建表', 'completed', 0),
+        member(seq, '顺手一行', '顺手一行', 'failed', 1),
+      ])
+      return progress.derivePanelGraph(run, zh).nodes.find((node) => node.id === 'sum')!.state
+    }
+    // At the base and above: another entrance's child — drawn, never colouring the box.
+    expect(boxState(EXTERNAL_SEQ_BASE)).toBe('pending')
+    // One below it: still this run's own row, and a box holding a failed row of its own reads red.
+    expect(boxState(EXTERNAL_SEQ_BASE - 1)).toBe('failed')
+  })
+
+  it('does not let an open foreign call take the reader’s place from the running task', () => {
+    const run = runOf('外来行开着', [
+      member(1, '执行', '任务 1 · 建表', undefined, 0),
+      member(1_000_000, '外部子代理', '外部子代理', undefined, 1),
+    ])
+    const graph = progress.derivePanelGraph(run, zh)
+    expect(graph.nodes.filter((node) => node.current).map((node) => node.id)).toEqual(['t1_s1'])
+    expect(graph.nodes.find((node) => node.id === 'sum')!.state).toBe('pending')
   })
 })
