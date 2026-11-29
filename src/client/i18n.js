@@ -214,6 +214,14 @@
       'progress.chain.review': 'Review',
       'progress.unphased': 'Unphased',
       'progress.empty.title': 'No workflow progress in this session yet',
+      // The duty roster a conversation with no workflow run draws: one row per foreign
+      // child, three words only, and each row opens its pictures and its own session.
+      'progress.roster.title': 'Duty roster',
+      'progress.roster.doing': 'Working',
+      'progress.roster.done': 'Finished',
+      'progress.roster.failed': 'Failed',
+      'progress.roster.row': 'External subagent',
+      'progress.roster.empty': 'Nobody is on duty right now',
       'progress.guardian.title': 'Guardian monitor',
       'progress.guardian.active': 'Monitoring',
       'progress.guardian.disarmed': 'Connected · timeout guard off',
@@ -489,6 +497,13 @@
       'progress.chain.review': '复核',
       'progress.unphased': '未分阶段',
       'progress.empty.title': '这次会话还没有工作流进度',
+      // 没跑工作流的会话画的值班表：每个外部子代理一行，只有三种状态，点开看图和子会话。
+      'progress.roster.title': '值班表',
+      'progress.roster.doing': '在干',
+      'progress.roster.done': '干完',
+      'progress.roster.failed': '没过',
+      'progress.roster.row': '外部子代理',
+      'progress.roster.empty': '现在没人值班',
       'progress.guardian.title': 'Guardian 监控',
       'progress.guardian.active': '监控中',
       'progress.guardian.disarmed': '已接入 · 超时监控未启用',

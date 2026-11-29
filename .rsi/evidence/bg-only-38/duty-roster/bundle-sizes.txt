@@ -1,0 +1,4 @@
+HEAD src/client/index.js: 470653 bytes
+duty-only src/client/index.js (this commit): 484678 bytes
+worktree union src/client/index.js: 488107 bytes (house-rule bits remain for the house-rule block)
+duty-only index.js == lib/client.js: byte-identical
