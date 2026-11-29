@@ -4,5 +4,5 @@
 
 client bundle assembled: 455564 bytes → src/client/index.js
 client bundle: 463799 bytes → lib/client.js
-lib/ at 2910142 is the build of src/ at 2910142 (345 files, byte-identical)
+lib/ at 5c04c36 is the build of src/ at 5c04c36 (345 files, byte-identical)
 VERIFY_LIB_EXIT=0
