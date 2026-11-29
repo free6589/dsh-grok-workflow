@@ -1829,3 +1829,33 @@ section.gw-progress
   第二轮的「点完当下不滚动」真机读数还没到）；② **421–499 px** 之间的宽度（只量了 390 / 360 / 1500）；
   ③ **旋转 / 现场改视口后的读数**（`change` 监听写在源码里，用例覆盖了判定本身，但没在真机上转过一屏）；
   ④ **读屏软件**（抽屉的朗读顺序是 `HYPOTHESIS`）；⑤ Firefox / Safari。
+
+## 27. 守卫收成右上角一个直角正方形（2026-11-29，`fix/guardian-square-36`）
+
+用户口径（原话整理在 `.rsi/evidence/pending-requirements-2026-11-29.md` §1）：守卫就是右上角一个正方形
+（直角、无圆角），里面用颜色表示状态；**不弹窗**（点开也不弹小块，之前说的弹窗作废）；底部不撑长条、不压任务卡；
+白底保持，颜色只待在正方形里。这一节记的是落地后的形状（`CONFIRMED`，证据
+`.rsi/evidence/guardian-square-36-2026-11-29/`）。
+
+```text
+header.gw-progress-bar
+  span.gw-progress-run           这一轮的名字
+  span.gw-progress-chip          五态胶囊（运行状态，带状态点）
+  span.gw-progress-guardian      ← 守卫：14×14、border-radius: 0、实心状态色；仅 guardian.started 为真时存在
+  p.gw-progress-line             第 N 步，共 M 步（常在）
+  p.gw-progress-count            图上 K 个任务（常在）
+```
+
+- **它是标记，不是控件**：没有 `onClick`、没有 `tabIndex`、没有 `aria-expanded`；`role="status"` + `aria-label`
+  （`Guardian 监控 · 监控中`），存活预算秒数与处置条数只在 `title` 里。点它页面一字不变。
+- **颜色是方块自己的背景**：`active`/`finished` 绿（`--dsw-alias-state-success-primary`）、`cancelled` 琥珀
+  （`--dsw-alias-state-warn-primary`）、`disarmed` 灰（`--dsw-alias-state-idle-primary`）。四条规则里没有
+  `color-mix`，所以不会给页面染色；`active` 保留呼吸动画，`prefers-reduced-motion` 里关掉。
+- **退场的**：页头角标 `button.gw-progress-corner` + `span.gw-progress-corner-fill`、`div.gw-progress-details`
+  （`hidden` 切换）、`ProgressGuardianPanel` 的 `aside` 与四块瓦片（`-guardian-blocks/-block/-list/-empty`）、
+  文案键 `progress.badge.details.show/hide`。`progress.guardian.*` 其余键保留（状态词、预算、条数仍在用）。
+- **保住的**：两条 meta 句回到页头的常显行（不再折叠），Guardian 的 `data-gw-progress-guardian` 钩子仍在
+  （只是从 `aside` 挪到 `span`），`data-state` 的四种取值不变。
+- 实测（真实 Chromium + shipped CSS）：1440/760/500 三档方块都是 14×14、`border-radius: 0px`、右边距 4 px、
+  页头 94 px（有/无守卫同一个高度）、与胶囊和 9 张任务卡相交 0、`scrollWidth == clientWidth`。
+  仍然 `NOT_RUN` 的：隔离档案真机 soak、暗色主题、Firefox/Safari。

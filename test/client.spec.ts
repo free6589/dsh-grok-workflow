@@ -3351,21 +3351,19 @@ describe('client progress tab: the button fills the box instead of sending', () 
     const view = renderWith(injectedProps(servicesOf(record)), run)
     const tree = walk(view.run())
     const controls = tree.filter((element) => element.props['onClick'] !== undefined)
-    // Four kinds of control, and nothing else: a card with calls opens them, a card that is
-    // only a mark still lights its own wires, the empty figure drops the trace, and the
-    // header's corner badge toggles the run's two detail sentences. A finished run has no
-    // dock: its footer is empty, and no Guardian was recorded so it drew no badge.
+    // Three kinds of control, and nothing else: a card with calls opens them, a card that is
+    // only a mark still lights its own wires, and the empty figure drops the trace. A
+    // finished run has no dock, and the header holds no toggle at all — the monitor's mark
+    // is a square, not a button.
     const kinds = controls.map((element) =>
       element.props['data-gw-progress-dock-fill'] === true ? 'dock'
         : element.props['data-gw-progress-pnode-open'] !== undefined ? 'node'
           : element.props['data-gw-progress-pnode'] !== undefined ? 'mark'
             : element.props['data-gw-progress-graph'] !== undefined ? 'figure'
-              : element.props['data-gw-progress-corner'] === true ? 'badge'
-                : 'stray')
+              : 'stray')
     expect(kinds.filter((kind) => kind === 'stray')).toEqual([])
     expect(kinds.filter((kind) => kind === 'dock')).toHaveLength(0)
     expect(kinds.filter((kind) => kind === 'figure')).toHaveLength(1)
-    expect(kinds.filter((kind) => kind === 'badge')).toHaveLength(1)
     // `执行` handed its row to `任务 1`, so the task card is the control and the task's branch
     // is a control of its own; the summary draft is a card with a call. The plan and the four
     // places of the run are marks.
@@ -3385,18 +3383,19 @@ describe('client progress tab: the button fills the box instead of sending', () 
 
 
 /**
- * The header's corner badge is the page's one details toggle.
+ * The Guardian's mark in the header: one square, and nothing to open.
  *
- * Collapsed it is only the run's state colour (a 14px square with no word on it); opened it
- * shows the two detail sentences and, when the stream recorded a monitor, the Guardian's
- * tiles with them. The interaction and where the details stand are pinned here.
+ * The rule the operator stated (2026-11-29): the monitor is a sharp-cornered square in the
+ * header's top right whose face is the state colour; no click opens a block, nothing stands
+ * under the figure, and the colour is the square's own fill so it never tints the page. The
+ * two meta sentences stay in the header, always visible, where they stood before the mark.
  */
-describe('client progress tab: the corner badge and its opened details', () => {
+describe('client progress tab: the Guardian square in the header', () => {
   const progress = bundle.GROK_WORKFLOW_PROGRESS
   const t = translator('zh')
 
-  /** The run the badge is tested on: finished, no monitor, so the details are two sentences. */
-  function plainRun(): ProgressRun {
+  /** One finished run with a recorded monitor: the header has a square and two sentences. */
+  function guardedRun(): ProgressRun {
     return {
       runId: 'r-badge',
       name: '任务团队',
@@ -3404,6 +3403,14 @@ describe('client progress tab: the corner badge and its opened details', () => {
       members: [{ seq: 1, label: '执行', phase: '任务 1 · 搭建', childId: 'c1', order: 0, outcome: 'completed' }],
       summaryFinalDraft: 1,
       stopReason: 'completed',
+      guardian: {
+        started: true,
+        armed: true,
+        budgetMs: 7_200_000,
+        ended: false,
+        cancelled: false,
+        findings: [],
+      },
     }
   }
 
@@ -3416,116 +3423,90 @@ describe('client progress tab: the corner badge and its opened details', () => {
     })
   }
 
-  function badgeOf(tree: unknown): Element {
-    const badge = walk(tree).find((element) => element.props['data-gw-progress-corner'] === true)
-    expect(badge, 'the header draws no corner badge').toBeDefined()
-    return badge!
+  function squareOf(tree: unknown): Element {
+    const square = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
+    expect(square, 'the header draws no Guardian square').toBeDefined()
+    return square!
   }
 
-  function detailsOf(tree: unknown): Element {
-    const details = walk(tree).find((element) => element.props['data-gw-progress-details'] === true)
-    expect(details, 'the header draws no details block').toBeDefined()
-    return details!
-  }
-
-  it('starts collapsed: the badge is a square with only the state colour, and the details stay hidden', () => {
-    const tree = render(plainRun()).run()
-    const badge = badgeOf(tree)
-    expect(badge.props['type']).toBe('button')
-    expect(badge.props['aria-expanded']).toBe(false)
-    expect(badge.props['aria-label']).toBe('显示运行详情')
-    expect(badge.props['title']).toBe('显示运行详情')
-    // The face is a fill span with the run's state on it, and it carries no word.
-    const fill = walk(badge).find((element) => element.props['className'] === 'gw-progress-corner-fill')
-    expect(fill, 'the badge paints no state colour').toBeDefined()
-    expect(fill!.props['data-state']).toBe('done')
-    expect(texts(fill!)).toEqual([])
-    expect(progress.css).toMatch(/\.gw-progress-corner \{[^}]*width: 14px/)
-    expect(progress.css).toMatch(/\.gw-progress-corner \{[^}]*height: 14px/)
-    expect(progress.css).toMatch(/\.gw-progress-corner \{[^}]*position: relative/)
-    expect(progress.css).toMatch(/\.gw-progress-corner \{[^}]*overflow: hidden/)
-    expect(progress.css).toMatch(/\.gw-progress-corner-fill \{[^}]*position: absolute/)
-    expect(progress.css).toMatch(/\.gw-progress-corner-fill \{[^}]*inset: 2px/)
-    expect(progress.css).not.toMatch(/\.gw-progress-corner \{[^}]*position: static/)
-    expect(progress.css).toMatch(/\.gw-progress-corner \{[^}]*margin-inline-start: 0/)
-    expect(progress.css).not.toMatch(/\.gw-progress-corner \{[^}]*margin-inline-start: -/)
-    expect(progress.css).toMatch(/\.gw-progress-details \{[^}]*flex: 1 0 100%/)
-    expect(progress.css).toMatch(/\.gw-progress-details \{[^}]*width: 100%/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian-blocks > \* \{[^}]*min-width: 120px/)
-    expect(progress.css).toMatch(/\.gw-progress-corner-fill\[data-state="done"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
-    // Collapsed, the details block answers `hidden`: the figure is the page's first screen.
-    const details = detailsOf(tree)
-    expect(details.props['hidden']).toBe(true)
-    // A run without a monitor draws no tiles anywhere.
-    expect(walk(tree).some((element) => element.props['data-gw-progress-guardian'] === true)).toBe(false)
+  it('draws one square, and the square is not a control', () => {
+    const tree = render(guardedRun()).run()
+    const square = squareOf(tree)
+    // A mark, not a button: no type, no click, no expanded state, no tab stop.
+    expect(square.type).toBe('span')
+    expect(square.props['onClick']).toBeUndefined()
+    expect(square.props['aria-expanded']).toBeUndefined()
+    expect(square.props['tabIndex']).toBeUndefined()
+    // Its face is the monitor's state and its name is the state word: no visible text.
+    expect(square.props['className']).toBe('gw-progress-guardian')
+    expect(square.props['data-state']).toBe('active')
+    expect(square.props['role']).toBe('status')
+    expect(square.props['aria-label']).toBe('Guardian 监控 · 监控中')
+    expect(texts(square)).toEqual([])
+    // The liveness budget and the intervention count are the tooltip's business only: the
+    // square itself stays one colour and one size.
+    expect(square.props['title']).toContain('7200 秒')
+    expect(square.props['title']).toContain('0 条处置记录')
   })
 
-  it('opens on click: the two sentences come back inside the details, and the badge offers hiding', () => {
-    const view = render(plainRun())
-    const badge = badgeOf(view.run())
-    ;(badge.props['onClick'] as () => void)()
-    const opened = view.run()
-    const openedBadge = badgeOf(opened)
-    expect(openedBadge.props['aria-expanded']).toBe(true)
-    expect(openedBadge.props['aria-label']).toBe('收起运行详情')
-    const details = detailsOf(opened)
-    expect(details.props['hidden']).toBe(false)
-    // The two original sentences, in the order the page always read them, with the count
-    // sentence verbatim; the step sentence's own numbers ride on the run, so only its
-    // shape is pinned here. The third details slot is the Guardian panel, which is `null`
-    // on a monitor-less run.
-    const lines = (details.children as Array<Element | null>).filter((child): child is Element =>
-      child !== null && (child.props['className'] === 'gw-progress-line' || child.props['className'] === 'gw-progress-count'))
+  it('stays a sharp-angled box inside the header, and the colour stays inside it', () => {
+    // 14×14, a zero radius and no border: the face is the box, edge to edge, so the state
+    // colour cannot bleed past the square's four sides.
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 14px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*height: 14px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 0/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border: 0/)
+    // A solid semantic token per state — never a colour mixed into the page.
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="active"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="cancelled"\] \{[^}]*background: var\(--dsw-alias-state-warn-primary\)/)
+    for (const rule of progress.css.split('\n').filter((line) => line.trimStart().startsWith('.gw-progress-guardian'))) {
+      expect(rule).not.toContain('color-mix')
+      expect(rule).not.toContain('position: absolute')
+      expect(rule).not.toContain('z-index')
+    }
+    // It stands in the header, after the chip and before the figure.
+    const order = walk(render(guardedRun()).run())
+    const indexOf = (test: (element: Element) => boolean) => order.findIndex(test)
+    const header = indexOf((element) => element.props['data-gw-progress-bar'] === true)
+    const chip = indexOf((element) => element.props['data-gw-progress-chip'] !== undefined)
+    const square = indexOf((element) => element.props['data-gw-progress-guardian'] === true)
+    const figure = indexOf((element) => element.props['data-gw-progress-figure'] === true)
+    expect(header).toBeGreaterThanOrEqual(0)
+    expect(square).toBeGreaterThan(header)
+    expect(square).toBeGreaterThan(chip)
+    expect(figure).toBeGreaterThan(square)
+  })
+
+  it('keeps the two meta sentences on the page without a toggle', () => {
+    const tree = render(guardedRun()).run()
+    // No details block and no badge: the header's later rows are the sentences, visible.
+    expect(walk(tree).some((element) => element.props['data-gw-progress-details'] === true)).toBe(false)
+    expect(walk(tree).some((element) => element.props['data-gw-progress-corner'] === true)).toBe(false)
+    const lines = walk(tree).filter((element) =>
+      element.props['className'] === 'gw-progress-line' || element.props['className'] === 'gw-progress-count')
     expect(lines).toHaveLength(2)
     expect(lines[0]!.props['className']).toBe('gw-progress-line')
     expect(lines[1]!.props['className']).toBe('gw-progress-count')
     expect(texts(lines[0]!).join('')).toMatch(/^第 \d+ 步，共 \d+ 步（\d+ 层流程）$/)
     expect(texts(lines[1]!).join('')).toBe('图上 1 个任务')
-    // Clicking again folds the details back: the square is the page's resting state.
-    ;(openedBadge.props['onClick'] as () => void)()
-    const folded = view.run()
-    expect(badgeOf(folded).props['aria-expanded']).toBe(false)
-    expect(detailsOf(folded).props['hidden']).toBe(true)
   })
 
-  it('opens the Guardian tiles with the sentences when the stream recorded a monitor', () => {
-    const run: ProgressRun = {
-      ...plainRun(),
-      guardian: {
-        started: true,
-        armed: true,
-        budgetMs: 300_000,
-        ended: false,
-        cancelled: false,
-        findings: [{ seq: 3, label: '执行 3', signal: 'timeout', action: 'rescue', reason: 'workflow guardian rescued child with guidance', atMs: 2_000 }],
-      },
-    }
-    const view = render(run)
-    // With the details closed the tiles are folded with everything else.
-    expect(detailsOf(view.run()).props['hidden']).toBe(true)
-    const badge = badgeOf(view.run())
-    ;(badge.props['onClick'] as () => void)()
-    const opened = view.run()
-    const details = detailsOf(opened)
-    expect(details.props['hidden']).toBe(false)
-    // The four tiles stand inside the opened details, in the order the band used to read.
-    const tiles = walk(details).filter((element) => element.props['data-gw-progress-guardian-block'] !== undefined)
-    expect(tiles.map((tile) => tile.props['data-gw-progress-guardian-block'])).toEqual(['status', 'budget', 'count', 'findings'])
-    expect(texts(details).join('\n')).toContain('Guardian 监控')
-    expect(texts(details).join('\n')).toContain('监控中')
-    expect(texts(details).join('\n')).toContain('已排队发送恢复指引')
+  it('draws no square at all when the stream recorded no monitor', () => {
+    const run: ProgressRun = { ...guardedRun() }
+    delete run.guardian
+    expect(walk(render(run).run()).some((element) => element.props['data-gw-progress-guardian'] === true)).toBe(false)
   })
 })
 
 
 /**
- * The Guardian side lane reports liveness interventions only.
+ * The Guardian's mark says only what the monitor recorded, as a colour.
  *
- * It is the one card the redesign keeps as it was (§19.1: "保留，仅换色"), so its own rules
- * are pinned here: the state word, the budget, the findings, and the fact that a finding
- * is never promoted into a task verdict.
+ * The lane's old three-and-a-findings block is retired, so what is pinned here is the
+ * square's state and the fact that no intervention is promoted into a task verdict: the
+ * monitor's findings are not printed anywhere on the page any more.
  */
-describe('client progress tab: Guardian monitor side lane', () => {
+describe('client progress tab: the Guardian square', () => {
   const progress = bundle.GROK_WORKFLOW_PROGRESS
   const t = translator('zh')
 
@@ -3546,7 +3527,13 @@ describe('client progress tab: Guardian monitor side lane', () => {
     })
   }
 
-  it('shows recorded liveness state and rescue evidence without inventing a task verdict', () => {
+  function squareOf(tree: unknown): Element {
+    const square = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
+    expect(square, 'the page draws no Guardian square').toBeDefined()
+    return square!
+  }
+
+  it('shows the recorded monitor state as the square, and prints no finding at all', () => {
     const tree = treeOf({
       started: true,
       armed: true,
@@ -3555,37 +3542,64 @@ describe('client progress tab: Guardian monitor side lane', () => {
       cancelled: false,
       findings: [{ seq: 3, label: '执行 3', signal: 'timeout', action: 'rescue', reason: 'workflow guardian rescued child with guidance', atMs: 2_000 }],
     })
-    const panel = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
-    expect(panel).toBeDefined()
-    expect(panel!.props['data-state']).toBe('active')
-    const copy = texts(panel!).join('\n')
-    expect(copy).toContain('Guardian 监控')
-    expect(copy).toContain('监控中')
-    expect(copy).toContain('已排队发送恢复指引')
-    // Only the colour changed: the mint surface is mixed from a semantic token, and the
-    // card keeps its old 14px corner radius now that the opened details carry it in flow.
-    expect(progress.css).toContain('color-mix(in srgb, var(--dsw-alias-state-success-primary)')
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 14px/)
+    const square = squareOf(tree)
+    expect(square.props['data-state']).toBe('active')
+    expect(square.props['aria-label']).toBe('Guardian 监控 · 监控中')
+    // No word and no list: a recorded intervention can never be read as a task verdict,
+    // because the page does not print interventions.
+    expect(texts(square)).toEqual([])
+    expect(walk(tree).some((element) => element.props['data-action'] !== undefined)).toBe(false)
+    expect(texts(tree).join('\n')).not.toContain('已排队发送恢复指引')
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="active"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
+    // The old band's 14px corner radius is gone: right angles only.
+    expect(progress.css).not.toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 14px/)
   })
 
-  it('renders an observe finding as observed, not as a run cancellation', () => {
-    const tree = treeOf({
+  it('keeps an observe finding green, and turns amber only for a cancelled run', () => {
+    const observed = squareOf(treeOf({
       started: true,
       armed: true,
       budgetMs: 300_000,
       ended: false,
       cancelled: false,
       findings: [{ seq: 3, label: '执行 3', signal: 'timeout', action: 'observe', reason: 'no child session available; left running', atMs: 2_000 }],
-    })
-    const panel = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)!
-    expect(panel.props['data-state']).toBe('active')
-    const finding = walk(panel).find((element) => element.props['data-action'] === 'observe')
-    expect(finding).toBeDefined()
-    expect(finding!.props['title']).toBe('no child session available; left running')
-    expect(texts(finding!).join(' ')).toContain('已记录异常 · 继续运行')
+    }))
+    // `observe` leaves the run alone, so the square stays the monitoring colour.
+    expect(observed.props['data-state']).toBe('active')
+    expect(observed.props['title']).toContain('1 条处置记录')
+    const cancelled = squareOf(treeOf({
+      started: true,
+      armed: true,
+      budgetMs: 300_000,
+      ended: true,
+      cancelled: true,
+      findings: [{ seq: 3, label: '执行 3', signal: 'timeout', action: 'cancel-run', reason: 'no recovery', atMs: 2_000 }],
+    }))
+    expect(cancelled.props['data-state']).toBe('cancelled')
+    expect(cancelled.props['aria-label']).toBe('Guardian 监控 · Guardian 已取消本轮')
+    const finished = squareOf(treeOf({
+      started: true,
+      armed: true,
+      budgetMs: 300_000,
+      ended: true,
+      cancelled: false,
+      findings: [],
+    }))
+    expect(finished.props['data-state']).toBe('finished')
+    const disarmed = squareOf(treeOf({
+      started: true,
+      armed: false,
+      budgetMs: 300_000,
+      ended: false,
+      cancelled: false,
+      findings: [],
+    }))
+    // No timeout guard: the square is the page's idle grey, not a coloured claim.
+    expect(disarmed.props['data-state']).toBe('disarmed')
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*background: var\(--dsw-alias-state-idle-primary\)/)
   })
 
-  it('renders no guardian card at all when the session recorded none', () => {
+  it('renders no guardian square at all when the session recorded none', () => {
     const tree = treeOf(undefined)
     expect(walk(tree).some((element) => element.props['data-gw-progress-guardian'] === true)).toBe(false)
   })
@@ -3762,15 +3776,15 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     return at === -1 ? '' : progress.css.slice(at)
   }
 
-  it('reads down the page: the header with its details, the figure, then the dock', () => {
+  it('reads down the page: the header with the Guardian square, the figure, then the dock', () => {
     const page = pageOf(withGuardian(runOf(twoTasks)))
     const order = walk(page)
     const at = (hook: string) => order.indexOf(elementOf(page, hook))
     expect(at('data-gw-progress-bar')).toBeGreaterThanOrEqual(0)
-    // The Guardian's tiles stand inside the header's opened details, before the figure:
-    // the band under the figure is retired, and the details block is the page's one place
-    // that carries them, in flow at the page's own width.
-    expect(elementsOf(elementOf(page, 'data-gw-progress-details'), 'data-gw-progress-guardian')).toHaveLength(1)
+    // The Guardian's square stands inside the header, before the figure: nothing carries the
+    // monitor under the page any more, and no details block stands between them.
+    expect(elementsOf(elementOf(page, 'data-gw-progress-bar'), 'data-gw-progress-guardian')).toHaveLength(1)
+    expect(elementsOf(page, 'data-gw-progress-details')).toHaveLength(0)
     expect(at('data-gw-progress-figure')).toBeGreaterThan(at('data-gw-progress-guardian'))
     expect(at('data-gw-progress-figure')).toBeGreaterThan(at('data-gw-progress-bar'))
     expect(at('data-gw-progress-graph')).toBeGreaterThan(at('data-gw-progress-figure'))
@@ -3804,42 +3818,24 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     expect(elementsOf(plain, 'data-gw-progress-graph')).toHaveLength(1)
   })
 
-  it('draws the guardian as blocks: three tiles and a full-width findings block', () => {
+  it('draws the guardian as one square, with no tiles and no band under the figure', () => {
     const page = pageOf(withGuardian(runOf(twoTasks)))
-    const blocks = elementOf(page, 'data-gw-progress-guardian-blocks')
-    expect(blocks.props['className']).toBe('gw-progress-guardian-blocks')
-    const tiles = elementsOf(page, 'data-gw-progress-guardian-block')
-    expect(tiles.map((tile) => tile.props['data-gw-progress-guardian-block'])).toEqual(['status', 'budget', 'count', 'findings'])
-    for (const tile of tiles) expect(tile.props['className']).toBe('gw-progress-guardian-block')
-
-    // The status tile: the card's own title as its label, the state word as its value.
-    expect(texts(tiles[0]!)).toEqual(['Guardian 监控', '监控中'])
-    // The state word is still the live region it was, and the key choice is unchanged.
-    const state = walk(tiles[0]!).find((element) => element.props['role'] === 'status')
-    expect(state, 'the state word must stay a live region').toBeDefined()
-    expect(texts(state!)).toEqual(['监控中'])
-    // The two counts carry their own sentence, verbatim.
-    expect(texts(tiles[1]!)).toEqual(['子任务存活判断预算 · 300 秒'])
-    expect(texts(tiles[2]!)).toEqual(['1 条处置记录'])
-    // The findings block keeps the list it always drew: one `li` per recorded action.
-    expect(texts(tiles[3]!)).toEqual(['执行 3', '已排队发送恢复指引'])
-    expect(walk(tiles[3]!).filter((element) => element.props['data-action'] !== undefined)
-      .map((element) => element.props['data-action'])).toEqual(['rescue'])
-
-    // No finding recorded: the same four tiles, with the empty sentence in the last one.
-    const quiet = pageOf(withGuardian(runOf(twoTasks), { ...GUARDIAN, findings: [] }))
-    const quietTiles = elementsOf(quiet, 'data-gw-progress-guardian-block')
-    expect(quietTiles).toHaveLength(4)
-    expect(texts(quietTiles[3]!)).toEqual(['暂无处置记录'])
-
-    // The grid and the full-width findings block are the stylesheet's job.
-    expect(progress.css).toMatch(/\.gw-progress-guardian-blocks \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian-block\[data-gw-progress-guardian-block="findings"\] \{[^}]*grid-column: 1 \/ -1/)
-    // Tile surfaces are token colours, like every other surface on the page.
-    expect(progress.css).toMatch(/\.gw-progress-guardian-block \{[^}]*border: 1px solid var\(--dsw-alias-border-l2/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian-block \{[^}]*color-mix\(in srgb, var\(--dsw-alias-state-idle-primary\)/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian-block \{[^}]*border-radius: 10px/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian-block \{[^}]*min-width: 0/)
+    const square = elementOf(page, 'data-gw-progress-guardian')
+    expect(square.props['className']).toBe('gw-progress-guardian')
+    // No word, no tile, no list: the monitor's mark is the colour and the tooltip.
+    expect(texts(square)).toEqual([])
+    expect(walk(square)).toHaveLength(1)
+    // The band, its grid and its four tiles are retired with their names, so nothing may
+    // reintroduce a block under the figure a reader has to scroll past.
+    expect(elementsOf(page, 'data-gw-progress-guardian-blocks')).toHaveLength(0)
+    expect(elementsOf(page, 'data-gw-progress-guardian-block')).toHaveLength(0)
+    expect(progress.css).not.toContain('gw-progress-guardian-block')
+    expect(progress.css).not.toContain('gw-progress-guardian-list')
+    expect(progress.css).not.toContain('gw-progress-guardian-empty')
+    // One square, right-angled, sized and coloured by the stylesheet's four rules.
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 14px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 0/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="finished"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
   })
 
   /** One node's body, on the page a click produced. */
