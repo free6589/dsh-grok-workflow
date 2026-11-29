@@ -113,7 +113,7 @@ first-parent 链自证顺序：`87c44c9(#54)` → `88fec36(#53)` → `7870022(#5
 | PR 51 分支仍在 | `d26612e… refs/heads/fix/taskboard-live-lock-recovery` | `git ls-remote --heads origin` |
 | 三个已合并分支 | 仍存在于远端（`bd852a6`/`ccabe66`/`ba6136c`），按任务约束本 block 不清理 | 同上 |
 | 1cc27b1 归位 | `git merge-base --is-ancestor 1cc27b1 origin/main` exit 0 | 同 |
-| 本地 main 与远端一致 | 拉取后 `HEAD=87c44c9`、`origin/main=87c44c9`、远端 `87c44c9`；本文件提交并推送后 HEAD 与 origin/main 再次同点（见文末终态 sha） | `git pull --ff-only origin main`、`git rev-parse HEAD`、`git ls-remote origin` |
+| 本地 main 与远端一致 | 拉取后 `HEAD=87c44c9`、`origin/main=87c44c9`、远端 `87c44c9`；本文件所在的文档提交推送后，`git rev-parse HEAD` 与 `git ls-remote origin refs/heads/main` 首列相同（终态 sha 即本文件所在提交，可用 `git rev-parse HEAD` 复核） | `git pull --ff-only origin main`、`git rev-parse HEAD`、`git ls-remote origin` |
 | 工作区 | 剩 `.rsi/evidence/pr-review-39/`（既有未跟踪，见 §0.1） | `git status --short` |
 
 本地同步命令：`git pull --ff-only origin main` — `Fast-forward`，exit 0（不产生 merge commit、不改历史）。
