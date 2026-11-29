@@ -20,7 +20,7 @@ The generated `lib/external.js`, `lib/external.js.map`, and `lib/external.d.ts.m
 
 ## Verification
 
-Final PR head: `1a2321f811653200704472b86643dfec8df41d70`.
+Code-and-artifact verification head: `1a2321f811653200704472b86643dfec8df41d70`. The later commits on this PR update only the evidence and handoff notes; the tested implementation and generated `lib/` files are unchanged.
 
 GitHub Actions run `46284999113`:
 - Node 22: success
