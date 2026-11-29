@@ -88,21 +88,21 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
   ['progress.flow.draft', '第 {n} 稿', 'Draft {n}'],
   ['progress.flow.attempt', '第 {n} 遍', 'Attempt {n}'],
   // The fork panel (2026-11-26, contract §26): the acceptance as a place rather than a leg, the
-  // six lights a task card carries, the five the run is verified against, and the two words that
-  // name those two rows of lights — plus the two words of the sheet a narrow screen opens a list in.
+  // three-step bar a task card carries, the five checks the run is verified against, and the two
+  // words that name those two rows — plus the two words of the sheet an opened list is read in.
   ['progress.flow.accept', '验收', 'Accept'],
-  ['progress.ring.plan', '规划', 'Plan'],
-  ['progress.ring.execute', '执行', 'Execute'],
-  ['progress.ring.check', '检查', 'Check'],
-  ['progress.ring.review', '复核', 'Review'],
-  ['progress.ring.accept', '验收', 'Accept'],
-  ['progress.ring.summarize', '汇总', 'Summarize'],
+  // The task card's little bar: the three steps it walks, in the operator's order. The old
+  // six rings (规划/执行/检查/复核/验收/汇总) were replaced on 2026-11-29 — a run-level light
+  // left a finished card half-lit, which is the bug the operator reported.
+  ['progress.step.execute', '执行', 'Execute'],
+  ['progress.step.check', '检查', 'Check'],
+  ['progress.step.review', '复核', 'Review'],
   ['progress.verify.machine', '机器远端', 'Remote machine'],
   ['progress.verify.model', '模型复核', 'Model review'],
   ['progress.verify.isolated', '真机隔离', 'Isolated real machine'],
   ['progress.verify.human', '人验', 'Human review'],
   ['progress.verify.ledger', '对账', 'Ledger reconciliation'],
-  ['progress.panel.rings', '六环', 'Six stages'],
+  ['progress.panel.steps', '三步', 'Three steps'],
   ['progress.panel.checks', '五验', 'Five checks'],
   // The task panel's own keys (the operator's panel brief, §21 → the panel): the one
   // sentence under the title, the estimate and what it rests on, the three stuck verdicts,
@@ -125,7 +125,7 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
   // The trace legend (P2③): five standing words under the figure once a node is opened.
   ['progress.panel.legend.traced', '亮线：走过的线', 'Lit wire: visited'],
   ['progress.panel.legend.untraced', '暗线：没走的线', 'Dimmed wire: unvisited'],
-  ['progress.panel.legend.rings', '六点：六环，走完六个阶段', 'Six dots: six stages'],
+  ['progress.panel.legend.steps', '小方块：执行、检查、复核，走完一步绿一步', 'Squares: execute, check, review — each turns green as it finishes'],
   ['progress.panel.legend.checks', '五点：五验，通过五道验收', 'Five dots: five checks'],
   ['progress.panel.legend.pending', '暗点是还没跑到，不是没过', 'Dim means not run yet, not failed'],
   // The sheet a narrow screen draws an opened list in: what it holds, and the one control
@@ -167,6 +167,12 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
  * of them, and the prefix check below catches a clever rename that the list would miss.
  */
 const REDESIGN_DELETED: readonly string[] = [
+  // the task card's run-level lights (2026-11-29, replaced by the three-step bar): 规划 and
+  // 汇总 happen once around the tasks and 验收 is a box of its own, so no card carries their
+  // words any more.
+  'progress.ring.plan',
+  'progress.ring.accept',
+  'progress.ring.summarize',
   // the four-zone page's own copy (2026-11-25, replaced by the flowchart)
   'progress.now.label',
   'progress.now.planning',

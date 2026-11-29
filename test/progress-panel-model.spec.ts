@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
  *    one owning box (the plan, a task or the summary); the guardian's call is not a leg of the
  *    work. A picture is derived from the rows on every render, so a replanned run gains the
  *    task it really walked and keeps everything else identical.
- * 3. **The lights are folds of records.** Six rings per task and five checks per run, each one
+ * 3. **The marks are folds of records.** Three steps per task and five checks per run, each one
  *    a fold over rows that were really reported — a recovered failure is green, and a
  *    verification nobody reported stays dark.
  * 4. **The text is the structure.** `panelMermaid` writes `flowchart LR`, and `parsePanelMermaid`
@@ -65,7 +65,7 @@ interface ProgressPlanTask { id: string, phase: string }
 
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
-interface PanelRing { key: string, state: string }
+interface PanelStep { key: string, state: string }
 
 interface PanelCheck { key: string, state: string }
 
@@ -86,7 +86,7 @@ interface PanelNode {
   current: boolean
   calls: ProgressMember[]
   openable: boolean
-  rings?: PanelRing[]
+  steps?: PanelStep[]
   checks?: PanelCheck[]
   rejected?: { drafts: number, stage: string, reason: string }
   subtask?: PanelSubtask
@@ -732,20 +732,25 @@ describe('a declared plan收进任务卡', () => {
     expect(carried(graph)).toEqual([1, 2, 3, 4, 5])
   })
 
-  it('keeps 执行/检查/复核 in the six lights of the card, and lights nothing else', () => {
+  it('keeps 执行/检查/复核 as the card’s own bar, and puts nothing run-level on it', () => {
     const graph = graphOf(plannedRun())
-    expect(lightsOf(boxOf(graph, 't1').rings))
-      .toEqual(['plan:done', 'execute:done', 'check:done', 'review:pending', 'accept:pending', 'summarize:pending'])
-    expect(lightsOf(boxOf(graph, 't2').rings))
-      .toEqual(['plan:done', 'execute:doing', 'check:pending', 'review:pending', 'accept:pending', 'summarize:pending'])
-    // Nothing ran under the planned task yet: its own four work lights stay dark.
-    expect(lightsOf(boxOf(graph, 't3').rings))
-      .toEqual(['plan:done', 'execute:pending', 'check:pending', 'review:pending', 'accept:pending', 'summarize:pending'])
-    for (const node of graph.nodes.filter((box) => box.kind === 'task')) expect(node.rings).toHaveLength(6)
-    for (const node of graph.nodes.filter((box) => box.kind !== 'task')) expect(node.rings).toBeUndefined()
-    // A gate that broke still holds the card, exactly as it does without a plan.
+    // 任务 1 walked 执行 and 检查 (the check gate ran, no 复核 was ever started) and the task
+    // settled: its bar is those two steps, both green — full, not half-lit.
+    expect(lightsOf(boxOf(graph, 't1').steps)).toEqual(['execute:done', 'check:done'])
+    // 任务 2 is still moving, so its bar shows the whole path ahead.
+    expect(lightsOf(boxOf(graph, 't2').steps))
+      .toEqual(['execute:doing', 'check:pending', 'review:pending'])
+    // Nothing ran under the planned task yet: the path ahead is still the whole path.
+    expect(lightsOf(boxOf(graph, 't3').steps))
+      .toEqual(['execute:pending', 'check:pending', 'review:pending'])
+    for (const node of graph.nodes.filter((box) => box.kind === 'task')) {
+      expect(node.steps!.length).toBeGreaterThan(0)
+      expect(node.steps!.length).toBeLessThanOrEqual(3)
+    }
+    for (const node of graph.nodes.filter((box) => box.kind !== 'task')) expect(node.steps).toBeUndefined()
+    // A gate that broke keeps its amber block — the plan does not repaint a failed step.
     const broken = graphOf({ ...failedRun(), plan: [{ id: 'task-1', phase: '任务 1 · 建表' }] })
-    expect(lightsOf(boxOf(broken, 't1').rings).slice(2, 5)).toEqual(['check:failed', 'review:pending', 'accept:failed'])
+    expect(lightsOf(boxOf(broken, 't1').steps)).toEqual(['execute:done', 'check:failed'])
   })
 
   it('wires every card to the summary on one join, and draws no other wire', () => {
@@ -863,46 +868,38 @@ describe('every row lands in exactly one owning box', () => {
   })
 })
 
-describe('the six rings of a task, and the five checks of the run', () => {
-  it('folds the three work lights from the task’s own rows, and prints its own name verbatim', () => {
+describe('the three-step bar of a task, and the five checks of the run', () => {
+  it('folds the bar from the task’s own work legs, and prints its own name verbatim', () => {
     const graph = graphOf(twoTaskRun())
-    expect(lightsOf(boxOf(graph, 't1').rings))
-      .toEqual(['plan:done', 'execute:done', 'check:done', 'review:pending', 'accept:pending', 'summarize:pending'])
-    expect(lightsOf(boxOf(graph, 't2').rings))
-      .toEqual(['plan:done', 'execute:doing', 'check:pending', 'review:pending', 'accept:pending', 'summarize:pending'])
-    // Every task carries six lights and only the task cards carry them.
-    for (const node of graph.nodes.filter((box) => box.kind === 'task')) expect(node.rings).toHaveLength(6)
-    for (const node of graph.nodes.filter((box) => box.kind !== 'task')) expect(node.rings).toBeUndefined()
+    expect(lightsOf(boxOf(graph, 't1').steps)).toEqual(['execute:done', 'check:done'])
+    expect(lightsOf(boxOf(graph, 't2').steps))
+      .toEqual(['execute:doing', 'check:pending', 'review:pending'])
+    // A step that has no row yet is only drawn while the task can still walk it.
+    for (const node of graph.nodes.filter((box) => box.kind === 'task')) {
+      expect(node.steps!.length).toBeLessThanOrEqual(3)
+    }
+    for (const node of graph.nodes.filter((box) => box.kind !== 'task')) expect(node.steps).toBeUndefined()
     // A task's own title is the phase the recorder wrote: nothing translates or shortens it.
     expect(progress.panelMermaid(graphOf(twoTaskRun(), en))).toContain('  t1("任务 1 · 建表")')
   })
 
-  it('lights the acceptance of a task only when both of its gates passed', () => {
-    const done = graphOf(finishedRun())
-    expect(lightsOf(boxOf(done, 't1').rings))
-      .toEqual(['plan:done', 'execute:done', 'check:done', 'review:done', 'accept:done', 'summarize:done'])
-    // One broken gate holds the card whatever the other one says.
-    const failed = graphOf(failedRun())
-    expect(lightsOf(boxOf(failed, 't1').rings).slice(2, 5)).toEqual(['check:failed', 'review:pending', 'accept:failed'])
-    // Both gates settled without a failure is the only way to green it: a gate nobody ran is
-    // not a gate that passed.
-    const half = graphOf(twoTaskRun())
-    expect(lightsOf(boxOf(half, 't1').rings)[2]).toBe('check:done')
-    expect(lightsOf(boxOf(half, 't1').rings)[4]).toBe('accept:pending')
-  })
-
-  it('carries the plan light and the summary light of the run on every card', () => {
+  it('reads full once the task settled: a step nobody walked is not a hole in the bar', () => {
+    // 任务 1 in this stream walked 执行 and 检查 and no 复核 at all; it settled, so its bar is
+    // two of two — the operator's report was that a finished card read half-lit forever.
     const graph = graphOf(twoTaskRun())
-    const plans = graph.nodes.filter((node) => node.kind === 'task').map((node) => lightsOf(node.rings)[0])
-    expect(new Set(plans)).toEqual(new Set(['plan:done']))
-    // The summary failed while the run did: every card says so, without the card failing.
-    const rejected = graphOf(rejectedRun())
-    expect(lightsOf(boxOf(rejected, 't1').rings)[5]).toBe('summarize:failed')
-    expect(boxOf(rejected, 't1').state).toBe('done')
+    expect(boxOf(graph, 't1').state).toBe('done')
+    expect(lightsOf(boxOf(graph, 't1').steps)).toEqual(['execute:done', 'check:done'])
+    expect(lightsOf(boxOf(graph, 't2').steps)).toHaveLength(3)
+    // A failed task keeps exactly the steps it walked, one of them amber.
+    const failed = graphOf(failedRun())
+    expect(lightsOf(boxOf(failed, 't1').steps)).toEqual(['execute:done', 'check:failed'])
+    // Every gate the run really walked shows, in the operator's order.
+    expect(lightsOf(boxOf(graphOf(finishedRun()), 't1').steps))
+      .toEqual(['execute:done', 'check:done', 'review:done'])
   })
 
-  it('does not colour a recovered failure as a failure, in a ring or in the stuck verdict', () => {
-    expect(lightsOf(boxOf(graphOf(recoveredRun()), 't1').rings).slice(1, 3))
+  it('does not colour a recovered failure as a failure, in the bar or in the stuck verdict', () => {
+    expect(lightsOf(boxOf(graphOf(recoveredRun()), 't1').steps))
       .toEqual(['execute:done', 'check:done'])
     expect(graphOf(recoveredRun()).stuck).toBeUndefined()
     // The branch keeps its own red mark — that is the call that failed — and the card is green.
@@ -1019,8 +1016,8 @@ describe('the mermaid text is the structure', () => {
 
   it('keeps the lights out of the text, and one label on one line', () => {
     const text = progress.panelMermaid(graphOf(checksRun()))
-    // The rings and the checks are decoration: the text is boxes and wires, nothing else.
-    for (const word of [zh('progress.panel.rings'), zh('progress.panel.checks'), zh('progress.verify.machine')]) {
+    // The bars and the checks are decoration: the text is boxes and wires, nothing else.
+    for (const word of [zh('progress.panel.steps'), zh('progress.panel.checks'), zh('progress.verify.machine')]) {
       expect(text).not.toContain(word)
     }
     expect(text.split('\n').filter((line) => line.trim() === '')).toEqual([])

@@ -1,0 +1,6 @@
+cmp: index.js == lib/client.js
+  8417 470344 src/client/index.js
+  8417 470344 lib/client.js
+ 16834 940688 total
+1884f0b561d2523924f0c91295c62b883b62a0e5e3e7c891e269e8699a017cdf  src/client/index.js
+1884f0b561d2523924f0c91295c62b883b62a0e5e3e7c891e269e8699a017cdf  lib/client.js

@@ -232,10 +232,11 @@ function clickNode(view: () => unknown, id: string): unknown {
 }
 
 describe('soak-gaps responsive guards', () => {
-  it('four-row sheet: four groups stay ordered, scroll-capped, with the bottom room', () => {
+  it('four-row sheet: four groups stay ordered and scroll-capped, with no placeholder room', () => {
     // The soak only ever opened one row. Four open groups must still sit in one
-    // capped sheet: four groups in click order, the sheet keeps its one scroll,
-    // and the 35vh room follows the dock.
+    // capped sheet: four groups in click order, the sheet keeps its one scroll, and the
+    // page ends on its own footer now — the bar measures itself to the composer instead of
+    // relying on the 35vh placeholder the centring fix used to need.
     const view = mount(fourTaskRun())
     clickNode(view, 't1')
     clickNode(view, 't2')
@@ -245,14 +246,13 @@ describe('soak-gaps responsive guards', () => {
     const lists = hooksOf(sheet, 'data-gw-progress-node-calls')
     expect(lists.map((list) => attr(list, 'data-gw-progress-node-calls'))).toEqual(['t1', 't2', 't3', 't4'])
     for (const list of lists) expect(attr(list, 'id')).toBe('gw-progress-calls-' + attr(list, 'data-gw-progress-node-calls'))
-    expect(progress.css).toContain('max-height: min(50vh, 240px)')
+    expect(progress.css).toContain('max-height: min(72vh, 560px)')
     expect(progress.css).toContain('overflow-y: auto')
     const order = walk(page)
-    const room = order.filter((element) => classesOf(element).includes('gw-progress-sheet-room'))
-    expect(room).toHaveLength(1)
-    expect(order.indexOf(room[0]!)).toBeGreaterThan(order.indexOf(hookOf(page, 'data-gw-progress-dock')))
-    expect(room[0]!.props['aria-hidden']).toBe('true')
-    expect(texts(room[0]!)).toEqual([])
+    expect(order.filter((element) => classesOf(element).includes('gw-progress-sheet-room'))).toHaveLength(0)
+    // The sheet is still after the figure and before the dock's footer.
+    expect(order.indexOf(sheet)).toBeGreaterThan(order.indexOf(hookOf(page, 'data-gw-progress-graph')))
+    expect(order.indexOf(sheet)).toBeLessThan(order.indexOf(hookOf(page, 'data-gw-progress-dock')))
   })
 
   it('720/721 single pixel: the sheet contract is identical on both sides of the seam', () => {
@@ -346,13 +346,13 @@ describe('soak-gaps responsive guards', () => {
     expect(small).toContain('display: inline')
   })
 
-  it('sheet reveal: centered, and never throws without a box', () => {
-    // The centering fix (block center plus the 35vh room) is what keeps the sheet out
-    // from behind the shell's pinned composer at phone heights. Pin the parameter and
-    // the guard: no box, null, or a host without layout must not throw.
+  it('sheet reveal: bottom-aligned to the composer, and never throws without a box', () => {
+    // `block: 'end'` parks the sheet's bottom edge on the column's bottom, which is the
+    // composer's top edge — the operator's "与输入框上沿对齐". Pin the parameter and the
+    // guard: no box, null, or a host without layout must not throw.
     const asked: unknown[] = []
     progress.revealSheet({ scrollIntoView: (options: unknown) => { asked.push(options) } })
-    expect(asked).toEqual([{ block: 'center' }])
+    expect(asked).toEqual([{ block: 'end' }])
     progress.revealSheet(undefined)
     progress.revealSheet(null)
     progress.revealSheet({})

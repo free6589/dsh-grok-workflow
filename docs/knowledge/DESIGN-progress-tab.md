@@ -1829,3 +1829,83 @@ section.gw-progress
   第二轮的「点完当下不滚动」真机读数还没到）；② **421–499 px** 之间的宽度（只量了 390 / 360 / 1500）；
   ③ **旋转 / 现场改视口后的读数**（`change` 监听写在源码里，用例覆盖了判定本身，但没在真机上转过一屏）；
   ④ **读屏软件**（抽屉的朗读顺序是 `HYPOTHESIS`）；⑤ Firefox / Safari。
+
+## 27. 任务卡换成三步进度条；规划列全子任务；调用栏压到输入框上沿（2026-11-29，`feat/tasklights-36`）
+
+**本节取代 §26.3 的「六环」**（其余 §26 仍然成立：七层、五验、文本是结构、边只有那几种）。
+起因是操作者 2026-11-29 的清单第 4 条：*「执行/检查/复核：干完一步变绿一步……任务名下方小方块进度条：
+任务结束要变满，现在没满是 bug」*——release 0.13.65 的真机截图里，一张跑完的任务卡只亮 2/6 或 5/6：
+`plan` / `summarize` 是整轮的事实，`accept` 要两门都过，任务自己结束时它们仍然暗着，读者就把它读成「没满」。
+
+### 27.1 卡上那条：任务自己走过的步（`CONFIRMED`）
+
+| 项 | 现在的口径 |
+| --- | --- |
+| 画哪几步 | 只画**这张卡自己走过的** 执行 / 检查 / 复核（`PANEL_STEP_KEYS` 顺序）；一条腿的行都没有就不画 |
+| 一步什么颜色 | 该腿自己的行折出来的状态：`done` 绿、`doing` 蓝（呼吸）、`pending` 空心灰、`failed`/`blocked`/`cancelled` 琥珀 |
+| 还没走到的步 | 卡片还在动（`pending`/`doing`）时按 `pending` 画出来，让读者看到前面的路 |
+| 任务结束 | 卡片一落定（done/failed/blocked/cancelled），没走过的步**不再画**：做完就是满格，不留空洞 |
+| 形状 | 一条占满卡宽的小方块条（`flex: 1 1 0`、高 5 px、直角），三步时就是三段 |
+| 去哪儿了 | `plan`/`summarize` 回到各自的胶囊、`accept` 回到验收盒；验收盒的五验不变 |
+
+- **为什么不是固定三格**：默认交付链里 `复核` 只有配了监工才跑。固定三格时「没跑复核」的任务永远差一格，
+  正是这次要修的 bug；按走过的步画，分母就是它自己走过的路。
+- **重试不算没过**：仍然先过 `progressRecoveredFailures()`，所以「先没过、后来过了」是绿灯。
+- **腿只看标签**：`phase` 只认任务，不绑腿（§26.3 那条不变）。
+- **装饰**：整条 `aria-hidden`、悬停给 `progress.panel.steps`（三步）与每步 `progress.step.*` 的词；
+  卡自己的朗读句不变。
+
+### 27.2 点规划 / 点子任务（`CONFIRMED`）
+
+- **规划**：`openable` 从「自己有调用」放宽到「自己有调用**或**图上有任务卡」。点开时抽屉里先列一张
+  任务清单（`ul[data-gw-progress-sheet-tasks]`）：每行是卡名、状态词、**同一条三步条**，读的是模型里的
+  任务节点本身，所以清单和图不可能对不上；没有任务卡时就还是只有它自己的调用。
+- **子任务**：点任务卡时抽屉那一组先画它自己的三步条（`ProgressPanelSteps(node)`），再画它的调用；
+  `data-gw-progress-block` 与图上的块是同一个渲染器。
+- **仍然一次只有一份**：列表还是从节点手里搬进抽屉，节点自己不画（`props.sheet` 那条不变）。
+
+### 27.3 调用栏的高度：压到输入框上沿（`CONFIRMED`）
+
+- **宿主的事实**（390 实测）：滚动盒 `overflow-y: auto` 的矩形是 `y=76…844`，而输入框卡片 `[data-composer-card]`
+  的上沿是 **676**——输入框是**盖在**滚动盒上的，所以 `scrollIntoView({block:'end'})` 永远会把抽屉推到 844
+  （被输入框盖住一半），这就是「拉不到输入框上沿」的原因。
+- **现在的做法**：`progressPanelSheetHeight()` 量「滚动盒顶 → 输入框上沿」的可见栏高（下限 160 px），
+  写成抽屉的 inline `height` 并把 `max-height` 放开；`progressPanelReveal()` 再把滚动盒的 `scrollTop`
+  设成「抽屉的内容偏移 − 8」，让抽屉顶落在滚动盒顶下方 8 px——于是抽屉底边正好落在输入框上沿。
+- **布局稳定后再量**：resize 事件到达时输入框还在动（第一版量到 557 px，实际应为 592 px），所以量尺在
+  两帧之后、320 ms 之后各跑一次，并在输入框自己的 `ResizeObserver` 变化时再跑一次。
+- **量不到就回退**：没有滚动盒的宿主退回 `block: 'end'`；没有输入框标记的宿主量到视口底；
+  没有排版引擎的宿主（测试里的 stub）拿不到 inline 高度，样式表里的 `max-height: min(72vh, 560px)` 兜底。
+- **代价照实记**：抽屉现在是整栏高（1440 上 688 px、390 上 592 px），打开时图被顶到上面看不见；
+  收起就回来。这是「拉高到输入框上沿」的直接读法，若操作者只想要「底边贴住、高度随内容」，
+  下一手应把高度改成内容高 + 底部占位（§26.3 的 room 就够），而不是整栏。
+
+### 27.4 词汇与用例（`CONFIRMED`）
+
+- 字典：`progress.ring.*`（六条）换成 `progress.step.execute|check|review`（三条）；`progress.panel.rings`
+  → `progress.panel.steps`（三步 / Three steps）；`progress.panel.legend.rings` → `progress.panel.legend.steps`
+  （「小方块：执行、检查、复核，走完一步绿一步」）。`progress.ring.plan|accept|summarize` 进了
+  `REDESIGN_DELETED`，两张表都不许再长回来。
+- 用例：`test/progress-panel-model.spec.ts` 的六环两组改成三步条（含「落定即满」「重试不算没过」）；
+  `test/progress-panel.spec.ts` 的灯/颜色/图例/抽屉用例同步；`test/progress-connector.spec.ts` 的钩子计数
+  （3 块 / 1 条 checks 行）与类表；`test/client.spec.ts` 的键表与控件计数（规划也是控件，3 → 4）；
+  `test/soak-gaps-responsive.spec.ts` 的 240 px 上限与 35vh 占位换成整栏高度与新滚动函数。
+- 死名字：`gw-progress-step` / `data-gw-progress-step` 是**旧脊椎的退役名**，所以新名字用
+  `gw-progress-block` / `data-gw-progress-block`；退役清单一条没动。
+
+### 27.5 真机读数（`CONFIRMED`）
+
+隔离 fork 的 web 档案、端口 3199、真模型 `agent2api/deepseek-v4.1-flash`、真 grok_workflow 跑两个计划任务：
+
+| 读数 | 值 |
+| --- | --- |
+| 进行中两卡 | 各 3 块：`execute:doing`、`check:pending`、`review:pending`（一步一绿，未开始灰色） |
+| 点规划 | 抽屉里 2 个任务行 + 6 块，名字/状态词/条与卡一致 |
+| 点子任务 | 该任务 3 块 + 1 条调用行 |
+| 390 | 抽屉 `y=84 h=592 bottom=676`，输入框上沿 `676` → **间距 0** |
+| 1440 | 抽屉 `y=84 h=688 bottom=772`，输入框上沿 `772` → **间距 0** |
+| 完成（1440/768/390） | 两卡每块都是 `done`（满格） |
+| 控制台 | `consoleErrors: []`、`pageErrors: []` |
+
+截图与 `readings.json`：`.rsi/evidence/tasklights-36/`。
+**`NOT_RUN`**：Firefox / Safari、读屏软件、live 档案升级（红线）、把三条分支并进发布。

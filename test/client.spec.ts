@@ -2301,8 +2301,8 @@ describe('client progress tab: the flowchart (three screens)', () => {
     // durations, the trace's one word, the figure's reader label, and the two words of the
     // sheet a narrow screen draws an opened list in.
     expect(Object.keys(zh).filter((key) => key.startsWith('progress.panel.')).sort()).toEqual([
-      // the two rows of lights inside a card: the six rings, and the five checks;
-      // the sheet a narrow screen draws an opened list in: what it holds, and the
+      // the two rows inside a card: the task's three-step bar, and the five checks;
+      // the sheet an opened list is read in: what it holds, what the plan lists, and the
       // one control that puts it away.
       'progress.panel.calls',
       'progress.panel.checks',
@@ -2315,12 +2315,12 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.graph',
       'progress.panel.legend.checks',
       'progress.panel.legend.pending',
-      'progress.panel.legend.rings',
+      'progress.panel.legend.steps',
       'progress.panel.legend.traced',
       'progress.panel.legend.untraced',
       'progress.panel.list',
-      'progress.panel.rings',
       'progress.panel.step',
+      'progress.panel.steps',
       'progress.panel.stuck.blocked',
       'progress.panel.stuck.failed',
       'progress.panel.stuck.rejected',
@@ -3367,10 +3367,10 @@ describe('client progress tab: the button fills the box instead of sending', () 
     expect(kinds.filter((kind) => kind === 'figure')).toHaveLength(1)
     expect(kinds.filter((kind) => kind === 'badge')).toHaveLength(1)
     // `执行` handed its row to `任务 1`, so the task card is the control and the task's branch
-    // is a control of its own; the summary draft is a card with a call. The plan and the four
-    // places of the run are marks.
-    expect(kinds.filter((kind) => kind === 'node')).toHaveLength(3)
-    expect(kinds.filter((kind) => kind === 'mark')).toHaveLength(4)
+    // is a control of its own; the summary draft is a card with a call. The plan opens the
+    // whole fork's task list, so it is a control too; the four places of the run are marks.
+    expect(kinds.filter((kind) => kind === 'node')).toHaveLength(4)
+    expect(kinds.filter((kind) => kind === 'mark')).toHaveLength(3)
     expect(tree.filter((element) => element.props['data-gw-progress-dock'] === true)).toHaveLength(1)
     // Everything else — the header, the words, the badges, the dots — is a static mark: no
     // handler, and no tab stop it did not claim.
@@ -3968,14 +3968,14 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     expect(ruleOf('.gw-progress-pnode[data-state="pending"] .gw-progress-pnode-body')).toContain('border-style: dashed')
     expect(progress.css).toContain('.gw-progress-pnode[data-state="doing"] .gw-progress-pnode-dot')
     expect(progress.css).toContain('@keyframes gw-progress-breathe')
-    // A card's lights are the same vocabulary: a task's six rings and 验收's five checks read
-    // off the same five words, and a light that has not happened is hollow.
-    expect(ruleOf('.gw-progress-ring[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
+    // A card's marks are the same vocabulary: a task's three-step bar and 验收's five checks
+    // read off the same five words, and a step that has not happened is hollow.
+    expect(ruleOf('.gw-progress-block[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
     expect(ruleOf('.gw-progress-check[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
-    expect(ruleOf('.gw-progress-ring[data-state="doing"]')).toContain('--dsw-alias-state-business-primary')
-    expect(ruleOf('.gw-progress-ring[data-state="pending"]')).toContain('transparent')
-    for (const state of ['failed', 'blocked']) {
-      expect(ruleOf(`.gw-progress-ring[data-state="${state}"]`), state)
+    expect(ruleOf('.gw-progress-block[data-state="doing"]')).toContain('--dsw-alias-state-business-primary')
+    expect(ruleOf('.gw-progress-block[data-state="pending"]')).toContain('transparent')
+    for (const state of ['failed', 'blocked', 'cancelled']) {
+      expect(ruleOf(`.gw-progress-block[data-state="${state}"]`), state)
         .toContain('--dsw-alias-state-warn-primary')
     }
     // No state may borrow the error token: nothing on this page is an error the page can name.

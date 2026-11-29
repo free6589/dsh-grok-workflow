@@ -368,13 +368,11 @@ window.__ModuleLoader__.load({
       'progress.flow.draft': 'Draft {n}',
       // How many times one task was tried in one leg (contract 追加 8.4).
       'progress.flow.attempt': 'Attempt {n}',
-      // The six lights every task card carries, and the five the run is verified against.
-      'progress.ring.plan': 'Plan',
-      'progress.ring.execute': 'Execute',
-      'progress.ring.check': 'Check',
-      'progress.ring.review': 'Review',
-      'progress.ring.accept': 'Accept',
-      'progress.ring.summarize': 'Summarize',
+      // The three steps every task card's little bar walks, in the operator's own order,
+      // and the five checks the run is verified against.
+      'progress.step.execute': 'Execute',
+      'progress.step.check': 'Check',
+      'progress.step.review': 'Review',
       'progress.verify.machine': 'Remote machine',
       'progress.verify.model': 'Model review',
       'progress.verify.isolated': 'Isolated real machine',
@@ -397,14 +395,14 @@ window.__ModuleLoader__.load({
       'progress.panel.graph': 'Task graph of {run}',
       'progress.panel.list': 'Calls of {node}',
       // The standing legend once a node is opened: what a lit wire, a dimmed wire,
-      // the six dots and the five dots each say.
+      // the little blocks and the five dots each say.
       'progress.panel.legend.traced': 'Lit wire: visited',
       'progress.panel.legend.untraced': 'Dimmed wire: unvisited',
-      'progress.panel.legend.rings': 'Six dots: six stages',
+      'progress.panel.legend.steps': 'Squares: execute, check, review — each turns green as it finishes',
       'progress.panel.legend.checks': 'Five dots: five checks',
       'progress.panel.legend.pending': 'Dim means not run yet, not failed',
-      // What the two rows of lights on a card are called, when a card names them at all.
-      'progress.panel.rings': 'Six stages',
+      // What the two rows on a card are called, when a card names them at all.
+      'progress.panel.steps': 'Three steps',
       'progress.panel.checks': 'Five checks',
       // The sheet a phone draws an opened list in: what it holds, and the one control that
       // puts it away.
@@ -649,13 +647,11 @@ window.__ModuleLoader__.load({
       'progress.flow.draft': '第 {n} 稿',
       // 一个任务在一条腿里试了几遍（契约追加 8.4）。
       'progress.flow.attempt': '第 {n} 遍',
-      // 每个任务卡上的六盏灯，以及这一轮被拿来验的五盏。
-      'progress.ring.plan': '规划',
-      'progress.ring.execute': '执行',
-      'progress.ring.check': '检查',
-      'progress.ring.review': '复核',
-      'progress.ring.accept': '验收',
-      'progress.ring.summarize': '汇总',
+      // 任务卡上那条小方块进度条走的三步（顺序照用户的原话：执行、检查、复核），
+      // 以及这一轮被拿来验的五道。
+      'progress.step.execute': '执行',
+      'progress.step.check': '检查',
+      'progress.step.review': '复核',
       'progress.verify.machine': '机器远端',
       'progress.verify.model': '模型复核',
       'progress.verify.isolated': '真机隔离',
@@ -679,11 +675,11 @@ window.__ModuleLoader__.load({
       // 点开节点后常驻的图例：亮线、暗线、六点、五点各说什么。
       'progress.panel.legend.traced': '亮线：走过的线',
       'progress.panel.legend.untraced': '暗线：没走的线',
-      'progress.panel.legend.rings': '六点：六环，走完六个阶段',
+      'progress.panel.legend.steps': '小方块：执行、检查、复核，走完一步绿一步',
       'progress.panel.legend.checks': '五点：五验，通过五道验收',
       'progress.panel.legend.pending': '暗点是还没跑到，不是没过',
-      // 卡上两排灯各自叫什么（卡自己不点名，只有读屏与悬停用得上）。
-      'progress.panel.rings': '六环',
+      // 卡上两条小方块行各自叫什么（卡自己不点名，只有读屏与悬停用得上）。
+      'progress.panel.steps': '三步',
       'progress.panel.checks': '五验',
       // 手机上摊开调用用的那张抽屉：里面是什么，以及收起来的那一个控件。
       'progress.panel.calls': '调用',
@@ -4011,7 +4007,7 @@ window.__ModuleLoader__.load({
     /**
      * A card that carries a second row is taller than its shape alone says.
      *
-     * The second row is one of two things: the six ring lights a task carries (or 验收's five
+     * The second row is one of two things: the three-step bar a task carries (or 验收's five
      * checks), or a capsule's own badge. Either way the height has to be known before the page
      * measured anything, because the wires land on the boxes the defaults stand in for.
      */
@@ -4028,8 +4024,14 @@ window.__ModuleLoader__.load({
      */
     const PANEL_LEVELS = 7
 
-    /** The six lights every task card carries, in the order the operator's brief draws them. */
-    const PANEL_RING_KEYS = ['plan', 'execute', 'check', 'review', 'accept', 'summarize']
+    /**
+     * The three steps a task card's little bar walks, in the operator's order.
+     *
+     * The bar is the task's own work — 执行, 检查, 复核 — and nothing else: 规划, 验收 and 汇总
+     * happen once around the tasks and have boxes of their own, so a finished task never
+     * leaves a dim step behind it (the operator's 2026-11-29 brief).
+     */
+    const PANEL_STEP_KEYS = ['execute', 'check', 'review']
 
     /** The five verification lights the acceptance card carries, in reading order. */
     const PANEL_CHECK_KEYS = ['machine', 'model', 'isolated', 'human', 'ledger']
@@ -4369,40 +4371,35 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The six lights of one task card.
+     * The three steps of one task card's little bar.
      *
-     * The plan light and the summary light are the run's, and every card carries the same
-     * pair: those two stages happen once, around the tasks, not inside them. The three work
-     * lights are folded from the card's own rows by **label only** — a phase never binds a
-     * leg — and the acceptance light is built from the two gates it accepts: a broken gate
-     * holds the card whatever the other one says.
+     * Each step is folded from the card's own rows by **label only** — a phase never binds a
+     * leg — and only the legs the task really walked are counted, so the bar describes the work
+     * the card stands for rather than the run around it:
+     *
+     * - a step with rows keeps that leg's folded state (`done` / `doing` / `failed` …);
+     * - a step with no rows yet shows `pending` **while the task can still walk it**, so a card
+     *   still in flight shows the path ahead;
+     * - once the task settled, a step it never walked is dropped. A task that ended without a
+     *   复核 did not leave a hole in its own bar: a finished card reads full, which is the
+     *   reading the operator asked for (2026-11-29).
      * @param rows - the task's own calls.
-     * @param planState - the plan box's state.
-     * @param sumState - the summary box's state.
+     * @param state - the card's own state, `progressNodeState(rows, ended)`.
      * @param ended - whether the run stopped.
-     * @returns the six lights, in the operator's order.
+     * @returns the steps the card's bar draws, in the operator's order.
      */
-    function panelRings(rows, planState, sumState, ended) {
-      const fold = (leg) => {
-        const own = rows.filter((row) => progressFlowLegOf(row.label) === leg)
-        return own.length === 0 ? 'pending' : progressNodeState(own, ended)
+    function panelSteps(rows, state, ended) {
+      const moving = state === 'pending' || state === 'doing'
+      const steps = []
+      for (const key of PANEL_STEP_KEYS) {
+        const own = rows.filter((row) => progressFlowLegOf(row.label) === key)
+        if (own.length === 0) {
+          if (moving) steps.push({ key, state: 'pending' })
+          continue
+        }
+        steps.push({ key, state: progressNodeState(own, ended) })
       }
-      const check = fold('check')
-      const review = fold('review')
-      const accept = check === 'failed' || check === 'blocked' || review === 'failed' || review === 'blocked'
-        ? 'failed'
-        : check === 'done' && review === 'done'
-          ? 'done'
-          : check === 'doing' || review === 'doing' ? 'doing' : 'pending'
-      const state = {
-        plan: planState,
-        execute: fold('execute'),
-        check,
-        review,
-        accept,
-        summarize: sumState,
-      }
-      return PANEL_RING_KEYS.map((key) => ({ key, state: state[key] }))
+      return steps
     }
 
     /**
@@ -4455,8 +4452,8 @@ window.__ModuleLoader__.load({
      * picture changes with the events (contract §26).
      *
      * When the run facts carry a plan, the plan's cards are the picture's tasks and the branch
-     * column stays empty: 执行/检查/复核 are folded into each card's six lights instead of
-     * hanging under it as nodes of their own.
+     * column stays empty: 执行/检查/复核 are the card's own little bar instead of hanging
+     * under it as nodes of their own.
      *
      * Labels are resolved here, through the reader's own dictionary, because the mermaid text
      * is the structural source of truth and has to carry the words a reader would see.
@@ -4491,25 +4488,30 @@ window.__ModuleLoader__.load({
           ? progressNodeState(boxes.sum, ended)
           : ended ? endState : 'pending'
       const checks = panelChecks(rows)
-      const tasks = boxes.tasks.map((task) => ({
-        id: task.id,
-        kind: 'task',
-        level: 2,
-        // A card the plan declared carries the plan's own name even when no row reached it;
-        // otherwise the phase the recorder wrote on the work is the card's name.
-        label: task.phase === undefined ? panelTaskLabel(task.rows, say) : task.phase,
-        state: progressNodeState(task.rows, ended),
-        current: false,
-        calls: task.rows,
-        openable: task.rows.length > 0,
-        rings: panelRings(task.rows, planState, sumState, ended),
-      }))
+      const tasks = boxes.tasks.map((task) => {
+        const state = progressNodeState(task.rows, ended)
+        return {
+          id: task.id,
+          kind: 'task',
+          level: 2,
+          // A card the plan declared carries the plan's own name even when no row reached it;
+          // otherwise the phase the recorder wrote on the work is the card's name.
+          label: task.phase === undefined ? panelTaskLabel(task.rows, say) : task.phase,
+          state,
+          current: false,
+          calls: task.rows,
+          // A card with no call still has something to say once a plan declared it: its bar
+          // says which steps are still ahead, so the plan can open it.
+          openable: task.rows.length > 0,
+          steps: panelSteps(task.rows, state, ended),
+        }
+      })
       // One branch per call a task made, in the task's own order: the k-th call of one leg is
       // the k-th attempt at it, which is what the branch prints past the first.
       //
-      // With a plan the card is the whole of what its task did: 执行/检查/复核 are folded into
-      // its six lights and no level-3 node is drawn, so the column stays empty (the level is
-      // still one of `PANEL_LEVELS`) and every card reaches the summary on one join.
+      // With a plan the card is the whole of what its task did: 执行/检查/复核 are the card's
+      // little bar and no level-3 node is drawn, so the column stays empty (the level is still
+      // one of `PANEL_LEVELS`) and every card reaches the summary on one join.
       const subs = []
       if (!boxes.planned) {
         for (const task of boxes.tasks) {
@@ -4541,7 +4543,10 @@ window.__ModuleLoader__.load({
       }
       const nodes = [
         { id: 'start', kind: 'start', level: 0, label: say('progress.flow.start'), state: 'done', current: false, calls: [], openable: false },
-        { id: 'plan', kind: 'plan', level: 1, label: say('progress.flow.plan'), state: planState, current: false, calls: boxes.plan, openable: boxes.plan.length > 0 },
+        // The plan opens whenever there is something to show: its own calls, and — once a plan
+        // declared tasks — every task card's progress, which is what the operator asked the
+        // 规划 capsule to answer (2026-11-29).
+        { id: 'plan', kind: 'plan', level: 1, label: say('progress.flow.plan'), state: planState, current: false, calls: boxes.plan, openable: boxes.plan.length > 0 || tasks.length > 0 },
         ...tasks,
         ...subs,
         {
@@ -5235,8 +5240,8 @@ window.__ModuleLoader__.load({
       // same box, so the figure looks the same either way.
       '.gw-progress-pnode-body[type="button"] { cursor: pointer; }',
       '.gw-progress-pnode-body:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }',
-      // A task card carries the word and the six ring lights: two rows, and the second one is
-      // the row a reader scans for which leg of the six is speaking.
+      // A task card carries the word and its three-step bar: two rows, and the second one is
+      // the row a reader scans for how far the task has got.
       '.gw-progress-pnode[data-kind="task"] .gw-progress-pnode-body { min-height: 56px; padding: 6px 8px; }',
       // A sub box stands for one recorded call: one row, and the small type of a detail.
       '.gw-progress-pnode[data-kind="sub"] .gw-progress-pnode-body { min-height: 30px; padding: 0 8px; border-radius: 8px; }',
@@ -5253,16 +5258,25 @@ window.__ModuleLoader__.load({
       // A capsule's badge sits on a row of its own, centred under the word: the word keeps the
       // whole line, so 汇总 is never cut to make room for a draft number.
       '.gw-progress-pnode-detail { display: flex; justify-content: center; align-items: center; min-width: 0; }',
-      // ── the lights: six rings on a task, five checks on 验收 ─────────────────────
-      // A light is a dot and nothing else: the state is its colour, the word is its tooltip,
-      // and the card's own spoken label keeps the sentence a screen reader hears short.
+      // ── the two rows under a word: a task's three-step bar, 验收's five checks ────
+      // A block is colour and nothing else: the state is its fill, the word is its tooltip,
+      // and the card's own spoken label keeps the sentence a screen reader hears short. The
+      // bar takes the whole width, so a finished task reads full rather than half-lit — the
+      // operator's fix for a bar that never filled (2026-11-29).
+      '.gw-progress-pnode-steps { display: flex; align-items: center; gap: 3px; width: 100%; min-width: 0; }',
+      '.gw-progress-block { display: inline-block; flex: 1 1 0; min-width: 0; height: 5px; border-radius: 1px; background: var(--dsw-alias-state-idle-primary); }',
+      '.gw-progress-block[data-state="done"] { background: var(--dsw-alias-state-success-primary); }',
+      '.gw-progress-block[data-state="doing"] { background: var(--dsw-alias-state-business-primary); animation: gw-progress-breathe 1.7s ease-in-out infinite; }',
+      // Not reached is the only block with no fill, exactly like the node's own dot.
+      '.gw-progress-block[data-state="pending"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dsw-alias-state-idle-primary); }',
+      '.gw-progress-block[data-state="failed"], .gw-progress-block[data-state="blocked"], .gw-progress-block[data-state="cancelled"] { background: var(--dsw-alias-state-warn-primary); }',
+      // 验收's five checks stay dots: five screens a run is measured against, not a progression.
       '.gw-progress-pnode-lights { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }',
-      '.gw-progress-ring, .gw-progress-check { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }',
-      '.gw-progress-ring[data-state="done"], .gw-progress-check[data-state="done"] { background: var(--dsw-alias-state-success-primary); }',
-      '.gw-progress-ring[data-state="doing"], .gw-progress-check[data-state="doing"] { background: var(--dsw-alias-state-business-primary); animation: gw-progress-breathe 1.7s ease-in-out infinite; }',
-      // Not reached is the only light with no fill, exactly like the node's own dot.
-      '.gw-progress-ring[data-state="pending"], .gw-progress-check[data-state="pending"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dsw-alias-state-idle-primary); }',
-      '.gw-progress-ring[data-state="failed"], .gw-progress-ring[data-state="blocked"], .gw-progress-check[data-state="failed"], .gw-progress-check[data-state="blocked"] { background: var(--dsw-alias-state-warn-primary); }',
+      '.gw-progress-check { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }',
+      '.gw-progress-check[data-state="done"] { background: var(--dsw-alias-state-success-primary); }',
+      '.gw-progress-check[data-state="doing"] { background: var(--dsw-alias-state-business-primary); animation: gw-progress-breathe 1.7s ease-in-out infinite; }',
+      '.gw-progress-check[data-state="pending"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dsw-alias-state-idle-primary); }',
+      '.gw-progress-check[data-state="failed"], .gw-progress-check[data-state="blocked"], .gw-progress-check[data-state="cancelled"] { background: var(--dsw-alias-state-warn-primary); }',
       // A passed card is green, from its edge to its dot and its word.
       '.gw-progress-pnode[data-state="done"] .gw-progress-pnode-body { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, transparent); background-image: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent), color-mix(in srgb, var(--dsw-alias-state-success-primary) 5%, transparent)); }',
       '.gw-progress-pnode[data-state="done"] .gw-progress-pnode-dot { background: var(--dsw-alias-state-success-primary); }',
@@ -5302,7 +5316,10 @@ window.__ModuleLoader__.load({
       // keeps the rest in reach, and it is the one box that scrolls: down, never sideways.
       // WHY one box, not one per width: two boxes means two overlap stories to keep at 0;
       // the sheet already proved 0 against every card and the dock.
-      '.gw-progress-sheet { box-sizing: border-box; display: flex; flex: none; flex-direction: column; gap: 6px; min-width: 0; max-height: min(50vh, 240px); overflow-y: auto; margin: 12px 0 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2, currentColor); border-radius: 12px; background: var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-l1, transparent)); }',
+      // The fallback cap is generous on purpose: the page measures the real gap to the
+      // composer's top edge and writes it as an inline height, and this only stands where the
+      // page cannot measure (a stub renderer, a host without layout).
+      '.gw-progress-sheet { box-sizing: border-box; display: flex; flex: none; flex-direction: column; gap: 6px; min-width: 0; max-height: min(72vh, 560px); overflow-y: auto; margin: 12px 0 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2, currentColor); border-radius: 12px; background: var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-l1, transparent)); }',
       '.gw-progress-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }',
       '.gw-progress-sheet-title { min-width: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--dsw-alias-label-secondary, inherit); }',
       // The one control: a capsule the thumb can hit, and it answers Enter and Space because
@@ -5314,11 +5331,14 @@ window.__ModuleLoader__.load({
       // In the sheet the list is a column of rows in the page's flow, not a box of its own:
       // the sheet already carries the border, the fill and the one scroll.
       '.gw-progress-sheet .gw-progress-node-calls { position: static; max-height: none; overflow-y: visible; margin: 0; padding: 0; list-style: none; border: 0; border-radius: 0; background: none; box-shadow: none; }',
-      // The room the sheet is scrolled into: the panel is often barely taller than the screen,
-      // so without it the scroll runs out with the list still at the bottom of the column —
-      // which is exactly where the shell pins its composer. It is empty, silent, and there
-      // only while a list is open.
-      '.gw-progress-sheet-room { flex: none; height: 35vh; }',
+      // The plan's answer: every task card's bar, one row each. The name takes the line and
+      // the state word sits at its end; the bar takes the row under both, exactly as it does
+      // on the card, so the two readings cannot drift.
+      '.gw-progress-sheet-tasks { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 4px; padding: 0; list-style: none; }',
+      '.gw-progress-sheet-task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 8px; min-width: 0; }',
+      '.gw-progress-sheet-task-word { min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.gw-progress-sheet-task-state { flex: none; font-size: 11px; color: var(--dsw-alias-label-secondary, inherit); white-space: nowrap; }',
+      '.gw-progress-sheet-task .gw-progress-pnode-steps { grid-column: 1 / -1; }',
       // ── a click traces the wires ─────────────────────────────────────────────────
       // The clicked node's own lines step forward and every other line steps back: the
       // figure keeps its structure while the branch a reader asked about reads first.
@@ -5327,14 +5347,15 @@ window.__ModuleLoader__.load({
       '.gw-progress-pnode[data-trace="active"] .gw-progress-pnode-body { border-color: var(--dsw-alias-state-business-primary); }',
       // ── the trace legend: five standing words, once a node is opened ─────────────
       // Four short sentences under the figure, only while a trace is lit: what a lit wire,
-      // a dimmed wire, the six dots and the five dots each say. Plain text in the page flow,
-      // so it wraps on a phone and never covers a card.
+      // a dimmed wire, the little blocks and the five dots each say. Plain text in the page
+      // flow, so it wraps on a phone and never covers a card.
       '.gw-progress-legend { box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 4px 0; padding: 0; list-style: none; font-size: 12px; color: var(--dsw-alias-label-secondary, inherit); }',
       '.gw-progress-legend-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }',
       '.gw-progress-legend-wire { display: inline-block; width: 18px; height: 2px; border-radius: 1px; background: var(--dsw-alias-border-l2, currentColor); }',
       '.gw-progress-legend-wire[data-trace="active"] { background: var(--dsw-alias-state-business-primary); }',
       '.gw-progress-legend-wire[data-trace="dim"] { opacity: 0.4; }',
       '.gw-progress-legend-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary); }',
+      '.gw-progress-legend-block { display: inline-block; width: 14px; height: 5px; border-radius: 1px; background: var(--dsw-alias-state-success-primary); }',
       '.gw-progress-legend-dot[data-state="pending"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dsw-alias-state-idle-primary, var(--dsw-alias-label-primary, Canvas)); }',
       // ── one call line: clock, gate and word ──────────────────────────────────────
       '.gw-progress-log-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 6px; border-bottom: 1px solid var(--dsw-alias-border-l2, currentColor); }',
@@ -5415,7 +5436,7 @@ window.__ModuleLoader__.load({
       // Motion is decoration here: the card's colour and its spoken state word already say
       // "current", so a reader who asked for less motion loses nothing.
       '@media (prefers-reduced-motion: reduce) {',
-      '  .gw-progress-pnode[data-state="doing"] .gw-progress-pnode-dot, .gw-progress-ring[data-state="doing"], .gw-progress-check[data-state="doing"], .gw-progress-chip[data-state="running"] .gw-progress-chip-dot, .gw-progress-corner-fill[data-state="running"] { animation: none; }',
+      '  .gw-progress-pnode[data-state="doing"] .gw-progress-pnode-dot, .gw-progress-block[data-state="doing"], .gw-progress-check[data-state="doing"], .gw-progress-chip[data-state="running"] .gw-progress-chip-dot, .gw-progress-corner-fill[data-state="running"] { animation: none; }',
       '}',
       // Under 720px the figure keeps its direction and every row drops to 34px: the cards
       // wrap their word instead of being cut, because a task name on a phone is worth two
@@ -5734,14 +5755,13 @@ window.__ModuleLoader__.load({
       }, [...rows, ...verdict])
     }
 
-    /** The dictionary prefix of each row of lights: the six ring words, the five checks. */
-    const PROGRESS_RING_KEY = 'progress.ring.'
+    /** The dictionary prefix of each row: the three step words, the five checks. */
+    const PROGRESS_STEP_KEY = 'progress.step.'
     const PROGRESS_CHECK_KEY = 'progress.verify.'
 
     /**
-     * The row of lights one card carries: six rings on a task, five checks on 验收.
-     *
-     * The opened calls, drawn under the figure instead of on top of it.
+     * The opened calls, drawn under the figure instead of on top of it: the sheet lists what
+     * a node called, and — for a task or the plan — the progress that goes with it.
      *
      * A node's list used to float out from under its own box and land on the card beside
      * it. So the list leaves the figure altogether and is drawn in the panel's own column,
@@ -5753,19 +5773,26 @@ window.__ModuleLoader__.load({
      * opened node is named by the card's own word, because the figure may be out of sight by
      * the time the list is read, and one control puts the whole thing away — the second way
      * into the toggle a node click already owns.
+     * The plan opens one group that carries every task card's own bar: that is what "点规划看全
+     * 子任务" asks for — the whole fork's progress at once, without hunting each card on the
+     * figure. A task opens its own bar and its calls: its progress, then what it called.
      * @param nodes - the opened nodes that have something to show, in the order they opened.
-     * @param props - translator, the row props and the close handler.
+     * @param props - translator, the row props, the task cards and the close handler.
      * @param sheetRef - the ref the page scrolls into view when the sheet opens.
      * @returns the sheet element.
      */
     function ProgressPanelSheet(nodes, props, sheetRef) {
       const names = nodes.map((node) => node.label).filter((label) => label !== '').join('、')
+      const height = props.sheetHeight
       return h('div', {
         className: 'gw-progress-sheet',
         'data-gw-progress-sheet': true,
         role: 'region',
         'aria-label': props.t('progress.panel.calls') + (names === '' ? '' : '：' + names),
         ref: sheetRef,
+        // Measured to the composer's top edge; absent on a host that cannot measure, where
+        // the stylesheet's own cap stands instead.
+        ...height === undefined ? {} : { style: { height: `${height}px`, maxHeight: 'none' } },
       },
       h('div', { key: 'head', className: 'gw-progress-sheet-head' },
         h('span', { key: 'title', className: 'gw-progress-sheet-title' }, props.t('progress.panel.calls')),
@@ -5778,59 +5805,201 @@ window.__ModuleLoader__.load({
         }, props.t('progress.panel.collapse'))),
       nodes.map((node) => h('div', { key: `calls:${node.id}`, className: 'gw-progress-sheet-group' },
         h('p', { key: 'node', className: 'gw-progress-sheet-node' }, node.label),
-        ProgressPanelCalls(node, props))))
+        node.kind === 'plan' ? ProgressPanelTaskList(props.tasks, props) : null,
+        ProgressPanelSteps(node, props.t),
+        node.calls.length > 0 || node.rejected !== undefined ? ProgressPanelCalls(node, props) : null)))
     }
 
     /**
-     * Bring the sheet into the reader's view when it opens.
+     * Every task card's progress, in plan order: the plan capsule's answer.
      *
-     * **Not** `block: 'nearest'`: the shell keeps its composer pinned to the bottom of the
-     * screen, so a list scrolled to the nearest edge comes to rest exactly behind it — the
-     * reader taps a card, the list opens, and nothing looks like it happened. Centring puts
-     * the list in the middle of the column the reader is looking at, which leaves the bottom
-     * of the screen free at any phone height. The sheet is in the page's flow, so this moves
-     * the page and covers nothing.
+     * One row per task — its name, its own state word, and the same three-step bar the card
+     * draws — so a reader can see the whole fork's progress in one place. It reads the model's
+     * task nodes themselves, so the list and the figure can never disagree.
+     * @param tasks - the figure's task nodes, in the order the plan declared them.
+     * @param props - translator (the only prop this list needs).
+     * @returns the list, or `null` when the plan declared no task.
+     */
+    function ProgressPanelTaskList(tasks, props) {
+      if (!Array.isArray(tasks) || tasks.length === 0) return null
+      const t = props.t
+      return h('ul', {
+        key: 'tasks',
+        className: 'gw-progress-sheet-tasks',
+        'data-gw-progress-sheet-tasks': true,
+        'aria-label': t('progress.panel.tasks', { count: tasks.length }),
+      }, tasks.map((task) => h('li', {
+        key: task.id,
+        className: 'gw-progress-sheet-task',
+        'data-gw-progress-sheet-task': task.id,
+      }, [
+        h('span', { key: 'word', className: 'gw-progress-sheet-task-word', title: task.label }, task.label),
+        h('span', { key: 'state', className: 'gw-progress-sheet-task-state' },
+          t(PROGRESS_PLAN_KEY[task.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[task.state])),
+        ProgressPanelSteps(task, t),
+      ])))
+    }
+
+    /**
+     * Bring the sheet to its place in the column, so its bottom edge rests on the composer.
      *
-     * A host without layout passes no box, and a page with no sheet (every wide window) never
-     * calls this at all: the guard is what keeps it from being a no-op that still throws.
+     * The host paints its composer *over* the column (measured on a 390 px host: the scroll box
+     * runs to the viewport's bottom, and the composer's top is 676 while the box ends at 844),
+     * so no scroll-to-the-end can park a box against the input. Instead the sheet is made as
+     * tall as the visible column above the composer (`progressPanelSheetHeight`), and this
+     * scrolls the column so the sheet's top sits 8 px inside it — which lands its bottom edge on
+     * the composer's top. Where the page has no scroll box at all, the old `block: 'end'` is the
+     * safe fallback.
+     *
+     * A host without layout passes no box, and a page with no sheet never calls this at all:
+     * the guard is what keeps it from being a no-op that still throws.
      * @param box - the sheet element, when the page drew one.
      */
     function progressPanelReveal(box) {
       if (box === undefined || box === null || typeof box.scrollIntoView !== 'function') return
-      box.scrollIntoView({ block: 'center' })
+      const scroller = progressPanelScrollBox(box)
+      if (scroller === null || typeof scroller.scrollTop !== 'number') {
+        box.scrollIntoView({ block: 'end' })
+        return
+      }
+      // Park the sheet's top just inside the column: the sheet is as tall as the column above
+      // the composer, so its bottom then rests on the composer's top edge.
+      const boxTop = typeof box.getBoundingClientRect === 'function' ? box.getBoundingClientRect().top : undefined
+      const scrollTop = typeof scroller.getBoundingClientRect === 'function' ? scroller.getBoundingClientRect().top : undefined
+      if (!Number.isFinite(boxTop) || !Number.isFinite(scrollTop)) {
+        box.scrollIntoView({ block: 'end' })
+        return
+      }
+      const offset = boxTop - scrollTop + scroller.scrollTop
+      scroller.scrollTop = Math.max(0, Math.round(offset - 8))
     }
 
     /**
-     * The attempt dots of one task node, and the dashed step between a failed try and the
-     * one that followed it.
+     * The scroll box the tab really scrolls in, or `null` when the page has none.
      *
-     * The row of lights one card carries: six rings on a task, five checks on 验收.
-     * The lights are decoration looked up on the model by node id, not lines of the mermaid
-     * text: they say how far a step got of its six legs, not which step it is, and the text is
-     * the structure. Each light is one dot in the card's second row, coloured by the same
-     * state vocabulary every other dot on the page uses, with its own word as the tooltip. The
-     * row is `aria-hidden`, so the card's spoken label stays the one short sentence a screen
-     * reader hears.
+     * The panel's column is not the window: the shell gives the conversation its own scrolling
+     * element, and the composer's top edge is where that element's content ends (measured on a
+     * 390 px host: the last box's bottom is the composer's top). Walking up from the sheet is
+     * the only honest way to find it — the host's class names are hashed.
+     * @param box - the sheet element.
+     * @returns the nearest ancestor that scrolls vertically, or `null`.
+     */
+    function progressPanelScrollBox(box) {
+      let element = box.parentElement
+      while (element !== undefined && element !== null) {
+        const doc = element.ownerDocument
+        if (doc === undefined || doc === null || element === doc.documentElement) return null
+        const view = doc.defaultView
+        if (view === undefined || view === null || typeof view.getComputedStyle !== 'function') return null
+        let style
+        try {
+          style = view.getComputedStyle(element)
+        } catch (error) {
+          return null
+        }
+        if (style !== undefined && (style.overflowY === 'auto' || style.overflowY === 'scroll')) return element
+        element = element.parentElement
+      }
+      return null
+    }
+
+    /**
+     * How tall the calls bar may be so its bottom edge lands on the composer's top edge.
+     *
+     * The host pins its composer card over the bottom of the screen and marks it
+     * `[data-composer-card]`; that element's top is the line the operator asked the calls bar
+     * to stop at ("拉到最底部，与输入框上沿对齐", 2026-11-29). The composer is painted *over* the
+     * column, so the bar's bottom cannot be parked at the column's end: the bar is made exactly
+     * as tall as the visible column above the composer (the column's top comes from the scroll
+     * box), and {@link progressPanelReveal} then scrolls it so that its top sits just inside the
+     * column — which puts its bottom edge on the composer's top edge, at every width.
+     *
+     * Everything is guarded: a stub renderer passes no box, a host without the attribute falls
+     * back to the viewport's bottom, and a page with no layout engine returns `undefined` (the
+     * stylesheet's own cap then stands).
+     * @param box - the sheet element.
+     * @returns the height in px, or `undefined` when the page cannot measure.
+     */
+    function progressPanelSheetHeight(box) {
+      if (box === undefined || box === null || typeof box.getBoundingClientRect !== 'function') return undefined
+      const doc = box.ownerDocument
+      const view = doc === undefined || doc === null ? undefined : doc.defaultView
+      const viewport = view === undefined || view === null || !Number.isFinite(view.innerHeight) ? undefined : view.innerHeight
+      const card = doc === undefined || doc === null || typeof doc.querySelector !== 'function'
+        ? null
+        : doc.querySelector('[data-composer-card]')
+      const limit = card !== null && card !== undefined && typeof card.getBoundingClientRect === 'function'
+        ? card.getBoundingClientRect().top
+        : viewport
+      if (!Number.isFinite(limit)) return undefined
+      const scroller = progressPanelScrollBox(box)
+      let columnTop = 0
+      if (scroller !== null && typeof scroller.getBoundingClientRect === 'function') {
+        const top = scroller.getBoundingClientRect().top
+        if (Number.isFinite(top)) columnTop = top
+      }
+      const room = limit - columnTop - 8
+      if (!Number.isFinite(room)) return undefined
+      // The floor is for a column shorter than a usable bar: the bar then keeps a readable
+      // height and the composer simply covers its last few pixels.
+      return Math.max(160, Math.floor(room))
+    }
+
+    /**
+     * The little bar one task card carries: one block per step the task walked.
+     *
+     * The steps are decoration looked up on the model by node id, not lines of the mermaid
+     * text: they say how far the task got, not which task it is, and the text is the structure.
+     * Each block is filled by the same state vocabulary every other mark on the page uses, with
+     * its own word as the tooltip; the bar takes the card's whole width, so a finished task
+     * reads full rather than half-lit. The row is `aria-hidden`, so the card's spoken label
+     * stays the one short sentence a screen reader hears.
      * @param node - one panel node.
      * @param t - translator.
-     * @returns the lights' row, or `null` when this card carries none.
+     * @returns the bar, or `null` when this card walks no step yet.
      */
-    function ProgressPanelLights(node, t) {
-      const checks = Array.isArray(node.checks) && node.checks.length > 0
-      const list = checks ? node.checks : node.rings
+    function ProgressPanelSteps(node, t) {
+      const steps = node.steps
+      if (!Array.isArray(steps) || steps.length === 0) return null
+      return h('span', {
+        key: 'steps',
+        className: 'gw-progress-pnode-steps',
+        'data-gw-progress-pnode-steps': 'steps',
+        title: t('progress.panel.steps'),
+        'aria-hidden': 'true',
+      }, steps.map((step) => h('span', {
+        key: step.key,
+        className: 'gw-progress-block',
+        'data-gw-progress-block': step.key,
+        'data-state': step.state,
+        title: t(PROGRESS_STEP_KEY + step.key),
+      })))
+    }
+
+    /**
+     * The five checks the acceptance card carries.
+     *
+     * The same decoration rule as the bar: colour is the state, the word is the tooltip, and
+     * the row is `aria-hidden` so the card keeps its one short spoken sentence.
+     * @param node - one panel node.
+     * @param t - translator.
+     * @returns the checks' row, or `null` when this card carries none.
+     */
+    function ProgressPanelChecks(node, t) {
+      const list = node.checks
       if (!Array.isArray(list) || list.length === 0) return null
       return h('span', {
-        key: 'lights',
+        key: 'checks',
         className: 'gw-progress-pnode-lights',
-        'data-gw-progress-pnode-lights': checks ? 'checks' : 'rings',
-        title: t(checks ? 'progress.panel.checks' : 'progress.panel.rings'),
+        'data-gw-progress-pnode-lights': 'checks',
+        title: t('progress.panel.checks'),
         'aria-hidden': 'true',
-      }, list.map((light) => h('span', {
-        key: light.key,
-        className: checks ? 'gw-progress-check' : 'gw-progress-ring',
-        [checks ? 'data-gw-progress-check' : 'data-gw-progress-ring']: light.key,
-        'data-state': light.state,
-        title: t((checks ? PROGRESS_CHECK_KEY : PROGRESS_RING_KEY) + light.key),
+      }, list.map((check) => h('span', {
+        key: check.key,
+        className: 'gw-progress-check',
+        'data-gw-progress-check': check.key,
+        'data-state': check.state,
+        title: t(PROGRESS_CHECK_KEY + check.key),
       })))
     }
 
@@ -5838,8 +6007,8 @@ window.__ModuleLoader__.load({
      * One card of the figure.
      *
      * The visible text is the step's own word, or a task's title, or a sub box's call, plus
-     * the badge when one is due. Under it sits the row of lights: a task's six rings, 验收's
-     * five checks. Everything else is colour and a spoken state word — the page adds no
+     * the badge when one is due. Under it sits the second row: a task's three-step bar, or
+     * 验收's five checks. Everything else is colour and a spoken state word — the page adds no
      * sentence to a card.
      *
      * The body is the card's control whenever it has something to open — a real `button`, so
@@ -5888,7 +6057,7 @@ window.__ModuleLoader__.load({
       const detail = capsule && badgeSpan !== null
         ? h('span', { key: 'detail', className: 'gw-progress-pnode-detail' }, badgeSpan)
         : null
-      const parts = [main, detail, ProgressPanelLights(node, t)]
+      const parts = [main, detail, ProgressPanelSteps(node, t), ProgressPanelChecks(node, t)]
       return h('li', {
         key: node.id,
         className: 'gw-progress-pnode',
@@ -5942,9 +6111,10 @@ window.__ModuleLoader__.load({
      * The standing legend of a lit trace: five short sentences under the figure.
      *
      * Only while a node is opened (traced !== undefined): a lit wire is a wire the reader's
-     * own click lit, a dimmed wire is one it did not touch, the six dots are a task card's
-     * six stages, the five dots are the run's five checks, and a dimmed dot only ever says the event stream has not reached that stage yet — never that it failed. Plain text in the page flow,
-     * so a phone wraps it instead of covering a card.
+     * own click lit, a dimmed wire is one it did not touch, the little blocks are a task
+     * card's three steps, the five dots are the run's five checks, and a dimmed mark only ever
+     * says the event stream has not reached that step yet — never that it failed. Plain text
+     * in the page flow, so a phone wraps it instead of covering a card.
      * @param t - translator.
      * @returns the legend element.
      */
@@ -5956,7 +6126,7 @@ window.__ModuleLoader__.load({
       }, [
         item('progress.panel.legend.traced', h('span', { key: 'mark', className: 'gw-progress-legend-wire', 'data-trace': 'active', 'aria-hidden': 'true' })),
         item('progress.panel.legend.untraced', h('span', { key: 'mark', className: 'gw-progress-legend-wire', 'data-trace': 'dim', 'aria-hidden': 'true' })),
-        item('progress.panel.legend.rings', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'aria-hidden': 'true' })),
+        item('progress.panel.legend.steps', h('span', { key: 'mark', className: 'gw-progress-legend-block', 'aria-hidden': 'true' })),
         item('progress.panel.legend.checks', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'aria-hidden': 'true' })),
         item('progress.panel.legend.pending', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'data-state': 'pending', 'aria-hidden': 'true' })),
       ])
@@ -6198,6 +6368,10 @@ window.__ModuleLoader__.load({
       const graphRef = useRef(null)
       const sheetRef = useRef(null)
       const [measure, setMeasure] = useState(EMPTY_PANEL_MEASURE)
+      // How tall the calls bar may grow so its bottom lands on the composer's top edge. The
+      // page measures it because only the live DOM knows where the host pinned its input box;
+      // a host that cannot measure leaves it `undefined` and the stylesheet's cap stands.
+      const [sheetHeight, setSheetHeight] = useState(undefined)
       // The list no longer depends on the width: both widths share the sheet under the
       // figure, so there is no breakpoint state to keep in step with the window.
       // WHY removed: `narrow` existed only to pick the box; one box needs no picker.
@@ -6237,7 +6411,7 @@ window.__ModuleLoader__.load({
       const floors = new Map()
       if (graph !== undefined) {
         for (const node of graph.nodes) {
-          if ((Array.isArray(node.rings) && node.rings.length > 0) || (Array.isArray(node.checks) && node.checks.length > 0)) {
+          if ((Array.isArray(node.steps) && node.steps.length > 0) || (Array.isArray(node.checks) && node.checks.length > 0)) {
             floors.set(node.id, PANEL_LIGHT_HEIGHT)
             continue
           }
@@ -6293,6 +6467,10 @@ window.__ModuleLoader__.load({
         onNodeClick,
         onBackgroundClick,
         onSheetClose,
+        // Every task card, for the plan's own answer: tapping 规划 lists them all with the
+        // same bar each card draws.
+        tasks: graph.nodes.filter((node) => node.kind === 'task'),
+        sheetHeight,
       }
       // Only what a reader could open is carried into the sheet: a node that declares nothing
       // has no list, so tapping one asks for lines that do not exist and the sheet stays away.
@@ -6304,12 +6482,64 @@ window.__ModuleLoader__.load({
       const sheet = panelProps !== undefined && sheetNodes.length > 0
         ? ProgressPanelSheet(sheetNodes, panelProps, sheetRef)
         : null
+      // The bar is measured to the composer's top edge when it opens, and again whenever the
+      // window changes size — the one thing the page flow cannot work out by itself. The
+      // inline height is a render, so the reveal below runs once more with the final box.
+      useEffect(() => {
+        const box = sheetRef === undefined || sheetRef === null ? undefined : sheetRef.current
+        if (box === undefined || box === null) {
+          setSheetHeight(undefined)
+          return undefined
+        }
+        const doc = box.ownerDocument
+        const view = doc === undefined || doc === null ? undefined : doc.defaultView
+        const measureSheet = () => {
+          const next = progressPanelSheetHeight(box)
+          setSheetHeight((current) => (current === next ? current : next))
+        }
+        // Read the settled layout, not the one mid-transition: a bare measure on the resize
+        // event saw the old column (443 px on a phone instead of the 592 px it really had).
+        const settle = () => {
+          if (view !== undefined && view !== null && typeof view.requestAnimationFrame === 'function') {
+            view.requestAnimationFrame(() => view.requestAnimationFrame(measureSheet))
+          } else {
+            measureSheet()
+          }
+        }
+        settle()
+        if (view === undefined || view === null) return undefined
+        // The host's own layout settles after the resize event: the composer's top can still be
+        // moving when the first frames pass, and a height measured then leaves the bar short of
+        // the line by exactly that drift (measured on a phone: 557 px instead of 592). One
+        // delayed pass, plus a pass whenever the composer changes size, is what converges.
+        const timers = []
+        if (typeof view.setTimeout === 'function') {
+          timers.push(view.setTimeout(measureSheet, 320))
+        }
+        const composerCard = doc === undefined || doc === null || typeof doc.querySelector !== 'function'
+          ? null
+          : doc.querySelector('[data-composer-card]')
+        let observer
+        const Observer = view.ResizeObserver
+        if (composerCard !== null && composerCard !== undefined && typeof Observer === 'function') {
+          observer = new Observer(measureSheet)
+          observer.observe(composerCard)
+        }
+        if (typeof view.addEventListener === 'function') view.addEventListener('resize', settle)
+        return () => {
+          for (const timer of timers) {
+            if (typeof view.clearTimeout === 'function') view.clearTimeout(timer)
+          }
+          if (observer !== undefined) observer.disconnect()
+          if (typeof view.removeEventListener === 'function') view.removeEventListener('resize', settle)
+        }
+      }, [sheetNodes.length])
       // A list that opened below the fold would leave a reader who just tapped a card with
       // nothing to read. The sheet is in the page's flow, so bringing it into view costs no
-      // layout and covers nothing.
+      // layout and covers nothing; `block: 'end'` parks its bottom on the input box's top.
       useEffect(() => {
         progressPanelReveal(sheetRef === undefined || sheetRef === null ? undefined : sheetRef.current)
-      }, [sheetNodes.length])
+      }, [sheetNodes.length, sheetHeight])
 
       // The dock's button is the only thing the `conversation` service is needed for: with no
       // way to write the box, the page offers no button instead of one that would do nothing
@@ -6386,8 +6616,8 @@ window.__ModuleLoader__.load({
           header,
           ProgressPanelGraph(graph, layout, graphRef, panelProps, run.name),
           // The trace legend stands under the figure, only while a trace is lit: five
-          // standing words that say what a lit wire, a dimmed wire, the six dots, the
-          // five dots and a dimmed dot each mean (dimmed is "not run yet", never failed).
+          // standing words that say what a lit wire, a dimmed wire, the task's little
+          // blocks, the five dots and a dimmed mark each mean (dimmed is "not run yet").
           // Closed, the page says nothing about a reading nobody made.
           panelProps.traced === undefined ? null : ProgressPanelLegend(t),
           // The opened calls come out of the figure and stand here, in the
@@ -6411,14 +6641,6 @@ window.__ModuleLoader__.load({
                 ? h('p', { className: 'gw-progress-filled', 'data-gw-progress-filled': true, role: 'status', 'aria-live': 'polite' },
                   t('progress.dock.filled'))
                 : null)),
-          // Room to scroll the sheet up into. The shell pins its composer over the bottom of
-          // this column, and a list that opens at the very end of the content can only move
-          // as far as the column can scroll — which, on a run that is barely taller than the
-          // screen, is nothing. This is that missing room, and it exists only while the sheet
-          // does: it sits after the footer, so no button moves to make it.
-          sheet === null
-            ? null
-            : h('div', { className: 'gw-progress-sheet-room', 'aria-hidden': 'true' }),
         ])
     }
 
@@ -8165,6 +8387,7 @@ window.__ModuleLoader__.load({
       parsePanelMermaid,
       layoutPanelGraph,
       revealSheet: progressPanelReveal,
+      sheetHeight: progressPanelSheetHeight,
       detailFor: progressDetailFor,
       detailSources: progressDetailSources,
       detailField: progressDetailField,

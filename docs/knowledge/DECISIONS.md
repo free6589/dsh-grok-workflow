@@ -5540,3 +5540,54 @@ spine 为空，pre-fix 形状会进脊柱。
 - **Alternatives rejected:** 只给守望者三件套加 `ignorable` 而不动四个旧名——四个旧名虽在已知集合里，但它们是引擎的命名空间，插件借用迟早再撞；一次性全搬，以后不再借用引擎名字。改已知集合（动 harness）——越界，不动核心。
 - **Consequences:** 新跑的工作流只写新名；旧会话里的旧名由读侧兼容，不再写旧名。旧版插件读到新名会跳过那几条进度记录（读侧本来就是「不认识就跳过」），所以不承诺降级显示。
 - **Evidence:** `validateStoredEvents` 实测：修后的两个会话日志均 PASS；`tsc 0` + 相关 spec 全绿（见 VALIDATION 本轮条）。
+
+## D-182 · 任务卡六灯改成三步进度条（执行/检查/复核，落定即满格）；规划开全子任务清单；调用栏整栏高压到输入框上沿（2026-11-29，`feat/tasklights-36`，worktree `.tmp/wt-tasklights-36`，基线 `main` 尖端 `d1ff68e`；**未合、未推、未打 tag、版本仍是 `0.13.65`**）
+
+- **Date:** 2026-11-29
+- **Context:** 操作者的清单（`.rsi/evidence/pending-requirements-2026-11-29.md` §4）说：*「执行/检查/复核：
+  干完一步变绿一步，不用等全完才变绿；进行中蓝色，未开始灰色。任务名下方小方块进度条：任务结束要变满，
+  现在没满是 bug。点规划：展示所有子任务进度。点某个子任务：展示该子任务的进度 + 它的调用。调用栏高度：
+  拉到最底部，与输入框上沿对齐。」*
+  0.13.65 的真机截图（`.rsi/evidence/blue-guardian-34/soak-local/shots/fixed-1440-running.png`）里，一张
+  任务卡的六个点只亮 2 个：`plan`/`summarize` 是整轮的事实，`accept` 要两门都过——任务自己结束时它们仍暗着。
+  这正是 D-175 的「六环」在真实交付链上的后果，而 D-175 当时记的是操作者要「任务当主语、带六盏灯」。
+- **Decision:**
+  1. **任务卡只画它自己走过的三步**：`steps`（`execute`/`check`/`review`），按腿的行折、扣掉重试；
+     卡片还在动时把没走到的步画成 `pending`，卡片落定后没走过的步**不再画**——分母是它自己走过的路，
+     所以任务结束就是满格。
+  2. **`plan`/`summarize`/`accept` 从卡上退场**：前两个在各自的胶囊上有状态，验收在验收盒上有五验；
+     卡上的「验收灯」功能被「检查」「复核」两段本身取代。
+  3. **规划胶囊可开**：有任务卡时点开抽屉先列全部任务（名字、状态词、同一条三步条），再有它自己的调用；
+     点子任务时抽屉先画该任务的三步条、再画它的调用。
+  4. **调用栏量到输入框上沿**：宿主把输入框盖在滚动盒上（390 实测盒 `76…844`、输入框上沿 676），
+     所以抽屉高 = 「滚动盒顶 → 输入框上沿 − 8」，再把滚动盒滚到「抽屉顶 = 盒顶 + 8」；底边因此落在
+     输入框上沿（390/1440 实测间距 0）。量尺在两帧 + 320 ms + 输入框 `ResizeObserver` 三处收敛。
+  5. **词表**：`progress.ring.*` → `progress.step.*`（只留三步），`progress.panel.rings`/`legend.rings`
+     → `…steps`；三个整轮灯的词进 `REDESIGN_DELETED`。
+- **Alternatives rejected:**
+  - **留着六灯、只把 `accept`/`summarize` 在任务结束时强制点亮**：那是替事件流勾选没发生的事，违反
+    「只有记录能点灯」的旧规矩，而且 `summarize` 真的还没跑。
+  - **固定三格、没跑的步画成灰色**：交付链没配监工时 `复核` 永远不跑，卡片永远差一格——正是这次要修的 bug。
+  - **把没跑的步画成「跳过」的实心灰块**：视觉上像满格，但读者会把它读成「跑过但没过」；页面上没有这个词。
+  - **抽屉改成 `position: fixed` 的浮层**：能精确压在输入框上沿，但会把 §26 以来「调用列表永不在页面上浮动、
+    永不盖住卡」的裁决整个推翻；现在的做法仍在文档流里，只是把高度量准。
+- **Consequences / 已知边界（照实记）：**
+  1. **抽屉变成整栏高**（1440 上 688 px、390 上 592 px），打开时图被顶到上面看不见；收起即回。这是
+     「拉高到输入框上沿」的直接读法；若操作者只想要「底边贴住、高度随内容」，下一手改成内容高 + 底部占位。
+  2. **任务落定那一刻条会「变短」**：进行中显示三步（执行绿、检查蓝、复核灰），落定后只剩走过的步。
+     这是「没跑的步不画」的直接结果，换来的是「做完就满」。
+  3. **卡片高度仍是 56 px**：三步条和六灯占同一行，图的高度没变（`PANEL_LIGHT_HEIGHT` 未动）。
+  4. **`data-gw-progress-step` / `gw-progress-step` 是旧脊椎的退役名**，新名字用 `…block`；退役清单没动。
+  5. **规划打开时不再区分「有调用」与「有任务」**：只有任务没有调用的一轮，抽屉里是一张清单而不是空列表。
+  6. **`lib/client.js` 是浏览器包的字节副本**（收尾 **470344** 字节 / `sha256 1884f0b5…7acdf`，与
+     `src/client/index.js` `cmp` 空、同哈希），改源码必须重建它。
+- **Evidence:** 分支 `feat/tasklights-36`（worktree `.tmp/wt-tasklights-36`，基线 `main` 尖端 `d1ff68e`）：
+  `src/client/progress-tab.js`（`panelSteps`、`PANEL_STEP_KEYS`、任务卡 `steps`、`openable`、`ProgressPanelSteps`/
+  `ProgressPanelChecks`、`ProgressPanelTaskList`、`ProgressPanelSheet`、`progressPanelScrollBox`、
+  `progressPanelSheetHeight`、`progressPanelReveal`、量尺 effect、CSS）、`src/client/i18n.js`、`src/client/shell.js`
+  （导出 `sheetHeight`）、`src/client/index.js` + `lib/client.js`（拼装产物）、六份 spec、`CHANGELOG.md`、
+  `DESIGN-progress-tab.md` §27、本条。证据目录 `.rsi/evidence/tasklights-36/`（README、gate/、shots/、
+  `soak-readings.json`）。门禁（本树实测）：`tsc -p tsconfig.json --noEmit` **EXIT=0**；`npm run lint`
+  **14 warnings / 0 errors**；六份 spec **271 passed**；`npm test` **125 files / 2214 passed**；真机 soak
+  见 README §3（390/1440 抽屉底与输入框上沿间距 **0**，完成态两块全 `done`，`consoleErrors: []`）。
+  **本块没有合、没有推、没有打 tag、没有抬版本**（仍是 `0.13.65`），也没有碰 `~/.dsh` 与在跑的 3080。

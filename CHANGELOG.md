@@ -8,6 +8,27 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 
+### Changed / 变化
+
+- **每张任务卡换成三步进度条，任务做完就满格 / Each task card now carries a three-step bar that reads full when the task ends** —
+  The six dots (plan / execute / check / review / accept / summarize) are gone from the card: it
+  now draws one small block per step the task really walked (执行 → 检查 → 复核), green when that
+  step finished, blue while it runs, grey before it starts. A step the task never walked is not
+  drawn once the task settles, so a finished card is full instead of half-lit — the operator's
+  2026-11-29 report. 规划 / 验收 / 汇总 keep their own boxes on the page; 验收 keeps its five checks.
+  / 任务卡不再画六盏灯，改成用户要的三步小方块进度条（执行→检查→复核）：一步绿一步、进行中蓝色、没开始灰色；
+  任务结束后不再画它没走过的步，所以做完就是满格，不会永远半亮。规划／验收／汇总仍各有自己的盒子，验收仍带五验。
+- **点规划列出全部子任务进度，点子任务同时看进度和调用 / Tapping the plan lists every task's progress, and a task opens its progress with its calls** —
+  The 规划 capsule opens a list of every task card — its name, its state word and the same bar the
+  card draws — instead of only its own calls. Tapping a task card opens that task's bar and its
+  calls together. / 点规划不再只开它自己的调用，而是列出全部任务卡的进度（名字、状态词、同一条进度条）；
+  点子任务时进度条和调用一起展开。
+- **调用栏拉高到输入框上沿 / The calls bar now reaches the input box's top edge** —
+  The opened calls are measured to the visible column above the composer and scrolled so their
+  bottom edge rests on the composer's top edge (0 px gap measured at 390 and 1440), instead of
+  the old 240 px cap. / 摊开的调用按“输入框以上的可见栏高”测量并滚动到位，底边正好压在输入框上沿
+  （390 与 1440 实测间距 0），不再卡在旧的 240 px。
+
 ## [0.13.65] - 2026-11-29
 
 ### Fixed / 修复
