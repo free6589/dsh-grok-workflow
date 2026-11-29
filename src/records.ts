@@ -445,6 +445,19 @@ export const PROGRESS_GUARDIAN_FINDING = 'plugin:grok-workflow/progress/guardian
  */
 export const PROGRESS_GUARDIAN_END = 'plugin:grok-workflow/progress/guardian-end'
 
+/**
+ * One recorded house-rule violation: a foreign child did work while the switch was on.
+ *
+ * The house rule is a prompt-layer instruction and cannot veto a tool call, so the
+ * plugin's honest half is after the fact: `src/external.ts` already sees every child
+ * another entrance opened, and when the parent session's own toggle is on and the child
+ * opened with no workflow run to join, it writes this record into the standalone run it
+ * draws for that child. The progress page then shows the row together with the fact that
+ * it bypassed the rule. Absent for a session whose switch is off, and for a child that
+ * joined a running workflow — that work did go through the plugin.
+ */
+export const PROGRESS_VIOLATION = 'plugin:grok-workflow/progress/violation'
+
 /** Payload of a Guardian monitor announcement for one run. */
 export interface ProgressGuardianStart {
   runId: string
@@ -468,6 +481,15 @@ export interface ProgressGuardianEnd {
   runId: string
   cancelled: boolean
   findingCount: number
+}
+
+/** Payload of one house-rule violation (see {@link PROGRESS_VIOLATION}). */
+export interface ProgressViolation {
+  runId: string
+  /** Child session that did the work. */
+  childId: string
+  /** Row label the page drew for it (`外部子代理` / `External subagent`). */
+  label: string
 }
 
 /**
@@ -591,6 +613,8 @@ declare module '@deepseek-ai/dsh-session' {
     'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce
     /** Progress: the pictures one member row produced (a foreign child's own result). */
     'plugin:grok-workflow/progress/agent-image': ProgressAgentImage
+    /** Progress: a foreign child worked while the house rule was on (no run to join). */
+    'plugin:grok-workflow/progress/violation': ProgressViolation
   }
 }
 
@@ -794,6 +818,37 @@ export function rememberOwnedChild(childId: string): void {
 /** Whether one child session was opened by this plugin's own workflow engine. */
 export function isOwnedChild(childId: string): boolean {
   return ownedChildren.has(childId)
+}
+
+/**
+ * Parent sessions with a workflow-engine child spawn in flight, counted per parent.
+ *
+ * The registry above answers only after the engine's row lands, and a child's first
+ * event can beat that row — the race that wrote one 外部子代理 row beside every engine
+ * row in the panel-fixes-37 sample. The spawn seam (`labeledSubagents` in
+ * `src/team-engine.ts`) marks the parent here before it starts a child and releases
+ * after the receipt names the child, so the foreign-child bridge can hold an unknown
+ * child's row across that window instead of racing the claim.
+ */
+const pendingSpawns = new Map<string, number>()
+
+/** One engine child spawn began under this parent; the bridge holds unknown children until it settles. */
+export function rememberPendingEngineSpawn(parentId: string): void {
+  if (typeof parentId !== 'string' || parentId === '') return
+  pendingSpawns.set(parentId, (pendingSpawns.get(parentId) ?? 0) + 1)
+}
+
+/** One engine child spawn settled (receipt or failure); the window closes at zero. */
+export function releasePendingEngineSpawn(parentId: string): void {
+  if (typeof parentId !== 'string' || parentId === '') return
+  const count = pendingSpawns.get(parentId) ?? 0
+  if (count <= 1) pendingSpawns.delete(parentId)
+  else pendingSpawns.set(parentId, count - 1)
+}
+
+/** Whether a workflow-engine child spawn is in flight under this parent. */
+export function hasPendingEngineSpawn(parentId: string): boolean {
+  return typeof parentId === 'string' && pendingSpawns.has(parentId)
 }
 
 /**

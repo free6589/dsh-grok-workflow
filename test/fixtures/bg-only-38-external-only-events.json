@@ -1,0 +1,136 @@
+{
+  "description": "用户报告（session-22444718）：没跑插件的会话只该画值班表。真实形状取自 src/external.ts 写出的独立 external: 运行与 test/fixtures/panel-fixes-37-real-events.json 的外部行：三个外部子代理，一个干完（带图）、一个没过、一个在干。",
+  "events": [
+    {
+      "type": "plugin:grok-workflow/progress/run-start",
+      "seq": 67,
+      "time": 1795926905090,
+      "data": {
+        "runId": "external:af937915-253b-43d0-b135-38f9bafaab51",
+        "name": "外部子代理"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "seq": 68,
+      "time": 1795926905097,
+      "data": {
+        "runId": "external:af937915-253b-43d0-b135-38f9bafaab51",
+        "seq": 1000000,
+        "label": "外部子代理",
+        "phase": "外部子代理",
+        "childId": "af937915-253b-43d0-b135-38f9bafaab51"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/agent-image",
+      "seq": 69,
+      "time": 1795926909190,
+      "data": {
+        "runId": "external:af937915-253b-43d0-b135-38f9bafaab51",
+        "seq": 1000000,
+        "images": [
+          {
+            "attachmentId": "att-bg38-pricing-table",
+            "mediaType": "image/png",
+            "bytes": 184320,
+            "width": 1024,
+            "height": 768,
+            "name": "pricing-table.png"
+          }
+        ]
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "seq": 70,
+      "time": 1795926927692,
+      "data": {
+        "runId": "external:af937915-253b-43d0-b135-38f9bafaab51",
+        "seq": 1000000,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/run-end",
+      "seq": 71,
+      "time": 1795926927692,
+      "data": {
+        "runId": "external:af937915-253b-43d0-b135-38f9bafaab51",
+        "stopReason": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/run-start",
+      "seq": 72,
+      "time": 1795927025090,
+      "data": {
+        "runId": "external:5088f5dd-117c-4fa3-a921-8c7130f5b8bc",
+        "name": "外部子代理"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "seq": 73,
+      "time": 1795927025097,
+      "data": {
+        "runId": "external:5088f5dd-117c-4fa3-a921-8c7130f5b8bc",
+        "seq": 1000001,
+        "label": "外部子代理",
+        "phase": "外部子代理",
+        "childId": "5088f5dd-117c-4fa3-a921-8c7130f5b8bc"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "seq": 74,
+      "time": 1795927085090,
+      "data": {
+        "runId": "external:5088f5dd-117c-4fa3-a921-8c7130f5b8bc",
+        "seq": 1000001,
+        "outcome": "failed"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/run-end",
+      "seq": 75,
+      "time": 1795927085090,
+      "data": {
+        "runId": "external:5088f5dd-117c-4fa3-a921-8c7130f5b8bc",
+        "stopReason": "error"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/run-start",
+      "seq": 76,
+      "time": 1795927145090,
+      "data": {
+        "runId": "external:96661020-37f3-4abf-a49a-848c10693f09",
+        "name": "外部子代理"
+      },
+      "ignorable": true
+    },
+    {
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "seq": 77,
+      "time": 1795927145097,
+      "data": {
+        "runId": "external:96661020-37f3-4abf-a49a-848c10693f09",
+        "seq": 1000002,
+        "label": "外部子代理",
+        "phase": "外部子代理",
+        "childId": "96661020-37f3-4abf-a49a-848c10693f09"
+      },
+      "ignorable": true
+    }
+  ]
+}

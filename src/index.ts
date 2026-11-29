@@ -11,6 +11,7 @@ import { registerGrokCommand } from './command.js'
 import { installHeartbeatBrakes } from './block/brakes.js'
 import { registerBlockTools } from './block/tools.js'
 import { installForceTeam } from './force-team.js'
+import { installHouseRules } from './house-rules.js'
 import { installHeartbeatListen } from './heartbeat-listen.js'
 import { createLoopBrakes } from './loop-brakes.js'
 import { ITERATE_TASK_TITLE, createLoopService, loopPolicyFromConfig, scheduleServiceOf } from './loop.js'
@@ -26,8 +27,9 @@ import { renderReport } from './report.js'
 import { STEERING_TOOL_NAME, closeAllSteering, pullSteering } from './steering.js'
 import { installSteeringInbox } from './steering-inbox.js'
 import { redactError } from './redact.js'
-import { createActiveState, disposeActiveState, progressNamingLanguage, runWorkflow } from './run.js'
+import { assertRunCapacity, createActiveState, disposeActiveState, formatElapsed, progressNamingLanguage, runWorkflow } from './run.js'
 import type { ActiveState } from './run.js'
+import type { BackgroundRunView } from './background.js'
 import { externalSubagentLabel } from './naming.js'
 import { installExternalBridge } from './external.js'
 import type { ExternalBridgeHost } from './external.js'
@@ -159,6 +161,18 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
   }
   const config = readConfig()
   const state: ActiveState = createActiveState()
+  // The query surface for background runs. Derived from `toolName` so a renamed tool
+  // keeps a matching companion, and checked here because the tool registry accepts a
+  // narrower name shape than "toolName + suffix" guarantees.
+  const statusToolName = config.toolName + '_status'
+  if (statusToolName.length > 41 || !/^[a-z][a-z0-9_]*$/.test(statusToolName)) {
+    throw new Error('toolName is too long to derive the status tool name (' + statusToolName + '); keep toolName at most 34 characters')
+  }
+  /** Upper bound on the query tool's opt-in wait: a query never becomes a foreground run. */
+  const MAX_STATUS_WAIT_MS = 600_000
+  /** One line per retained run, for the list form of the query tool. */
+  const describeBackgroundRun = (view: BackgroundRunView): string =>
+    view.runId + '  ' + view.status + '  ' + formatElapsed(view.elapsedMs) + '  ' + view.objective
 
   // Settings surface: the generated form comes from the `Config` schema this
   // module exports, so the fields a user edits in the Web UI are the fields the
@@ -212,7 +226,7 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
     text: [
       `Use ${config.toolName} for substantial objectives that benefit from decomposition, independent subtasks, explicit verification, and a bounded retry policy.`,
       'It plans first when no tasks are supplied, runs independent tasks concurrently, verifies every acceptance criterion with evidence, and reports completed/partial/failed honestly.',
-      'Do not use it for a single trivial lookup or a task whose result cannot be checked.',
+      'It runs in the background and returns a run id at once; read the result with ' + statusToolName + '. Do not use it for a single trivial lookup or a task whose result cannot be checked.',
     ].join(' '),
   })
 
@@ -265,7 +279,7 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
     description: [
       'Plan, execute, independently verify, retry within a bounded limit, and synthesize a complex objective.',
       'Use for multi-step work with independent subtasks and concrete acceptance checks.',
-      'Returns a canonical report with status completed, partial, or failed; never infer success from a worker self-report.',
+      'Runs in the background: the call returns immediately with a run id, the work continues after this turn, and the result is read with ' + statusToolName + '.',
     ].join(' '),
     parameters,
     output: {
@@ -287,13 +301,6 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
         }]
       },
     },
-    // DSH `defineTool({timeoutMs})` requires a positive finite number and throws
-    // otherwise, so an unlimited (0) or overflow (> MAX_TIMER_DELAY_MS) deadline
-    // omits the field entirely (no DSH-side deadline); otherwise the tool gets
-    // the run deadline plus 60 s of headroom, never past the setTimeout ceiling.
-    ...config.timeoutMs <= 0 || config.timeoutMs > MAX_TIMER_DELAY_MS
-      ? {}
-      : { timeoutMs: Math.min(config.timeoutMs + 60_000, MAX_TIMER_DELAY_MS) },
     isConcurrencySafe: () => false,
     async execute(args, exec: ToolRunContext) {
       // Read at execution time, not at registration: a settings edit applies to
@@ -337,24 +344,110 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
       // closes the queue when it settles; the `replan` switch still decides whether
       // a channel exists at all.
       const steeringSessionId = String(agent.session?.id ?? '').trim()
-      const outcome = await runWorkflow({
-        ctx,
-        config: live,
-        state,
-        logger,
-        agent,
-        objective,
-        signals: [exec.signal],
-        ...callerTasks === undefined ? {} : { callerTasks },
-        ...carryover.digest === '' ? {} : { carryover: carryover.digest },
-        ...steeringSessionId === '' ? {} : { steering: { sessionId: steeringSessionId } },
-        failureMode: 'throw',
-      })
-      return outcome.report as never
+      // Background is the only mode (requirement §8): the capacity refusal is made
+      // here, synchronously, so the run number handed back is one the plugin has
+      // already admitted. `runWorkflow` re-checks on its own path for direct callers.
+      assertRunCapacity(state, live, agent)
+      return state.background.admit(
+        { sessionId: steeringSessionId, objective },
+        () => runWorkflow({
+          ctx,
+          config: live,
+          state,
+          logger,
+          agent,
+          objective,
+          // Deliberately no `signals: [exec.signal]`: the run belongs to the plugin
+          // lifetime, not to the turn that started it. That is the whole contract —
+          // cancelling the turn does not cancel the work, and only an unload
+          // (`state.controller`) stops it.
+          ...callerTasks === undefined ? {} : { callerTasks },
+          ...carryover.digest === '' ? {} : { carryover: carryover.digest },
+          ...steeringSessionId === '' ? {} : { steering: { sessionId: steeringSessionId } },
+          // Engine and report failures come back as a failure report, so a settled
+          // background run always has something to show; only a refused admission
+          // throws, and the registry records that as the run's error.
+          failureMode: 'report',
+        }),
+      ) as never
     },
   })
 
   ctx.tools.register(tool)
+
+  // Background run query (requirement §8): the tool above returns a run id before the
+  // run settles, so this is the surface that answers "is it done, and what came of
+  // it". It reads the plugin's own registry and starts nothing; an unknown id is
+  // refused with the ids this instance still retains.
+  const statusTool = defineTool({
+    name: statusToolName,
+    description: [
+      'Read the state and result of a background workflow run started by ' + config.toolName + '.',
+      'Pass the run id that call returned; omit it to list retained runs.',
+      'Status is "running" until the run settles, then the validated report.',
+    ].join(' '),
+    parameters: {
+      run_id: {
+        type: 'string' as const,
+        description: 'Run id returned by ' + config.toolName + '. Omit to list retained runs.',
+      },
+      wait_ms: {
+        type: 'number' as const,
+        description: 'Optional bounded wait in milliseconds for the run to settle before answering; 0 (default) reads the current state.',
+      },
+    },
+    output: {
+      schema: { type: 'json' as const },
+      render: (_args, value) => {
+        const view = value as unknown as BackgroundRunView | BackgroundRunView[]
+        if (Array.isArray(view)) {
+          return [{
+            type: 'text' as const,
+            text: view.length === 0
+              ? 'No workflow run is retained by this plugin instance.'
+              : view.map(entry => describeBackgroundRun(entry)).join('\n'),
+          }]
+        }
+        if (view.status === 'running') {
+          return [{
+            type: 'text' as const,
+            text: 'Workflow run ' + view.runId + ' is still running (' + formatElapsed(view.elapsedMs) + ').',
+          }]
+        }
+        if (view.report === undefined) {
+          return [{
+            type: 'text' as const,
+            text: 'Workflow run ' + view.runId + ' produced no report: ' + (view.error ?? 'unknown cause'),
+          }]
+        }
+        return [{
+          type: 'text' as const,
+          text: 'Workflow run ' + view.runId + ' (' + view.report.status + ', ' + formatElapsed(view.elapsedMs) + '):\n'
+            + renderReport(view.report, { auditTrail: view.report.status !== 'completed' }),
+        }]
+      },
+    },
+    isConcurrencySafe: () => true,
+    async execute(args) {
+      const runId = typeof args.run_id === 'string' ? args.run_id.trim() : ''
+      const rawWait = typeof args.wait_ms === 'number' && Number.isFinite(args.wait_ms) ? args.wait_ms : 0
+      const waitMs = Math.max(0, Math.min(Math.trunc(rawWait), MAX_STATUS_WAIT_MS))
+      if (runId === '') {
+        if (waitMs > 0) throw new GrokWorkflowInputError('wait_ms needs a run_id')
+        return state.background.list() as never
+      }
+      const view = await state.background.wait(runId, waitMs)
+      if (view === undefined) {
+        const known = state.background.list().map(entry => entry.runId)
+        throw new GrokWorkflowInputError(
+          'no workflow run with id ' + runId
+          + (known.length === 0 ? '; this plugin instance has no retained run' : '; retained runs: ' + known.join(', ')),
+        )
+      }
+      return view as never
+    },
+  })
+  ctx.tools.register(statusTool)
 
   // Mid-run replan channel (L2): the boundary planner child of a running workflow
   // pulls the demands queued for its run with this tool. The run token is the only
@@ -514,6 +607,14 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
     readConfig,
   })
 
+  // House rules (家规): the switch is the session's own mode record, not a load-time
+  // flag, so this listener is always registered and reads the toggle per turn. On, it
+  // appends the fixed rule block (three self-checks + the named forbidden list) to every
+  // user-authored message; off, it hands the decision back unchanged. It goes in after
+  // the forced-team route so a keyword message carries both blocks, and before the
+  // intake's observer.
+  installHouseRules({ ctx, logger, config, readConfig })
+
   // Block intake (接单台子): a load-time switch, read from the load-time snapshot
   // because every half is a registration — the six tools and the observer — and a
   // registration cannot appear without a reload. It is on by default; off registers
@@ -523,9 +624,10 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
   //
   // Listener counts on `agent/pre-step`, by registration: the narrow heartbeat
   // listener always (1); the forced-team route when `forceTeamRouting` is on (2, the
-  // default); the intake's own observer when `blockIntake` is on (3, the default). So
-  // a default load carries three listeners, an intake-off load two and a load with
-  // both switches off one, and nothing else in this plugin registers one.
+  // default); the house-rule route always (3, the per-session switch is read per turn);
+  // the intake's own observer when `blockIntake` is on (4, the default). So a default
+  // load carries four listeners, an intake-off load three and a load with both
+  // load-time switches off two, and nothing else in this plugin registers one.
   if (config.blockIntake === true) {
     // The intake's own observer records which blocks a beat found open. It writes its
     // own file (`heartbeats.jsonl`) and the narrow listener writes

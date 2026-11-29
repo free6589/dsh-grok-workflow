@@ -301,6 +301,18 @@ export declare const PROGRESS_GUARDIAN_FINDING = "plugin:grok-workflow/progress/
  * `tool-workflow/guardian-end` name retired for the reason above.
  */
 export declare const PROGRESS_GUARDIAN_END = "plugin:grok-workflow/progress/guardian-end";
+/**
+ * One recorded house-rule violation: a foreign child did work while the switch was on.
+ *
+ * The house rule is a prompt-layer instruction and cannot veto a tool call, so the
+ * plugin's honest half is after the fact: `src/external.ts` already sees every child
+ * another entrance opened, and when the parent session's own toggle is on and the child
+ * opened with no workflow run to join, it writes this record into the standalone run it
+ * draws for that child. The progress page then shows the row together with the fact that
+ * it bypassed the rule. Absent for a session whose switch is off, and for a child that
+ * joined a running workflow — that work did go through the plugin.
+ */
+export declare const PROGRESS_VIOLATION = "plugin:grok-workflow/progress/violation";
 /** Payload of a Guardian monitor announcement for one run. */
 export interface ProgressGuardianStart {
     runId: string;
@@ -322,6 +334,14 @@ export interface ProgressGuardianEnd {
     runId: string;
     cancelled: boolean;
     findingCount: number;
+}
+/** Payload of one house-rule violation (see {@link PROGRESS_VIOLATION}). */
+export interface ProgressViolation {
+    runId: string;
+    /** Child session that did the work. */
+    childId: string;
+    /** Row label the page drew for it (`外部子代理` / `External subagent`). */
+    label: string;
 }
 /**
  * The pictures one member row produced, attached to that row.
@@ -414,6 +434,8 @@ declare module '@deepseek-ai/dsh-session' {
         'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce;
         /** Progress: the pictures one member row produced (a foreign child's own result). */
         'plugin:grok-workflow/progress/agent-image': ProgressAgentImage;
+        /** Progress: a foreign child worked while the house rule was on (no run to join). */
+        'plugin:grok-workflow/progress/violation': ProgressViolation;
     }
 }
 /**
@@ -538,6 +560,12 @@ export interface WorkflowProgressRecorder {
 export declare function rememberOwnedChild(childId: string): void;
 /** Whether one child session was opened by this plugin's own workflow engine. */
 export declare function isOwnedChild(childId: string): boolean;
+/** One engine child spawn began under this parent; the bridge holds unknown children until it settles. */
+export declare function rememberPendingEngineSpawn(parentId: string): void;
+/** One engine child spawn settled (receipt or failure); the window closes at zero. */
+export declare function releasePendingEngineSpawn(parentId: string): void;
+/** Whether a workflow-engine child spawn is in flight under this parent. */
+export declare function hasPendingEngineSpawn(parentId: string): boolean;
 /**
  * Create the progress recorder for one run.
  *

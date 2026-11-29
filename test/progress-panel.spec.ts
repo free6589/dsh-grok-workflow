@@ -53,6 +53,7 @@ interface ProgressRun {
   stopReason?: string
   summaryFinalDraft?: number
   summaryRejected?: { drafts: number, stage: string, reason: string }
+  violations?: Array<{ childId: string, label: string, atMs?: number }>
   guardian?: {
     started: boolean
     armed: boolean
@@ -1435,6 +1436,42 @@ describe('a click traces the wires that touch the card', () => {
     for (const node of nodesOf(page)) expect(attr(node, 'aria-label')).not.toContain('看线')
     for (const text of pageTexts(page)) expect(text).not.toContain('看线')
     expect(en('progress.panel.trace')).toBe('Trace its wires')
+  })
+})
+
+/** The running fixture with one foreign child that bypassed the rule. */
+function ruleBrokenRun(): ProgressRun {
+  return{ ...runningRun(), violations: [{ childId: 'child-outside', label: '外部子代理', atMs: 3_000 }] }
+}
+
+describe('the house-rule notice: one line, and only when a foreign child bypassed the rule', () => {
+  it('says the rule was on and names how many children went around it', () => {
+    // No violations, no line: a run whose switch was off (or whose children joined it) draws
+    // exactly the page it drew before this fact existed.
+    expect(hooksOf(pageOf(runningRun()), 'data-gw-progress-house-rule')).toHaveLength(0)
+    expect(hooksOf(pageOf(doneRun()), 'data-gw-progress-house-rule')).toHaveLength(0)
+
+    const one = pageOf(ruleBrokenRun())
+    const notice = hookOf(one, 'data-gw-progress-house-rule')
+    expect(textOf(notice)).toBe('家规开着：1 个外部子代理绕开工作流干了活')
+    // The row's own label rides along as the title, so the reader can tell which child.
+    expect(attr(notice, 'title')).toBe('外部子代理')
+    expect(attr(notice, 'role')).toBe('status')
+
+    const two = pageOf({
+      ...runningRun(),
+      violations: [
+       { childId: 'a', label: '外部子代理' },
+       { childId: 'b', label: '外部子代理' },
+      ],
+    })
+    expect(textOf(hookOf(two, 'data-gw-progress-house-rule'))).toBe('家规开着：2 个外部子代理绕开工作流干了活')
+
+    // The line stands under the header and before the figure: it is a reading of the run,
+    // not a column inside the picture.
+    const order = walk(one)
+    expect(order.indexOf(notice)).toBeGreaterThan(order.indexOf(hookOf(one, 'data-gw-progress-bar')))
+    expect(order.indexOf(notice)).toBeLessThan(order.indexOf(hookOf(one, 'data-gw-progress-graph')))
   })
 })
 

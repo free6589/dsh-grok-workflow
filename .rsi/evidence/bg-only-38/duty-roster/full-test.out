@@ -1,0 +1,86 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/wt-duty-roster
+
+(node:157762) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:157762) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:157762) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ test/block-flag.spec.ts (11 tests) 724ms
+ ✓ test/m3-intake.spec.ts (19 tests) 873ms
+ ✓ test/lifecycle-disposal.spec.ts (15 tests) 26241ms
+     ✓ records what it cancelled before it cancels it  2514ms
+     ✓ distinguishes an unload cancellation from a caller cancellation  1231ms
+     ✓ tells the interrupted session exactly once, and says what was lost  2594ms
+     ✓ says the process was shutting down when a signal arrived first  1234ms
+     ✓ cancels the runs even when the session refuses both the notice and the record  1328ms
+     ✓ one session can no longer starve every other session  3418ms
+     ✓ counts an admitted run that has not started yet against its own session only  3956ms
+     ✓ keeps a process-wide backstop and names the sessions holding it  9902ms
+(node:158326) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+stdout | test/checkpoint-engine-wire.spec.ts > engine wiring writes real checkpoints > records a verified run with no extra child calls from the resume scan
+[smoke] status=completed file=/tmp/dsh-grok-workflow-test-checkpoints/checkpoint-e97bf6da-1350-4ba1-a71b-1e3d344838e1-cd60b4f4.json resume=none reason=the run already completed, so re-driving it would redo verified work
+
+stdout | test/checkpoint-engine-wire.spec.ts > engine wiring writes real checkpoints > records a rejected run and answers the resume question with what to re-drive
+[smoke] status=failed file=/tmp/dsh-grok-workflow-test-checkpoints/checkpoint-d238d06a-b115-4a61-a15c-200d9365f71d-704379bc.json resume=resume unfinished=a
+
+ ✓ test/checkpoint-engine-wire.spec.ts (6 tests) 20231ms
+     ✓ records a verified run with no extra child calls from the resume scan  4254ms
+     ✓ records a rejected run and answers the resume question with what to re-drive  4125ms
+     ✓ carries this session's cancelled checkpoint into the next run  2838ms
+     ✓ starts fresh when the leftover may still be live  2835ms
+     ✓ does not inherit another session's crash  3324ms
+     ✓ lets an explicit caller carry-over outrank the leftover  2852ms
+(node:158785) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/progress.spec.ts (14 tests) 19496ms
+     ✓ records run-start, one row per subagent, then run-end  3761ms
+     ✓ closes the node as cancelled when the caller cancels  1500ms
+     ✓ records which summary draft the run shipped, and nothing when no draft passed  7525ms
+     ✓ leaves the workflow intact when the session refuses every progress append  3344ms
+     ✓ always writes progress (showProgress fixed on, T4), and still runs the workflow  3288ms
+ ✓ test/timeout.spec.ts (22 tests) 12174ms
+     ✓ settles a hung call as a timeout and retries the task instead of failing the run  1080ms
+     ✓ extends a stalled call once the guardian says wait, and the child still wins  2507ms
+     ✓ kills the stalled call when the guardian says kill, and the task still retries  1004ms
+     ✓ stops granting waits at the run deadline without asking the guardian again (rule B)  3005ms
+     ✓ broadcasts a rescue line when the guardian says rescue, and grants the slice  2505ms
+     ✓ fails a stalled call straight to retry when no guardian is configured  1005ms
+     ✓ settles a hung call within budget in a realm with no timer at all  1013ms
+ ✓ test/block-tools.spec.ts (31 tests) 5285ms
+     ✓ records a card nod as question-reply and a typed yes as user, with the user's own words either way  560ms
+     ✓ returns the same verdict for the same evidence instead of a second line  439ms
+     ✓ keeps a second close working off the split the accepted row already carries  445ms
+     ✓ closes against the directory the block was approved in, not the closing session's  305ms
+ ✓ test/reliability.spec.ts (19 tests) 7132ms
+     ✓ reports a deliberate stop as cancelled instead of blaming configuration  829ms
+     ✓ files a deliberate stop under its own category when it produces a report  1201ms
+     ✓ cancels in-flight runs and refuses new work when the plugin unloads  722ms
+     ✓ starts clean after a reload instead of inheriting the old queue  1389ms
+     ✓ always writes the routing ledger (recordRuns fixed on, T4)  1176ms
+     ✓ uses the live configuration for a tool call, not the load-time snapshot (F3)  668ms
+     ✓ uses the live roles chain for a tool-started run, not the load-time snapshot  1094ms
+ ✓ test/plugin-lifecycle.spec.ts (19 tests) 6484ms
+     ✓ registers the tool and prompt section, then executes through the workflow engine  696ms
+     ✓ accepts an objective exactly at the limit  590ms
+     ✓ enforces the fixed per-session run cap (maxActiveRuns=2, T4)  1255ms
+     ✓ cancels and disposes active runs during plugin unload  619ms
+     ✓ rejects a malformed successful workflow report instead of trusting it  633ms
+     ✓ returns the canonical validated report and drops unknown engine fields  956ms
+     ✓ rejects a complete-shaped report whose task status contradicts completed  704ms
+     ✓ returns a failed report when the deadline cancels the run  589ms
+ ✓ test/unload-drain.spec.ts (5 tests) 5710ms
+     ✓ settles the child call already running before it cancels the run  1921ms
+     ✓ stops at the ceiling and says what it had to leave running  952ms
+     ✓ opens no window when nothing is in flight, and says nothing about one  998ms
+     ✓ skips the window when the process is shutting down  903ms
+     ✓ uses the fixed policy by default, so no caller can unbound the wait  933ms
+ ✓ test/objective-limit.spec.ts (12 tests) 4635ms
+     ✓ accepts a 4000-character objective and returns a report carrying it whole  851ms
+     ✓ accepts a 4001-character objective and returns a report carrying it whole  693ms
+     ✓ accepts a 32000-character objective and returns a report carrying it whole  746ms
+     ✓ builds a fallback plan from the whole 4000-character objective when the planner fails  838ms
+     ✓ builds a fallback plan from the whole 4001-character objective when the planner fails  732ms
+     ✓ builds a fallback plan from the whole 32000-character objective when the planner fails  690ms
+ ✓ test/block-supervisor.spec.ts (29 tests) 3529ms
+FULL_VITEST_EXIT=124

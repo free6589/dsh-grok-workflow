@@ -5621,3 +5621,47 @@ spine 为空，pre-fix 形状会进脊柱。
   `readings.before.json` / `readings.after.json`、`shots/`、`gate/`）。门禁（本树实测）：`tsc` **EXIT=0**；`lint` **14w0e**；
   八份相关 spec **281 passed**；`npm test` **127 files / 2237 passed**；真实 Chromium 布局读数见 README §4 / §28.4。
   **本块没有合、没有推、没有打 tag、没有抬版本**（仍是 `0.13.66`），也没有碰 `~/.dsh` 与在跑的 3080。
+
+## D-184 · `grok_workflow` 只后台跑：调用立刻返回运行号，跑完用 `grok_workflow_status` 取结果（2026-11-29，`fix/bg-only-38`，基线 `main` 尖端 `a749363`；**未合、未推、未打 tag、版本仍是 `0.13.67`**）
+
+- **Status:** CONFIRMED（本分支门禁与定向用例实测；真机 soak `NOT_RUN`，见后果）
+- **Decision:**
+  1. **后台是唯一模式。** `grok_workflow.execute()` 不再 `await runWorkflow`：先同步做容量检查
+     （`assertRunCapacity`，与 `runWorkflow` 共用同一份判断），再由 `BackgroundRuns.admit()` 铸一个运行号
+     （`wfg-<n>`）并立刻返回 `{ runId, status: 'running' }`。跑活儿在插件自己的生命周期里继续
+     （`ActiveState.controller` + `state.runs`），**不把 `exec.signal` 传给 run**——取消这一轮的信号不再取消活儿。
+  2. **结果可查。** 新工具 `<toolName>_status`（默认 `grok_workflow_status`）按运行号读状态与报告；
+     不带运行号列出保留的运行；可选 `wait_ms`（上限 10 分钟）做有界等待，避免模型忙轮询。
+     完成记录保留最近 20 条（活跃的永不淘汰）。
+  3. **卸载即取消、记录即清。** `disposeActiveState` 原有的 `state.controller.abort()` 取消活跃运行；
+     同一处调用 `state.background.shutdown()` 把仍活跃的记录标为 cancelled 并清空注册表，
+     旧运行号在卸载后查不到（不是留下无主记录）。
+  4. **工具不再声明宿主 deadline。** `defineTool{(timeoutMs})` 的语义是「本工具把 `exec.signal` 转给可协作的实现」，
+     后台模式故意不转；保留它就是把契约说成假的。运行自己的 `timeoutMs` 仍是整轮上限。
+- **Alternatives rejected:**
+  - **前台/后台二选一（加参数）**：操作者原话「只能后台跑 不可以有其他模式」。
+  - **继续用 `agent.followup()` 把结果塞回会话**：那套 relay 文本已在 `refactor(m3.4)` 作为零引用死代码删除，
+    重新引入等于把删掉的链路再建一遍；本轮按验收要求只做「可查」+ 进度页实时。
+  - **运行里等 `whenIdle` 再交付**：仍然把会话占住，与目标相反。
+- **Consequences / 已知边界（照实记）：**
+  1. **模型需要主动查**：结果不会自动变成一轮对话；调用方拿运行号后应调 `grok_workflow_status`（可带 `wait_ms`）。
+     进度页仍实时显示开工/子代理/收工/汇总，所以人在页面能看到进行中的活儿。
+  2. **本轮未做真机 soak**：没有 fork profile、没有碰 live `~/.dsh`、没有重启 3080。宿主层面「工具返回后异步工作是否继续」
+     由 DSH 的 promise 语义保证，但本机真实 profile 的端到端冒烟仍是 `NOT_RUN`，留给 lead 在隔离 home 做。
+  3. **容量拒绝是同步的**：第 3 个并发调用在铸运行号之前就被拒（`maxActiveRuns`），不会出现「有号但没跑」。
+  4. **门禁与产物**：`tsc` 0 错、`lint` 0 错、`npm test` 全绿（数字见 VALIDATION 本轮条），`lib/` 由本提交源码重建；
+     证据在 `.rsi/evidence/bg-only-38/bg-run/`。
+- **Evidence:** `src/background.ts`（新增，运行号/结果/等待/关闭）、`src/index.ts`（工具改为 admit + 新状态工具）、
+  `src/run.ts`（`assertRunCapacity` 抽取、`ActiveState.background`、卸载时 `shutdown()`）、
+  `test/background-runs.spec.ts`（新增 6 例）+ 四份既有 spec 改写（`plugin-lifecycle` / `reliability` /
+  `timeout-config` / `objective-limit`）。
+
+## D-185 · 双记竞态：引擎 spawn 窗口 + 回执认领，翻译层在窗口内按住未知子代理（2026-11-29，`fix/bg-only-38` commit `035651b`；未合未推未发版）
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-29
+- **Decision:** 同一个 `childId` 只出一行。引擎 `startActivation` 代理在调用前按父会话登记一个 spawn 窗口，回执拿到 `childId` 就 `rememberOwnedChild`，`finally` 释放窗口；外部翻译层遇到「未知子代理 + 父会话仍有窗口在飞」时按住这一行，等引擎行与认领落地。窗口只覆盖 spawn 的自身跨度，因此真正外来的子代理只是推迟到窗口结束后成行。
+- **Reason:** 原先翻译层只靠 `isOwnedChild` 认领后的登记跳过引擎子代理；子代理第一个事件可以抢在认领之前到达，翻译层于是写下第二条 `外部子代理`（`outcome=failed`）。`.rsi/evidence/panel-fixes-37/README.md` 的会话样本正是这个竞态。按 id 去重不够——到达时还没有 id；按来源去重不够——翻译层看不到引擎的内部意图。窗口是唯一双方都能看到的公开事实。
+- **Evidence:** `test/external.spec.ts` 两条新增用例（抢跑引擎子代理只出一行且无翻译层结束行；窗口内外来子代理在关闭后仍成行并正常收尾）。隔离树先红 `1 failed / 16 skipped`（`expected 2 to be 1`），修复后 `17 passed`，提交上复跑同绿；`tsc` 0、lint 0err/15warn、相关 7 文件 210 例、`verify:lib` 353 文件逐字节一致。证据 `.rsi/evidence/bg-only-38/dedup/`。
+- **Alternatives rejected:** 只在翻译层加 id 黑名单（到达早于认领，堵不住）；按时间窗延迟所有子代理（引入固定延迟且仍会漏）；让引擎给翻译层发内部通知（越出公开扩展点）。
+- **Consequences:** 窗口内只发过一次事件、此后沉默的外来子代理不会成行——它说的话在窗口期内不被翻译。这是有意的取舍：宁可漏一行，也不能把引擎的活重复画成一条失败的外来调用。`src/team-engine.ts` 的 `specParentId` 对 `ActivationSpecView` 要经 `unknown` 再断言，否则 `TS2352`。

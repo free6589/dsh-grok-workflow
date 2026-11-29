@@ -26,8 +26,9 @@
  *   the stream cannot tell a cancellation from a crash, so the tab does not guess one.
  * - `cancelled` is the engine's own outcome word, kept verbatim rather than re-derived.
  * - `failed` is a *current* failure. Attempts are rows, so a task that failed attempt 1 and
- *   verified on attempt 2 carries both rows; the later completion replaces the earlier
- *   failure for the aggregate (card, segment, bar) while the failed row keeps its own mark
+ *   verified on attempt 2 carries both rows; the later attempt replaces the earlier
+ *   failure for the aggregate (card, segment, bar) the moment it starts — completing is
+ *   not required — while the failed row keeps its own mark
  *   (`recoveredFailureSeqs`). Red therefore means "still broken now", never "was broken".
  */
 
@@ -43,12 +44,13 @@ import {
   PROGRESS_IMAGE_MEDIA_TYPES,
   PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_RUN_START,
+  PROGRESS_VIOLATION,
   normalizeProgressRecord,
 } from './records.js'
 import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js'
 
 /**
- * The eleven progress records the tab folds — and, in the bundle, the whitelist the host
+ * The twelve progress records the tab folds — and, in the bundle, the whitelist the host
  * routes the tab by.
  *
  * One name, two homes, one list: this copy is what {@link foldProgressRuns} reads, and
@@ -63,7 +65,7 @@ import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js'
  * Not every entry is a lifecycle step: `summary-final`, `summary-rejected` and
  * `plan-announce` only ever *add* a reading of a run (the draft that shipped, the verdict
  * that stopped it, the plan it will walk), and `agent-image` only ever *adds* pictures to
- * a row a foreign child already opened. All four are still routed, because an event the
+ * a row a foreign child already opened, and `violation` only *adds* a house-rule mark to a run. All five are still routed, because an event the
  * host never hands the tab cannot add anything either.
  *
  * The names moved house (from `tool-workflow/*` session events to
@@ -87,6 +89,7 @@ export const PROGRESS_EVENT_TYPES = [
   'plugin:grok-workflow/progress/guardian-finding',
   'plugin:grok-workflow/progress/guardian-end',
   'plugin:grok-workflow/progress/agent-image',
+  'plugin:grok-workflow/progress/violation',
   'plugin:grok-workflow/progress/run-end',
 ] as const
 
@@ -275,6 +278,16 @@ export interface ProgressGuardianFacts {
   findings: ProgressGuardianFindingFact[]
 }
 
+/** One house-rule violation: a foreign child worked while the switch was on. */
+export interface ProgressViolationFact {
+  /** Child session that did the work. */
+  childId: string
+  /** Row label the page drew for it (`外部子代理` / `External subagent`). */
+  label: string
+  /** Session time of the violation record, when known. */
+  atMs?: number
+}
+
 /** One run as the stream describes it. */
 export interface ProgressRunFacts {
   runId: string
@@ -298,6 +311,15 @@ export interface ProgressRunFacts {
   plan?: ProgressPlanAnnounceTask[]
   /** Guardian liveness state, present only when this build recorded it. */
   guardian?: ProgressGuardianFacts
+  /**
+   * House-rule violations recorded while this run was open.
+   *
+   * Absent — never an empty list — when none was recorded: a stream without them folds
+   * and renders exactly as it did before this fact existed. The page shows the row the
+   * child already owns plus one line saying it bypassed the rule; the record itself is
+   * what makes the bypass durable across a reload.
+   */
+  violations?: ProgressViolationFact[]
   /** Level-1 detail payloads the stream carried for this run, in arrival order. */
   details: ProgressStageDetailFact[]
   /**
@@ -594,6 +616,7 @@ export function foldProgressRuns(records: readonly ProgressEventRecord[]): Progr
     details: ProgressStageDetailFact[]
     plan?: ProgressPlanAnnounceTask[]
     guardian?: ProgressGuardianFacts
+    violations?: ProgressViolationFact[]
     summaryFinalDraft?: number
     summaryRejected?: { drafts: number, stage: 'check' | 'verify', reason: string }
   }
@@ -740,6 +763,19 @@ export function foldProgressRuns(records: readonly ProgressEventRecord[]): Progr
       member.images = existing
       continue
     }
+    if (type === PROGRESS_VIOLATION) {
+      const childId = typeof data['childId'] === 'string' ? data['childId'].trim() : ''
+      if (childId === '') continue
+      const violations = draft.violations ?? (draft.violations = [])
+      // One mark per child: a repeated record is a replay, not a second bypass.
+      if (violations.some((known) => known.childId === childId)) continue
+      violations.push({
+        childId,
+        label: typeof data['label'] === 'string' ? data['label'] : '',
+        ...record.time === undefined ? {} : { atMs: record.time },
+      })
+      continue
+    }
     if (type === PROGRESS_AGENT_START) {
       const memberSeq = Number(data['seq'])
       if (!Number.isFinite(memberSeq)) continue
@@ -788,6 +824,7 @@ export function foldProgressRuns(records: readonly ProgressEventRecord[]): Progr
       details: draft.details,
       ...draft.plan === undefined ? {} : { plan: draft.plan },
       ...draft.guardian === undefined ? {} : { guardian: draft.guardian },
+      ...draft.violations === undefined ? {} : { violations: draft.violations },
       ...draft.startedAt === undefined ? {} : { startedAt: draft.startedAt },
       ...draft.endedAt === undefined ? {} : { endedAt: draft.endedAt },
       ...draft.stopReason === undefined ? {} : { stopReason: draft.stopReason },
@@ -879,14 +916,17 @@ function attemptUnitOf(member: ProgressMemberFact): string {
 }
 
 /**
- * The rows whose failure a later attempt of the same unit has already replaced.
+ * The rows whose failure a later attempt of the same unit has already replaced — by
+ * completing, or by simply taking the work over.
  *
  * Red means *still broken now*, so a failure is only current while nothing later in its
- * own unit settled `completed` — a retry, or a resubmit that produced the structured
- * result the first call missed. A failure with a later attempt still running stays
- * current (it is not recovered yet); a failure in another unit, however recently that
- * other unit completed, stays current. The row itself keeps its own mark either way:
- * this decides what the card, the segment and the bar colour, not what the row says.
+ * own unit exists: a later attempt that settled `completed` replaced it (a retry, or a
+ * resubmit that produced the structured result the first call missed), and — since §11 —
+ * a later attempt still in flight has taken the work over, so the aggregate reads `doing`
+ * the moment a re-run starts instead of staying yellow until it settles. A failure in
+ * another unit, however recently that other unit completed or however busy it is now,
+ * stays current. The row itself keeps its own mark either way: this decides what the
+ * card, the segment and the bar colour, not what the row says.
  * @param members - rows aggregated by one node.
  * @returns the `seq` of every recovered failure row.
  */
@@ -897,7 +937,7 @@ export function recoveredFailureSeqs(members: readonly ProgressMemberFact[]): Se
     const unit = attemptUnitOf(member)
     for (const later of members) {
       if (later.order <= member.order) continue
-      if (later.outcome !== 'completed') continue
+      if (later.outcome !== 'completed' && later.outcome !== undefined) continue
       if (attemptUnitOf(later) !== unit) continue
       recovered.add(member.seq)
       break

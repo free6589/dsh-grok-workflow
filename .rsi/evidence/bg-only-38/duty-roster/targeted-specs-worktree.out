@@ -1,0 +1,79 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow
+
+(node:249252) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/team-engine.spec.ts (13 tests | 1 failed) 106ms
+     ✓ uses the first line, trimmed 2ms
+     ✓ caps at 48 code points with an ellipsis, never splitting a surrogate pair 0ms
+     ✓ keeps a single-line prompt whole 0ms
+     ✓ falls back when the first line is blank or the prompt is not text 0ms
+     ✓ rewrites the label from the prompt and preserves every other field 1ms
+     ✓ keeps the engine label, identity included, when the prompt has no usable first line 0ms
+     ✓ returns a non-PTC injected engine unchanged 0ms
+     ✓ returns a fake class instance unchanged instead of re-invoking its constructor 1ms
+     ✓ returns the injected engine as-is when the context provides none (old failure mode) 0ms
+     ✓ runs the real engine on a view that gives every child its prompt-first-line label, and leaves the injected engine untouched 21ms
+     × marks the spawn window at the seam and claims the child at the receipt 11ms
+     ✓ titles the planner, each worker by its task, each verifier by role and task 64ms
+     ✓ uses the English copy when the naming language is en 3ms
+(node:249265) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:249265) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:249265) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ test/block-flag.spec.ts (11 tests) 798ms
+ ✓ test/m3-intake.spec.ts (19 tests) 797ms
+stderr | test/client.spec.ts > client settings page: reading, failure and retry > keeps still reading, read failed and not served as three different pages
+[grok-workflow] no settings namespace projects this plugin's fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.
+
+stderr | test/client.spec.ts > client progress tab: the button fills the box instead of sending > never claims the box was filled when the editor refuses
+[grok-workflow] the progress tab could not fill the input box (the editor is locked); the button reports nothing instead of claiming it did.
+
+ ✓ test/client.spec.ts (159 tests) 584ms
+ ✓ test/command.spec.ts (27 tests) 217ms
+ ✓ test/progress-panel.spec.ts (64 tests) 175ms
+ ✓ test/contract-freeze.spec.ts (17 tests) 87ms
+ ✓ test/progress-tab.spec.ts (90 tests) 59ms
+(node:249385) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:249385) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:249385) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ test/composition.spec.ts (8 tests) 60ms
+ ✓ test/house-rules.spec.ts (11 tests) 20ms
+ ✓ test/duty-roster.spec.ts (9 tests) 19ms
+ ✓ test/external.spec.ts (18 tests) 18ms
+ ✓ test/session-poison-events.spec.ts (3 tests) 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/team-engine.spec.ts > teamWorkflowEngine > marks the spawn window at the seam and claims the child at the receipt
+AssertionError: expected [ { window: false, claimed: false } ] to deeply equal [ { window: true, claimed: false } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "claimed": false,
+-     "window": true,
++     "window": false,
+    },
+  ]
+
+ ❯ test/team-engine.spec.ts:187:23
+    185|       await run.dispose()
+    186|       expect(result.stopReason).toBe('completed')
+    187|       expect(sampled).toEqual([{ window: true, claimed: false }])
+       |                       ^
+    188|       // The window settled with the receipt, and the receipt claimed …
+    189|       // the engine registers its own child at the earliest fact it se…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 12 passed (13)
+      Tests  1 failed | 448 passed (449)
+   Start at  18:00:18
+   Duration  7.14s (transform 1.39s, setup 0ms, import 2.60s, tests 2.95s, environment 1ms)
+
+WORKTREE_TARGETED_EXIT=1

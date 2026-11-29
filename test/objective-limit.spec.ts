@@ -167,6 +167,11 @@ class FakeContext {
     if (tool === undefined) throw new Error('workflow tool was not registered')
     return tool
   }
+  get status(): ExecutableTool {
+    const tool = this.registeredTools.find(entry => entry.name === 'grok_workflow_status')
+    if (tool === undefined) throw new Error('workflow status tool was not registered')
+    return tool
+  }
 
   async dispose(): Promise<void> {
     for (const disposer of this.disposers.splice(0).reverse()) await disposer()
@@ -205,6 +210,26 @@ async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
   return promise.then(() => undefined, (error: unknown) => error)
 }
 
+/** One background run as the query tool reports it. */
+interface RunView {
+  runId: string
+  status: string
+  report?: WorkflowReport
+}
+
+const readRun = async (ctx: FakeContext, runId: string): Promise<RunView> =>
+  await ctx.status.execute({ run_id: runId }, exec()) as unknown as RunView
+
+/** Read a background run, polling until it leaves `running`. */
+async function settledRun(ctx: FakeContext, runId: string): Promise<RunView> {
+  let view = await readRun(ctx, runId)
+  await vi.waitFor(async () => {
+    view = await readRun(ctx, runId)
+    if (view.status === 'running') throw new Error('run is still running')
+  }, { timeout: 10_000 })
+  return view
+}
+
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.dispose()
 })
@@ -227,7 +252,9 @@ describe('objective limit — direct tool-call path (no gate)', () => {
     async (chars) => {
       const ctx = newContext()
       const objective = 'x'.repeat(chars)
-      const report = await ctx.tool.execute({ objective }, exec()) as WorkflowReport
+      const started = await ctx.tool.execute({ objective }, exec()) as { runId: string }
+      const view = await settledRun(ctx, started.runId)
+      const report = view.report as WorkflowReport
 
       expect(report.objective).toBe(objective)
       expect(report.objective).toHaveLength(chars)
@@ -256,7 +283,9 @@ describe('objective limit — planner-failure fallback path', () => {
       const ctx = newContext()
       ctx.engine.planner = 'fail'
       const objective = 'x'.repeat(chars)
-      const report = await ctx.tool.execute({ objective }, exec()) as WorkflowReport
+      const started = await ctx.tool.execute({ objective }, exec()) as { runId: string }
+      const view = await settledRun(ctx, started.runId)
+      const report = view.report as WorkflowReport
 
       expect(report.plan.source).toBe('fallback')
       expect(report.plan.error ?? '').toContain('planner failed')

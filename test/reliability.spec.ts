@@ -92,6 +92,7 @@ class FakeContext {
   readonly listeners = new Map<string, (payload: unknown, next: () => Promise<unknown>) => Promise<unknown>>()
   readonly toolsByName = new Map<string, ExecutableTool>()
   get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
   readonly engine = new FakeEngine()
 
   readonly tools = {
@@ -149,6 +150,26 @@ function session(id = 'sess-reliability'): Session {
 /** Messages the gate delivered through the agent, in order. */
 const delivered: string[] = []
 
+/** The subset of a background run view these tests read. */
+interface RunView {
+  runId: string
+  status: string
+  report?: { status: string, tasks: unknown[] }
+}
+
+const readRun = async (ctx: FakeContext, runId: string): Promise<RunView> =>
+  await ctx.status!.execute({ run_id: runId }, exec()) as unknown as RunView
+
+/** Read a background run, polling until it leaves `running`. */
+async function settledRun(ctx: FakeContext, runId: string): Promise<RunView> {
+  let view = await readRun(ctx, runId)
+  await vi.waitFor(async () => {
+    view = await readRun(ctx, runId)
+    if (view.status === 'running') throw new Error('run is still running')
+  }, { timeout: 10_000 })
+  return view
+}
+
 function agentOf(target: Session): Record<string, unknown> {
   return {
     session: target,
@@ -174,21 +195,24 @@ function exec(signal: AbortSignal = new AbortController().signal, delegationDept
 /* --------------------------------------------------------------- guarantees -- */
 
 describe('reliability: cancellation and deadlines', () => {
-  it('reports a deliberate stop as cancelled instead of blaming configuration', async () => {
+  it('keeps a background run alive when the caller aborts its turn, and stops it on unload', async () => {
     const ctx = new FakeContext()
     ctx.engine.hang = true
-    apply(ctx as never, { maxConcurrency: 1})
+    apply(ctx as never, { maxConcurrency: 1 })
     const controller = new AbortController()
-    const pending = ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, exec(controller.signal))
-    await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') })
+    const started = await ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, exec(controller.signal)) as { runId: string }
+    await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') }, { timeout: 5_000 })
+    // Background is the only mode: the turn signal is not a cancellation source,
+    // so the run is still live after the caller walks away.
     controller.abort()
-    // The tool contract reports the stop as an error, and the engine run is
-    // cancelled rather than left burning child agents.
-    await expect(pending).rejects.toThrow(/cancelled/)
-    expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
+    expect(ctx.engine.runs[0]!.cancel).not.toHaveBeenCalled()
+    expect((await readRun(ctx, started.runId)).status).toBe('running')
     // The run's name is the GUI node's title, and a supplied plan makes it carry
     // the task count (t44, plan D from t43).
     expect(ctx.engine.runs[0]!.meta.name).toBe('任务团队 · 1 个任务')
+    // The plugin lifetime is the one owner that can stop it.
+    await ctx.dispose()
+    expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
   })
 
   it('turns a deadline into an infrastructure report instead of an exception', async () => {
@@ -338,11 +362,12 @@ describe('reliability: unload and reload', () => {
     const ctx = new FakeContext()
     ctx.engine.hang = true
     apply(ctx as never, { maxConcurrency: 1 })
-    const pending = ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, exec())
-    await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') })
+    const started = await ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, exec()) as { runId: string }
+    await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') }, { timeout: 5_000 })
     await ctx.dispose()
     expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
-    await expect(pending).rejects.toThrow(/unloaded|cancelled/)
+    // No ownerless record: the run number is unknown once the plugin is gone.
+    await expect(ctx.status!.execute({ run_id: started.runId }, exec())).rejects.toThrow(/no workflow run/)
     await expect(ctx.tool!.execute({ objective: 'again' }, exec())).rejects.toThrow(/unloaded/)
   })
 
@@ -374,7 +399,8 @@ describe('reliability: run records', () => {
       ctx.engine.failFirstWorker = true
       apply(ctx as never, { maxConcurrency: 1, roles: { worker: [{ model: 'w1' }, { model: 'w2' }] } })
       const target = session('sess-records-true')
-      await ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, { ...exec(), agent: agentOf(target) })
+      const started = await ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, { ...exec(), agent: agentOf(target) }) as { runId: string }
+      await settledRun(ctx, started.runId)
       return ledgerOf(target)
     }
     expect(await run()).toHaveLength(1)
@@ -449,11 +475,12 @@ describe('reliability: wiring the live configuration and the category vocabulary
     // Two tasks against a load-time snapshot of maxTasks=1 would be refused; the
     // live reader is raised first, so the call is accepted.
     maxTasks = 3
-    const report = await ctx.tool!.execute({
+    const started = await ctx.tool!.execute({
       objective: 'do two things',
       tasks: [callerTask('a'), callerTask('b')],
-    }, exec()) as { status: string, tasks: unknown[] }
-    expect(report.tasks).toHaveLength(2)
+    }, exec()) as { runId: string }
+    const view = await settledRun(ctx, started.runId)
+    expect(view.report?.tasks).toHaveLength(2)
   })
 
   it('uses the live roles chain for a tool-started run, not the load-time snapshot', async () => {
@@ -471,7 +498,7 @@ describe('reliability: wiring the live configuration and the category vocabulary
     workerModel = 'wb/cn:deepseek-v4.1-flash'
     const target = session('sess-live-roles')
     await ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, { ...exec(), agent: agentOf(target) })
-    await vi.waitFor(() => { if (ctx.engine.startCalls.length === 0) throw new Error('run did not start') })
+    await vi.waitFor(() => { if (ctx.engine.startCalls.length === 0) throw new Error('run did not start') }, { timeout: 5_000 })
     const args = ctx.engine.startCalls[0]!.args as { roles: { worker: { model: string }[] } }
     expect(args.roles.worker[0]!.model).toBe('wb/cn:deepseek-v4.1-flash')
   })

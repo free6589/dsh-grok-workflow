@@ -1,3 +1,27 @@
+## 2026-11-29 — 双记竞态修复交接（dedup，`fix/bg-only-38` commit `035651b`，未合未推未发版）
+
+- **From:** agent-79 · **To:** lead
+- **做了什么**：引擎 `startActivation` 在调用前按父会话开 spawn 窗口、回执里认领 childId、`finally` 关窗；翻译层在窗口内按住未知子代理的行，同 childId 只留引擎那一行。新增两条回归：抢跑的引擎子代理只出一行、窗口内先说话的外来子代理照常成行。提交 `035651b`（15 文件 `+296 −20`）。
+- **证据**：`.rsi/evidence/bg-only-38/dedup/README.md` + red/green/typecheck/lint/targeted-specs/build/verify-lib；先红 `1 failed`（两行）→ 后绿 `17 passed`；门禁 tsc 0、lint 0err/15warn、相关 7 文件 210 例、verify:lib 353 文件逐字节一致。
+- **没做**：未合入、未 push、未打 tag、未发版；真机 soak `NOT_RUN`；全量 `npm test`/`npm run ci` 留给发版轮；未碰 live、未重启。
+- **注意**：同分支「开关家规」「值班表」两块当时未提交，且与本块共用四个文件；本块只在隔离树挑双记改动后用 `git apply --cached` 落地，其余改动原样留在工作树。实现中修掉 `specParentId` 的 `TS2352`（已随本提交）。
+- **下一步**：lead 审 diff 后决定合流；合前隔离 home 冒烟：外部子代理那行只有一条、引擎子代理抢跑不双记。
+
+## 2026-11-29 — grok_workflow 只后台跑交接（bg-run，`fix/bg-only-38`，未合未推未发版）
+
+- **From:** agent-62 · **To:** lead
+- **做了什么**：把 `grok_workflow` 改成后台唯一模式：`execute()` 同步做容量检查（`assertRunCapacity`）后由新增的
+  `src/background.ts` 铸运行号并立刻返回；`runWorkflow` 不再接收 `exec.signal`，跑活儿归插件生命周期；新增
+  `<toolName>_status` 查询工具（运行号 / 列表 / `wait_ms`）；`disposeActiveState` 里调用 `state.background.shutdown()`
+  标记取消并清空；工具去掉宿主 `timeoutMs`（后台不转发 `exec.signal`，保留即谎报契约）。四份既有 spec 按新契约改写，
+  新增 `test/background-runs.spec.ts`（立即返回 / 不随轮取消 / 跑完可查 / 卸载取消 / 容量同步拒绝 / 无宿主 deadline）。
+- **证据**：`.rsi/evidence/bg-only-38/bg-run/README.md` + `typecheck.txt` / `lint.txt` / `vitest-full.txt` / `git-commit.txt`；
+  改动文件 `src/background.ts`（新）、`src/index.ts`、`src/run.ts`、四份 spec + 新 spec、`CHANGELOG.md`、记忆三份。
+- **没做**：未合入、未 push、未打 tag、未发版；**真机 soak `NOT_RUN`**（未 fork profile、未碰 live `~/.dsh`、未重启 3080）；
+  没重引入旧的 `agent.followup` relay 交付（该链路已在 `refactor(m3.4)` 作为死代码删除）。
+- **下一步**：lead 审 diff 后决定合流；合前在隔离 home fork 当前 web profile 装本分支包做用户视角冒烟：
+  发一句长活儿 → 调用立刻回运行号且会话能继续聊 → 进度页实时 → `grok_workflow_status` 取到报告 → 卸载/停用后旧运行号查不到。
+
 ## 2026-11-29 — 外部子代理翻译层重做交接（redo-external 后台完成，feat/external-bridge-redo，未合未推）
 
 - **From:** redo-external · **To:** lead

@@ -26,12 +26,17 @@ import {
 } from '../src/external.js'
 import {
   PROGRESS_AGENT_IMAGE,
+  PROGRESS_VIOLATION,
   PROGRESS_AGENT_START,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
+  hasPendingEngineSpawn,
+  releasePendingEngineSpawn,
   rememberOwnedChild,
+  rememberPendingEngineSpawn,
 } from '../src/records.js'
-import{ foldProgressRuns } from '../src/progress-tab.js'
+import { setMode } from '../src/mode.js'
+import { foldProgressRuns } from '../src/progress-tab.js'
 
 /** The header of one subagent child, in the shape the harness writes it. */
 function childHeader(id: string, parentId: string) {
@@ -293,6 +298,53 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(recordsOf(seen.parent).filter((record) => record.type === PROGRESS_AGENT_START)).toHaveLength(1)
   })
 
+  it('writes one row per engine child even when its first event beats every claim (panel-fixes-37 race)', () => {
+    const raced = setUp()
+    // The run the reader is watching, as the ffba6eca sample had it open.
+    raced.host.record(raced.parent, PROGRESS_RUN_START,{  runId: 'run-37', name: '任务团队' })
+    // The twin engine starts spawning under this parent: the window opens before the child exists.
+    rememberPendingEngineSpawn('parent-1')
+    expect(hasPendingEngineSpawn('parent-1')).toBe(true)
+    const kid = child(raced.host, 'af937915-253b-43d0-b135-38f9bafaab51')
+    // The child's first event arrives while the activation is still in flight — the race the
+    // sample logged: the bridge used to answer it with a 外部子代理 row of its own.
+    raced.host.emit('session/event', kid,{  type: 'turn/start', data:{  turn: 1 } })
+    // The receipt names the child: the engine claims it and the window closes.
+    rememberOwnedChild('af937915-253b-43d0-b135-38f9bafaab51')
+    releasePendingEngineSpawn('parent-1')
+    expect(hasPendingEngineSpawn('parent-1')).toBe(false)
+    // The child keeps talking, then the engine's own row lands with the real label.
+    raced.host.emit('session/event', kid,{  type: 'turn/end', data:{  turn: 1, reason:{  kind: 'completed' } } })
+    raced.host.record(raced.parent, PROGRESS_AGENT_START, {
+      runId: 'run-37', seq: 1, label: '执行', childId: 'af937915-253b-43d0-b135-38f9bafaab51',
+    })
+    const starts = recordsOf(raced.parent).filter((record) => record.type === PROGRESS_AGENT_START)
+    expect(starts).toHaveLength(1)
+    expect(starts[0]?.data).toMatchObject({ runId: 'run-37', seq: 1, label: '执行', childId: 'af937915-253b-43d0-b135-38f9bafaab51' })
+    // No settle of the bridge's own may exist either: the race wrote its failed 外部子代理 end.
+    expect(recordsOf(raced.parent).some((record) => record.type === 'plugin:grok-workflow/progress/agent-end')).toBe(false)
+  })
+
+  it('still writes a truly foreign child that spoke during an engine spawn window', () => {
+    const mixed = setUp()
+    rememberPendingEngineSpawn('parent-1')
+    // A tool-spawned child, not the engine's: it first speaks inside the window.
+    const foreign = child(mixed.host, 'child-tool')
+    mixed.host.emit('session/event', foreign,{  type: 'turn/start', data:{  turn: 1 } })
+    releasePendingEngineSpawn('parent-1')
+    // The window is closed; the child's next event opens its row and the turn settles it.
+    mixed.host.emit('session/event', foreign, {
+      type: 'user/message',
+      data:{  role: 'user', content:[{ type: 'text', text: '继续' }] },
+    })
+    mixed.host.emit('session/event', foreign,{  type: 'turn/end', data:{  turn: 1, reason:{  kind: 'completed' } } })
+    const starts = recordsOf(mixed.parent).filter((record) => record.type === PROGRESS_AGENT_START)
+    expect(starts).toHaveLength(1)
+    expect(starts[0]?.data).toMatchObject({ childId: 'child-tool', label: LABEL })
+    const ends = recordsOf(mixed.parent).filter((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    expect(ends[0]?.data['outcome']).toBe('completed')
+  })
+
   it('ignores a top-level session, and a child whose parent cannot be reached', () => {
     const{ host, parent } = setUp()
     const top = Session.create('top-level' as never)
@@ -317,6 +369,35 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(end?.data['outcome']).toBe('failed')
     expect(records.find((record) => record.type === PROGRESS_RUN_END)?.data['stopReason']).toBe('error')
     expect(records.some((record) => record.type === PROGRESS_AGENT_IMAGE)).toBe(false)
+  })
+
+  it('records a house-rule violation for a bare child when the switch is on, and nothing when off or joined', () => { 
+    const on = setUp()
+    const record = { v: 1 as const, enabled: true, turn: 1, setBy: 'test' }
+    expect(setMode(on.parent, record).ok).toBe(true)
+    const kid = child(on.host, 'child-rule')
+    const turnStart = { type: 'turn/start', data: { turn: 1 } }
+    on.host.emit('session/event', kid, turnStart)
+    const records = recordsOf(on.parent)
+    const violation = records.find((entry) => entry.type === PROGRESS_VIOLATION)
+    const expected = { runId: externalRunId('child-rule'), childId: 'child-rule', label: LABEL }
+    expect(violation?.data).toEqual(expected)
+    const mapped = records.map(function (entry, index) { return Object.assign({}, entry, { seq: index, time: 1_000 + index }) })
+    const [run] = foldProgressRuns(mapped)
+    const first = { childId: 'child-rule', label: LABEL }
+    expect(run?.violations?.[0]).toMatchObject(first)
+
+    const off = setUp()
+    const kid2 = child(off.host, 'child-off')
+    off.host.emit('session/event', kid2, turnStart)
+    expect(recordsOf(off.parent).some((entry) => entry.type === PROGRESS_VIOLATION)).toBe(false)
+
+    const joined = setUp()
+    const started = { runId: 'run-live', name: '任务团队' }
+    joined.host.record(joined.parent, PROGRESS_RUN_START, started)
+    const kid3 = child(joined.host, 'child-joined')
+    joined.host.emit('session/event', kid3, turnStart)
+    expect(recordsOf(joined.parent).some((entry) => entry.type === PROGRESS_VIOLATION)).toBe(false)
   })
 
   it('writes nothing at all for a conversation with no foreign activity', () => {

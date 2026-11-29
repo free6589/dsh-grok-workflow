@@ -1,0 +1,3 @@
+client bundle assembled: 462334 bytes → src/client/index.js
+client bundle: 470653 bytes → lib/client.js
+lib/ at 747e8aa is the build of src/ at 747e8aa (353 files, byte-identical)

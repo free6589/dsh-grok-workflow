@@ -1,0 +1,30 @@
+[
+ {
+  "seq": 5422,
+  "nodeState": "failed",
+  "recovered": [],
+  "failureCount": 1
+ },
+ {
+  "seq": 5424,
+  "nodeState": "failed",
+  "recovered": [],
+  "failureCount": 1
+ },
+ {
+  "seq": 5449,
+  "nodeState": "failed",
+  "recovered": [
+   2
+  ],
+  "failureCount": 1
+ },
+ {
+  "seq": 5451,
+  "nodeState": "failed",
+  "recovered": [
+   2
+  ],
+  "failureCount": 1
+ }
+]

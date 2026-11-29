@@ -27,11 +27,12 @@ import {
   PROGRESS_RUN_START,
   PROGRESS_SUMMARY_FINAL,
   PROGRESS_SUMMARY_REJECTED,
+  PROGRESS_VIOLATION,
   createWorkflowProgressRecorder,
 } from '../src/records.js'
 import { PROGRESS_EVENT_TYPES } from '../src/progress-tab.js'
 
-/** The eleven facts a run writes, in fold order (the last added: a foreign child's pictures). */
+/** The twelve facts a run writes, in fold order (the last added: the house-rule bypass mark). */
 const NINE = [
   PROGRESS_RUN_START,
   PROGRESS_AGENT_START,
@@ -43,6 +44,7 @@ const NINE = [
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_END,
   PROGRESS_AGENT_IMAGE,
+  PROGRESS_VIOLATION,
   PROGRESS_RUN_END,
 ] as const
 
@@ -79,11 +81,11 @@ function recordFullRun(session: SessionType): string[] {
 }
 
 describe('session-poison-events: progress writes never poison the log', () => {
-  it('all eleven lifecycle names live under the plugin record namespace', () => {
+  it('all twelve lifecycle names live under the plugin record namespace', () => {
     for (const type of NINE) {
       expect(type.startsWith('plugin:grok-workflow/progress/')).toBe(true)
     }
-    // The routing whitelist carries the same eleven, entry for entry: an event
+    // The routing whitelist carries the same twelve, entry for entry: an event
     // named only here is routed away before the fold ever sees it.
     expect([...PROGRESS_EVENT_TYPES]).toEqual([...NINE])
   })

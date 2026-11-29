@@ -16,7 +16,11 @@
  *   its parent (`header.parentSession`). A child this plugin's engine opened is skipped:
  *   `records.ts` claims every child id it writes a row for ({@link isOwnedChild}), and this
  *   layer also claims a child id the moment it sees that row go by, so one call can never
- *   be two rows.
+ *   be two rows. A claim lands after the engine's row, though, and a child's first event
+ *   can beat that row: while the engine's spawn seam has an activation in flight for the
+ *   parent (`hasPendingEngineSpawn`), this layer holds an unknown child's row instead of
+ *   racing the claim — the race that wrote one 外部子代理 row beside every engine row in
+ *   the panel-fixes-37 sample.
  * - **Join the run the reader is looking at, or open one.** When the parent has a workflow
  *   run still open, the child becomes one more row inside it (its own phase, so the page
  *   draws it as a card of its own) instead of displacing it — the page shows one run at a
@@ -45,10 +49,13 @@ import {
   PROGRESS_IMAGE_MEDIA_TYPES,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
+  PROGRESS_VIOLATION,
+  hasPendingEngineSpawn,
   isOwnedChild,
   normalizeProgressRecord,
 } from './records.js'
 import type { ProgressImageRef } from './records.js'
+import { readModeRecord } from './mode.js'
 import { redactError } from './redact.js'
 
 /** Prefix of the run id this layer opens for a child that had no run to join. */
@@ -426,6 +433,30 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     return undefined
   }
 
+  /**
+   * Mark one standalone foreign child as a house-rule violation, when the rule is on.
+   *
+   * The rule is a prompt-layer instruction (`src/house-rules.ts`): it cannot veto a tool
+   * call, so the plugin records the bypass instead of pretending to prevent it. Only the
+   * parent session's own toggle counts — the same record the composer switch reads — and
+   * only a child that had no workflow run to join is marked: a joined child is work that
+   * went through this plugin. A read that throws is reported once and changes nothing.
+   * @param parent - the conversation the child hangs under.
+   * @param runId - the standalone run this layer opened for it.
+   * @param childId - the child session that did the work.
+   * @param label - the row label the page draws for it.
+   */
+  const recordViolation = (parent: Session, runId: string, childId: string, label: string): void => {
+    let on = false
+    try {
+      on = readModeRecord(parent)?.enabled === true
+    } catch (error) {
+      warnOnce(childId, "house-rule check failed for session " + String(parent.id) + ": " + redactError(error))
+      return
+    }
+    if (!on) return
+    append(parent, PROGRESS_VIOLATION, { runId, childId, label })
+  }
   /** Open the row (joining an open run, or opening a standalone one) and track it. */
   const openChild = (childId: string, parentId: string): TrackedChild | undefined => {
     const parent = sessionOf(parentId)
@@ -443,6 +474,10 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     const seq = nextExternalSeq(state.seqHigh)
     if (!append(parent, PROGRESS_AGENT_START, { runId, seq, label, phase: label, childId })) return undefined
     state.seqHigh = seq
+    // House-rule check (post hoc): a foreign child that opened with no workflow run to join
+    // is exactly the bypass the rule forbids, and only a parent whose own switch is on gets
+    // the mark. A child that joined a live run did go through the plugin and is left alone.
+    if (joined === undefined) recordViolation(parent, runId, childId, label)
     const child: TrackedChild = {
       parentId,
       runId,
@@ -519,6 +554,13 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     try {
       let child = children.get(sessionId)
       if (child === undefined) {
+        // A workflow-engine child's row opens from the engine side, and its first event can
+        // beat every claim — the race that wrote one 外部子代理 row beside every engine row
+        // (the panel-fixes-37 sample). While one of this parent's engine spawns is still in
+        // flight, this child may yet be that child: hold the row instead of racing it. The
+        // window is the spawn seam's own span (receipt or failure), so a truly foreign child
+        // only loses the row-opportunity of the events inside it and speaks again right after.
+        if (hasPendingEngineSpawn(parentId)) return
         child = openChild(sessionId, parentId)
         if (child === undefined) return
       }

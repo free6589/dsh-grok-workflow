@@ -1,0 +1,215 @@
+/**
+ * Background-only tool contract (requirement §8).
+ *
+ * `grok_workflow` used to own the whole run: `execute()` awaited `runWorkflow`, so
+ * the conversation was busy for the entire run. These tests pin the replacement
+ * contract at the plugin boundary:
+ *
+ * 1. the call returns a run id before the engine settles;
+ * 2. the caller's turn signal does not cancel the run (only the plugin lifetime does);
+ * 3. the settled report is readable through the query tool;
+ * 4. an unload cancels the live run and drops the record, leaving no ownerless work.
+ *
+ * The engine is a fake (a run that never settles unless the test releases it), but
+ * `apply()`, the tool registry, the real `runWorkflow`, the registry and the
+ * disposer are the shipped ones.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import { apply } from '../src/index.js'
+import type { WorkflowStartRequest } from '@deepseek-ai/dsh-workflow'
+import { callerTask, execution, task, verification } from './fixtures.js'
+import { runWorkflowScript, roleOf } from './helpers.js'
+
+interface ExecutableTool {
+  name: string
+  execute(args: Record<string, unknown>, exec: Record<string, unknown>): Promise<unknown>
+  output: { render(args: unknown, value: unknown): { type: string; text: string }[] }
+  timeoutMs?: number
+}
+
+interface RunView {
+  runId: string
+  status: string
+  elapsedMs: number
+  objective: string
+  report?: { status: string; tasks: { status: string }[] }
+  error?: string
+}
+
+class FakeEngine {
+  readonly startCalls: WorkflowStartRequest[] = []
+  readonly runs: FakeRun[] = []
+  autoRun = false
+  startGate: Promise<void> | undefined
+
+  async start(request: WorkflowStartRequest): Promise<FakeRun> {
+    this.startCalls.push(request)
+    if (this.startGate) await this.startGate
+    const run = new FakeRun(request)
+    this.runs.push(run)
+    request.signal?.addEventListener('abort', () => { run.cancel('signal aborted') }, { once: true })
+    if (this.autoRun) {
+      const tasks = (request.args as { tasks?: ReturnType<typeof task>[] }).tasks ?? [task('a')]
+      const result = await runWorkflowScript(request.script, request.args as Record<string, unknown>, async (_prompt, options) => {
+        if (roleOf(options.label) === 'worker') return execution('work done')
+        if (roleOf(options.label) === 'verifier') return verification(tasks[0]!)
+        if (roleOf(options.label) === 'planner') return { tasks }
+        throw new Error('unexpected label ' + options.label)
+      })
+      run.complete(result.report)
+    }
+    return run
+  }
+}
+
+class FakeRun {
+  readonly id = 'run-test'
+  readonly meta: WorkflowStartRequest['meta']
+  readonly cancel = vi.fn((_reason?: string) => {
+    this.resolve({ value: null, stopReason: 'cancelled', agentsStarted: 0 })
+  })
+  readonly dispose = vi.fn(async () => {})
+  readonly result: Promise<{ value: unknown; stopReason: string; agentsStarted: number }>
+  private resolve!: (value: { value: unknown; stopReason: string; agentsStarted: number }) => void
+
+  constructor(request: WorkflowStartRequest) {
+    this.meta = request.meta
+    this.result = new Promise(resolve => { this.resolve = resolve })
+  }
+
+  complete(value: unknown): void {
+    this.resolve({ value, stopReason: 'completed', agentsStarted: 2 })
+  }
+}
+
+class FakeContext {
+  readonly effects: (() => Promise<void> | void)[] = []
+  readonly warnings: string[] = []
+  readonly toolsByName = new Map<string, ExecutableTool>()
+  get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
+  promptSections: unknown[] = []
+  readonly engine = new FakeEngine()
+  readonly tools = {
+    register: (tool: ExecutableTool) => {
+      this.toolsByName.set(tool.name, tool)
+      return () => { if (this.toolsByName.get(tool.name) === tool) this.toolsByName.delete(tool.name) }
+    },
+  }
+
+  readonly systemPrompt = {
+    section: (section: unknown) => { this.promptSections.push(section); return () => {} },
+    getSectionOrder: () => 2600,
+  }
+
+  readonly logger = () => ({ warn: (message: string) => { this.warnings.push(message) } })
+  readonly workflowEngine = this.engine
+  readonly on = (): (() => void) => () => {}
+
+  effect(installer: () => () => Promise<void> | void): () => Promise<void> | void {
+    const disposer = installer()
+    this.effects.push(disposer)
+    return disposer
+  }
+
+  async dispose(): Promise<void> {
+    for (const disposer of this.effects.splice(0).reverse()) await disposer()
+  }
+}
+
+function exec(signal = new AbortController().signal, delegationDepth = 0): Record<string, unknown> {
+  return {
+    agent: { session: { header: { delegationDepth } } },
+    signal,
+    callId: 'call',
+    rootCallId: 'call',
+    name: 'grok_workflow',
+    token: {},
+  }
+}
+
+/** Read one run through the query tool, waiting up to a second for it to settle. */
+async function readRun(ctx: FakeContext, runId: string): Promise<RunView> {
+  return await ctx.status!.execute({ run_id: runId, wait_ms: 1_000 }, exec()) as unknown as RunView
+}
+
+describe('background-only workflow tool', () => {
+  it('returns a run id immediately while the engine is still working', async () => {
+    const ctx = new FakeContext()
+    apply(ctx as never, {})
+    let release!: () => void
+    ctx.engine.startGate = new Promise(resolve => { release = resolve })
+    const started = await ctx.tool!.execute({ objective: 'long background objective' }, exec()) as unknown as { runId: string; status: string }
+    expect(started.status).toBe('running')
+    expect(started.runId).toMatch(/^wfg-/)
+    // The engine was asked to start and has not settled: the call still returned.
+    expect(ctx.engine.startCalls).toHaveLength(1)
+    expect(ctx.engine.runs).toHaveLength(0)
+    const live = await ctx.status!.execute({ run_id: started.runId }, exec()) as unknown as RunView
+    expect(live.status).toBe('running')
+    expect(live.objective).toBe('long background objective')
+    release()
+    await readRun(ctx, started.runId)
+    await ctx.dispose()
+  })
+
+  it('does not cancel the run when the caller aborts its turn signal', async () => {
+    const ctx = new FakeContext()
+    apply(ctx as never, {})
+    const controller = new AbortController()
+    const started = await ctx.tool!.execute({ objective: 'survives the turn' }, exec(controller.signal)) as unknown as { runId: string }
+    await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') })
+    controller.abort()
+    // The run belongs to the plugin, not to the turn: an aborted turn signal is
+    // not one of its cancellation sources any more.
+    expect(ctx.engine.runs[0]!.cancel).not.toHaveBeenCalled()
+    const live = await ctx.status!.execute({ run_id: started.runId }, exec()) as unknown as RunView
+    expect(live.status).toBe('running')
+    await ctx.dispose()
+  })
+
+  it('makes the settled report readable through the query tool', async () => {
+    const ctx = new FakeContext()
+    ctx.engine.autoRun = true
+    apply(ctx as never, {})
+    const started = await ctx.tool!.execute({ objective: 'do the thing', tasks: [callerTask('a')] }, exec()) as unknown as { runId: string }
+    const view = await readRun(ctx, started.runId)
+    expect(view.status).toBe('completed')
+    expect(view.report?.status).toBe('completed')
+    expect(view.report?.tasks[0]?.status).toBe('verified')
+    const rendered = ctx.status!.output.render({}, view)
+    expect(rendered[0]!.text).toContain('completed')
+    await ctx.dispose()
+  })
+
+  it('cancels the live run and drops the record when the plugin unloads', async () => {
+    const ctx = new FakeContext()
+    apply(ctx as never, {})
+    const started = await ctx.tool!.execute({ objective: 'long objective' }, exec()) as unknown as { runId: string }
+    await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') })
+    const run = ctx.engine.runs[0]!
+    await ctx.dispose()
+    expect(run.cancel).toHaveBeenCalled()
+    expect(run.dispose).toHaveBeenCalled()
+    // No ownerless record survives the unload: the old run number is unknown now.
+    await expect(ctx.status!.execute({ run_id: started.runId }, exec())).rejects.toThrow(/no workflow run/)
+  })
+
+  it('refuses a third run synchronously instead of minting a phantom run id', async () => {
+    const ctx = new FakeContext()
+    apply(ctx as never, {})
+    await ctx.tool!.execute({ objective: 'first' }, exec())
+    await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
+    await ctx.tool!.execute({ objective: 'second' }, exec())
+    await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(2))
+    await expect(ctx.tool!.execute({ objective: 'third' }, exec())).rejects.toThrow(/maxActiveRuns/)
+    await ctx.dispose()
+  })
+
+  it('carries no host tool deadline: the tool returns before the run can reach one', () => {
+    const ctx = new FakeContext()
+    apply(ctx as never, { timeoutMs: 3_600_000 })
+    expect(ctx.tool?.timeoutMs).toBeUndefined()
+    expect(ctx.status?.timeoutMs).toBeUndefined()
+  })
+})

@@ -1,0 +1,10 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/wt-dedup-38
+
+ ✓ test/external.spec.ts (17 tests) 22ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  16:56:47
+   Duration  483ms (transform 250ms, setup 0ms, import 300ms, tests 22ms, environment 0ms)
+

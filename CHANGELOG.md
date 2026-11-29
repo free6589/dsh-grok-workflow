@@ -5,6 +5,23 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- **同一个子代理只显示一行：修掉引擎和外部翻译层的双记竞态 / One row per subagent: fixed the double-record race between the engine and the external bridge** —
+  子代理抢在引擎登记之前说出第一句话时，过去会同时出现一条自己的工作行和一条「外部子代理」失败行。现在引擎开口期间翻译层会等登记落地，真正外来的子代理照常显示。
+  / When a subagent's first event beat the engine's own claim, the panel used to show both the engine's row and a
+  failed "external subagent" row. The bridge now holds unknown children while an engine spawn is in flight; genuinely
+  foreign subagents still get their row.
+
+- **grok_workflow 只后台跑：调用立刻返回运行号，跑完用 grok_workflow_status 取结果 / grok_workflow now runs only in the background** —
+  以前调一次要把整轮跑完（实测 12 分半），会话被占住没法说话。现在调用立刻返回一个运行号（`wfg-…`），
+  活儿在插件自己的后台继续跑，主会话马上空闲；进度页照常实时显示。跑完用新工具 `grok_workflow_status`
+  （带运行号；可选用 `wait_ms` 等一会儿）读状态与报告。取消只跟插件走：卸载/停用会取消活跃后台运行并清掉记录，
+  不再有前台/后台两种模式。
+  / A call used to own the whole run (12½ minutes measured) and kept the conversation busy. It now returns a run id
+  (`wfg-…`) immediately; the work continues in the plugin's own background, the conversation is free, and the progress
+  panel stays live. Read the state and report afterwards with the new `grok_workflow_status` tool (pass the run id; an
+  optional `wait_ms` waits a bounded time). Cancellation follows the plugin only: unloading it cancels the live runs and
+  drops their records. There is no foreground mode any more.
+
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 

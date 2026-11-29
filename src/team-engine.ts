@@ -31,6 +31,11 @@ import type { WorkflowEngine } from '@deepseek-ai/dsh-workflow'
 import type { ChildOutcome, ChildOutcomeLog, ChildTerminal } from './child-outcomes.js'
 import { childDeathRejection, childStopPhrase, createChildOutcomeLog, emptyChildOutcomeLog, roleOfChildTitle } from './child-outcomes.js'
 import { sessionPosition, sessionVerdict } from './child-evidence.js'
+import {
+  rememberOwnedChild,
+  releasePendingEngineSpawn,
+  rememberPendingEngineSpawn,
+} from './records.js'
 
 /** Code points a derived child label may occupy — the guest's own defaultLabel rule. */
 export const CHILD_LABEL_LIMIT = 48
@@ -56,10 +61,14 @@ export interface ActivationSpecView {
   prompt?: readonly { type?: string, text?: string }[]
   /** Flat shape, same provenance as {@link prompt}. */
   agentOptions?: { provider?: unknown, model?: unknown }
+  /** The parent the child attaches to, flat shape (an Agent, or a session holder). */
+  parent?: unknown
   /** Nested shape (engine contract harness, older host mirror). */
   request?: {
     prompt?: readonly { type?: string, text?: string }[]
     agentOptions?: { provider?: unknown, model?: unknown }
+    /** The parent, nested shape — what the installed engine's `startChild` sends. */
+    parent?: unknown
   }
 }
 
@@ -73,6 +82,42 @@ function promptBlocks(spec: ActivationSpecView): readonly { type?: string, text?
 /** The route options of an activation, whichever shape it arrived in. */
 function specRouteOptions(spec: ActivationSpecView): { provider?: unknown, model?: unknown } | undefined {
   return spec.agentOptions ?? spec.request?.agentOptions
+}
+
+/**
+ * The parent of an activation, whichever shape it arrived in.
+ *
+ * The installed engine's `startChild` nests it under `request` next to the
+ * prompt; a flat-spec host mirror carries it at the top level. The spawn window
+ * is keyed by the parent's session id, so a shape read alone would mark no
+ * window at all — the exact failure the seam test samples at the fake's seam.
+ * @param spec - the activation spec as the engine built it.
+ * @returns The parent object, or `undefined` when neither shape carries one.
+ */
+function activationParent(spec: ActivationSpecView): unknown {
+  if (spec.parent !== null && typeof spec.parent === 'object') return spec.parent
+  const nested = spec.request?.parent
+  return nested !== null && typeof nested === 'object' ? nested : undefined
+}
+
+/**
+ * The spec the underlying `startActivation` receives: the engine's own, with
+ * the parent exposed at the flat level when only the nested shape carried it.
+ *
+ * A copy, never a mutation of the engine's spec. The flat field is how every
+ * downstream reader of the spec — the session store that attributes the child,
+ * a wrapper installed over the raw seam — sees the parent without re-deriving
+ * the shape; when the flat field is already there (or there is no parent at
+ * all) the spec is returned unchanged, so the rewrite stays byte-neutral on
+ * the shapes that need no repair.
+ * @param spec - the activation spec as the engine built it.
+ * @returns The spec carrying the parent at the flat level.
+ */
+function withActivationParent<T extends ActivationSpecView>(spec: T): T {
+  if (spec.parent !== undefined && spec.parent !== null && typeof spec.parent === 'object') return spec
+  const nested = spec.request?.parent
+  if (nested === undefined || nested === null || typeof nested !== 'object') return spec
+  return { ...spec, parent: nested }
 }
 
 /**
@@ -138,6 +183,54 @@ type StartActivation = (spec: ActivationSpecView) => Promise<unknown>
 interface ActivationReceipt {
   childId?: unknown
   result?: unknown
+}
+
+/**
+ * The parent session id one activation spec names, or `undefined`.
+ *
+ * The spec crosses an engine seam, so the read is defensive like every other read
+ * here; a spec without a live parent has no window to open and no row to protect.
+ * @param spec - the activation spec, in either shape.
+ * @returns the parent session id, or `undefined`.
+ */
+function specParentId(spec: ActivationSpecView): string | undefined {
+  try {
+    const parent = (spec as unknown as Record<string, unknown>)['parent']
+    if (parent === null || typeof parent !== 'object') return undefined
+    // The live engine hands an Agent across, which carries its own id; the
+    // engine harness's stand-in nests it under session. Read both, live first.
+    // `spec` is the wrapper's own normalized copy (`withActivationParent`), so
+    // the flat field exists whenever either spec shape carried a parent.
+    const direct = (parent as Record<string, unknown>)['id']
+    if (typeof direct === 'string' && direct.trim() !== '') return direct
+    const session = (parent as Record<string, unknown>)['session']
+    const nested = session === null || typeof session !== 'object'
+      ? undefined
+      : (session as Record<string, unknown>)['id']
+    return typeof nested === 'string' && nested.trim() !== '' ? nested : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Claim the child one activation receipt names as the engine's own.
+ *
+ * The receipt is the earliest fact this seam sees - earlier than the recorder's
+ * row, which the engine only emits after its progress batch crosses the guest
+ * realm. A claim here is what lets the foreign-child bridge drop an engine child
+ * whose first event already went by: hasPendingEngineSpawn covers the window,
+ * this covers the child once it has a name. Never throws: the claim is a
+ * presentation guard.
+ * @param receipt - what `startActivation` returned.
+ */
+function claimActivationChild(receipt: unknown): void {
+  try {
+    const childId = field(receipt, 'childId')
+    if (childId !== undefined) rememberOwnedChild(childId)
+  } catch {
+    // A receipt this seam cannot read costs the claim, not the child.
+  }
 }
 
 /**
@@ -377,11 +470,28 @@ function labeledSubagents(subagents: object, outcomes: ChildOutcomeLog, lookupSe
       if (property === 'startActivation') {
         const start = Reflect.get(target, property, receiver) as StartActivation
         return async (spec: ActivationSpecView) => {
-          const receipt = await start.call(target, rewriteActivationLabel(spec))
-          // Recorded from the engine's own receipt, and refused on a *copy*: the
-          // ledger needs the settlement even when the guest is told it failed.
-          observeActivation(outcomes, spec, receipt, lookupSession)
-          return refusedReceipt(receipt, spec, lookupSession)
+          // The spec the underlying start sees: the engine's own, with the parent
+          // hoisted to the flat level when the engine nested it under `request`
+          // (the installed engine does). Every parent read below is on this copy.
+          const activated = withActivationParent(spec)
+          // The spawn window: from here until the receipt names the child, the
+          // bridge cannot tell this child from a tool-spawned one, and the child's
+          // first event beats every claim (the panel-fixes-37 double row). Marking
+          // the parent lets the bridge hold unknown children across that window;
+          // the receipt then claims the child by id. A spawn that fails releases
+          // the window in the finally clause below.
+          const parentId = specParentId(activated)
+          if (parentId !== undefined) rememberPendingEngineSpawn(parentId)
+          try {
+            const receipt = await start.call(target, rewriteActivationLabel(activated))
+            claimActivationChild(receipt)
+            // Recorded from the engine's own receipt, and refused on a *copy*: the
+            // ledger needs the settlement even when the guest is told it failed.
+            observeActivation(outcomes, spec, receipt, lookupSession)
+            return refusedReceipt(receipt, spec, lookupSession)
+          } finally {
+            if (parentId !== undefined) releasePendingEngineSpawn(parentId)
+          }
         }
       }
       return Reflect.get(target, property, receiver)

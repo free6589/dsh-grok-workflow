@@ -12,6 +12,20 @@ interface ExecutableTool {
   timeoutMs?: number
 }
 
+/** The subset of a background run view these boundary tests read. */
+interface RunView {
+  runId: string
+  status: string
+  objective: string
+  report?: {
+    status: string
+    objective: string
+    errors: { phase: string; message: string }[]
+    tasks: { status: string }[]
+  }
+  error?: string
+}
+
 class FakeEngine {
   readonly startCalls: WorkflowStartRequest[] = []
   readonly runs: FakeRun[] = []
@@ -67,6 +81,7 @@ class FakeContext {
   readonly warnings: string[] = []
   readonly toolsByName = new Map<string, ExecutableTool>()
   get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
   promptSections: unknown[] = []
   readonly engine = new FakeEngine()
   readonly tools = {
@@ -110,40 +125,60 @@ function exec(signal = new AbortController().signal, delegationDepth = 0): Recor
   }
 }
 
+/** Read one background run without waiting. */
+const readRun = async (ctx: FakeContext, runId: string): Promise<RunView> =>
+  await ctx.status!.execute({ run_id: runId }, exec()) as unknown as RunView
+
+/** Read one background run, polling until it leaves `running` (or the wait fails). */
+async function settledRun(ctx: FakeContext, runId: string): Promise<RunView> {
+  let view = await readRun(ctx, runId)
+  await vi.waitFor(async () => {
+    view = await readRun(ctx, runId)
+    if (view.status === 'running') throw new Error('run is still running')
+  }, { timeout: 5_000 })
+  return view
+}
+
 describe('plugin lifecycle and tool boundary', () => {
-  it('registers the tool and prompt section, then executes through the workflow engine', async () => {
+  it('registers both tools and the prompt section, then runs through the workflow engine', async () => {
     const ctx = new FakeContext()
     ctx.engine.autoRun = true
     apply(ctx as never, { maxConcurrency: 2 })
     expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.status?.name).toBe('grok_workflow_status')
     expect(ctx.promptSections).toHaveLength(1)
-    const report = await ctx.tool!.execute({
+    const started = await ctx.tool!.execute({
       objective: 'do the thing',
       tasks: [callerTask('a')],
-    }, exec()) as { status: string; tasks: { status: string }[] }
-    expect(report.status).toBe('completed')
-    expect(report.tasks[0]!.status).toBe('verified')
+    }, exec()) as { runId: string; status: string }
+    // The call returns before the run settles: that is the only mode.
+    expect(started.status).toBe('running')
+    expect(started.runId).toMatch(/^wfg-/)
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('completed')
+    expect(view.report?.tasks[0]?.status).toBe('verified')
     expect(ctx.engine.startCalls).toHaveLength(1)
     expect(ctx.engine.startCalls[0]!.maxTotalAgents).toBeGreaterThan(0)
-    const rendered = ctx.tool!.output.render({}, report)
+    const rendered = ctx.status!.output.render({}, view)
     expect(rendered[0]!.text).toContain('COMPLETED')
+    await ctx.dispose()
   })
 
-  // Manual item Sec.2-1 ("运行时限默认还是 60 分钟，我要的是不限时"): "0 = unlimited"
-  // is only true end to end if the *host tool definition* carries no deadline
-  // either. `defineTool` rejects a non-positive number, so the registration omits
-  // the field for 0 and for a value past the setTimeout ceiling; a regression
-  // here would put a silent host-side cap back on an unbounded run.
-  it('arms no host tool deadline when the run deadline is unlimited (the default)', () => {
+  // The tool returns before the run can reach a deadline, so a host-side tool
+  // deadline would only lie about the contract (`defineTool{(timeoutMs})` asserts
+  // that the tool forwards `exec.signal`, which background mode deliberately does
+  // not do). Pinned for the default and for a configured run deadline.
+  it('carries no host tool deadline (the run deadline is the run\'s own bound)', () => {
     const ctx = new FakeContext()
     apply(ctx as never, {})
     expect(ctx.tool?.timeoutMs).toBeUndefined()
+    expect(ctx.status?.timeoutMs).toBeUndefined()
   })
 
-  it('gives the tool the run deadline plus 60 s of headroom when one is configured', () => {
+  it('carries no host tool deadline even when a run deadline is configured', () => {
     const ctx = new FakeContext()
     apply(ctx as never, { timeoutMs: 3_600_000 })
-    expect(ctx.tool?.timeoutMs).toBe(3_660_000)
+    expect(ctx.tool?.timeoutMs).toBeUndefined()
   })
 
   it('rejects recursive invocation from a subagent', async () => {
@@ -158,9 +193,10 @@ describe('plugin lifecycle and tool boundary', () => {
     apply(ctx as never)
     ctx.engine.autoRun = true
     const objective = 'x'.repeat(32000)
-    const report = await ctx.tool!.execute({ objective, tasks: [callerTask('a')] }, exec()) as { status: string; objective: string }
-    expect(report.status).toBe('completed')
-    expect(report.objective).toBe(objective)
+    const started = await ctx.tool!.execute({ objective, tasks: [callerTask('a')] }, exec()) as { runId: string }
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('completed')
+    expect(view.report?.objective).toBe(objective)
     await ctx.dispose()
   })
 
@@ -181,13 +217,16 @@ describe('plugin lifecycle and tool boundary', () => {
     expect(ctx.engine.startCalls).toHaveLength(0)
   })
 
-  it('clears the deadline timer when workflow startup rejects', async () => {
+  it('records a startup rejection as the run error and clears the deadline timer', async () => {
     const ctx = new FakeContext()
     apply(ctx as never, {})
     ctx.engine.startError = new Error('start failed')
     vi.useFakeTimers()
     try {
-      await expect(ctx.tool!.execute({ objective: 'startup failure' }, exec())).rejects.toThrow(/start failed/)
+      const started = await ctx.tool!.execute({ objective: 'startup failure' }, exec()) as { runId: string }
+      const view = await settledRun(ctx, started.runId)
+      expect(view.status).toBe('failed')
+      expect(view.error).toMatch(/start failed/)
       expect(vi.getTimerCount()).toBe(0)
     } finally {
       vi.useRealTimers()
@@ -196,87 +235,95 @@ describe('plugin lifecycle and tool boundary', () => {
     await ctx.dispose()
   })
 
-  it('enforces the fixed per-session run cap (maxActiveRuns=2, T4)', async () => {
+  it('enforces the fixed per-session run cap synchronously (maxActiveRuns=2, T4)', async () => {
     const ctx = new FakeContext()
     apply(ctx as never, {})
-    const first = ctx.tool!.execute({ objective: 'first' }, exec())
+    const first = await ctx.tool!.execute({ objective: 'first' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
-    const second = ctx.tool!.execute({ objective: 'second' }, exec())
+    const second = await ctx.tool!.execute({ objective: 'second' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(2))
+    // A refused admission never mints a run number: the cap is checked before the
+    // registry admits, so the caller learns at call time.
     await expect(ctx.tool!.execute({ objective: 'third' }, exec())).rejects.toThrow(/maxActiveRuns/)
+    expect((await readRun(ctx, first.runId)).status).toBe('running')
+    expect((await readRun(ctx, second.runId)).status).toBe('running')
     await ctx.dispose()
-    await expect(first).rejects.toThrow(/cancelled/)
-    await expect(second).rejects.toThrow(/cancelled/)
+    await expect(ctx.status!.execute({ run_id: first.runId }, exec())).rejects.toThrow(/no workflow run/)
   })
 
-  it('cancels a run that arrives after plugin unload during startup', async () => {
+  it('cancels a run admitted before unload that had not started yet', async () => {
     const ctx = new FakeContext()
     apply(ctx as never)
     let release!: () => void
     ctx.engine.startGate = new Promise(resolve => { release = resolve })
-    const pending = ctx.tool!.execute({ objective: 'startup then unload' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'startup then unload' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
     await ctx.dispose()
     release()
-    await expect(pending).rejects.toThrow(/unloaded|cancelled/)
+    await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
     const run = ctx.engine.runs[0]!
-    expect(run.cancel).toHaveBeenCalled()
+    await vi.waitFor(() => expect(run.cancel).toHaveBeenCalled())
     expect(run.dispose).toHaveBeenCalled()
+    // The registry is closed with the plugin: the old run number is unknown.
+    await expect(ctx.status!.execute({ run_id: started.runId }, exec())).rejects.toThrow(/no workflow run/)
   })
 
-  it('cancels and disposes active runs during plugin unload', async () => {
+  it('cancels and disposes active background runs during plugin unload', async () => {
     const ctx = new FakeContext()
     apply(ctx as never)
-    const pending = ctx.tool!.execute({ objective: 'long objective' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'long objective' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
     const run = ctx.engine.runs[0]!
     await ctx.dispose()
-    await expect(pending).rejects.toThrow(/cancelled/)
     expect(run.cancel).toHaveBeenCalled()
     expect(run.dispose).toHaveBeenCalled()
+    await expect(ctx.status!.execute({ run_id: started.runId }, exec())).rejects.toThrow(/no workflow run/)
   })
 
-  it('rejects a malformed successful workflow report instead of trusting it', async () => {
+  it('records a malformed successful report as a failed run instead of trusting it', async () => {
     const ctx = new FakeContext()
     apply(ctx as never)
-    const pending = ctx.tool!.execute({ objective: 'bad report' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'bad report' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
     ctx.engine.runs[0]!.complete({ schemaVersion: 1, status: 'completed', objective: 'bad report', plan: { source: 'caller', tasks: [] }, tasks: [] })
-    await expect(pending).rejects.toThrow(/unsupported schemaVersion|invalid workflow report/)
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('failed')
+    expect(JSON.stringify(view.report?.errors)).toMatch(/schemaVersion|invalid workflow report/)
     await ctx.dispose()
   })
 
   it('returns the canonical validated report and drops unknown engine fields', async () => {
     const ctx = new FakeContext()
     apply(ctx as never)
-    const pending = ctx.tool!.execute({ objective: 'canonical report' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'canonical report' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
     const request = ctx.engine.startCalls[0]!
     const fakeTasks = [task('a')]
     const result = await runWorkflowScript(request.script, request.args as Record<string, unknown>, async (_prompt, options) => {
       if (roleOf(options.label) === 'worker' && idOfPhase(options.phase) === 'a' && attemptOf(options.label) === 1) return execution('done')
       if (roleOf(options.label) === 'verifier' && idOfPhase(options.phase) === 'a' && attemptOf(options.label) === 1) return verification(fakeTasks[0]!)
-      throw new Error(`unexpected label ${options.label}`)
+      throw new Error('unexpected label ' + options.label)
     })
     const secret = ['sk', 'proj', 'FAKEEXAMPLE1234567890'].join('-')
     ctx.engine.runs[0]!.complete({ ...result.report, extra: { secret } })
-    const report = await pending as Record<string, unknown>
+    const view = await settledRun(ctx, started.runId)
+    const report = view.report as unknown as Record<string, unknown>
     expect(report).not.toHaveProperty('extra')
     expect(JSON.stringify(report)).not.toContain(secret)
     await ctx.dispose()
   })
 
-  it('rejects a complete-shaped report whose task status contradicts completed', async () => {
+  it('records a complete-shaped report whose task status contradicts completed as failed', async () => {
     const ctx = new FakeContext()
     apply(ctx as never)
-    const pending = ctx.tool!.execute({ objective: 'contradictory report', tasks: [callerTask('a')] }, exec())
+    const started = await ctx.tool!.execute({ objective: 'contradictory report', tasks: [callerTask('a')] }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
     const request = ctx.engine.startCalls[0]!
     const fakeTasks = [task('a')]
     const result = await runWorkflowScript(request.script, request.args as Record<string, unknown>, async (_prompt, options) => {
       if (roleOf(options.label) === 'worker' && idOfPhase(options.phase) === 'a' && attemptOf(options.label) === 1) return execution('done')
       if (roleOf(options.label) === 'verifier' && idOfPhase(options.phase) === 'a' && attemptOf(options.label) === 1) return verification(fakeTasks[0]!)
-      throw new Error(`unexpected label ${options.label}`)
+      throw new Error('unexpected label ' + options.label)
     })
     const taskReport = result.report.tasks[0]!
     const contradictory = {
@@ -292,7 +339,9 @@ describe('plugin lifecycle and tool boundary', () => {
       incomplete: [{ taskId: 'a', reason: 'contradictory failure' }],
     }
     ctx.engine.runs[0]!.complete(contradictory)
-    await expect(pending).rejects.toThrow(/completed requires every task to be verified/)
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('failed')
+    expect(JSON.stringify(view.report?.errors)).toMatch(/completed requires every task to be verified/)
     await ctx.dispose()
   })
 
@@ -305,21 +354,15 @@ describe('plugin lifecycle and tool boundary', () => {
       apply(ctx as never, { timeoutMs: 3_600_000 })
       let release!: () => void
       ctx.engine.startGate = new Promise(resolve => { release = resolve })
-      const pending = ctx.tool!.execute({ objective: 'startup never resolves before the deadline' }, exec())
+      const started = await ctx.tool!.execute({ objective: 'startup never resolves before the deadline' }, exec()) as { runId: string }
       await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
-
-      const raced = await Promise.race([
-        pending.then(report => ({ kind: 'settled' as const, report: report as { status: string; errors: { phase: string }[] } })),
-        vi.advanceTimersByTimeAsync(3_600_000 + 1_000).then(() => ({ kind: 'stuck' as const })),
-      ])
+      await vi.advanceTimersByTimeAsync(3_600_000 + 1_000)
       // Always release the fake engine so a regression fails cleanly instead of
       // leaving a pending promise behind for the rest of the suite.
       release()
-      const report = raced.kind === 'settled' ? raced.report : await pending as { status: string; errors: { phase: string }[] }
-
-      expect(raced.kind).toBe('settled')
-      expect(report.status).toBe('failed')
-      expect(report.errors[0]!.phase).toBe('Timeout')
+      const view = await settledRun(ctx, started.runId)
+      expect(view.status).toBe('failed')
+      expect(view.report?.errors[0]!.phase).toBe('Timeout')
       await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
       const lateRun = ctx.engine.runs[0]!
       await vi.waitFor(() => expect(lateRun.cancel).toHaveBeenCalled())
@@ -330,27 +373,20 @@ describe('plugin lifecycle and tool boundary', () => {
     }
   })
 
-  it('returns promptly when the caller cancels while workflow startup is pending', async () => {
+  it('keeps a background run alive when the caller cancels its turn signal', async () => {
+    // Background is the only mode: the turn signal is not a cancellation source.
     const ctx = new FakeContext()
     apply(ctx as never, {})
     let release!: () => void
     ctx.engine.startGate = new Promise(resolve => { release = resolve })
     const controller = new AbortController()
-    const pending = ctx.tool!.execute({ objective: 'caller cancels during startup' }, exec(controller.signal))
-      .then(() => 'resolved', () => 'rejected')
+    const started = await ctx.tool!.execute({ objective: 'caller cancels during startup' }, exec(controller.signal)) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
-
     controller.abort()
-    const raced = await Promise.race([
-      pending,
-      new Promise<string>(resolve => setTimeout(() => resolve('stuck'), 800)),
-    ])
     release()
-    expect(raced).toBe('rejected')
     await vi.waitFor(() => expect(ctx.engine.runs).toHaveLength(1))
-    const lateRun = ctx.engine.runs[0]!
-    expect(lateRun.cancel).toHaveBeenCalled()
-    expect(lateRun.dispose).toHaveBeenCalled()
+    expect(ctx.engine.runs[0]!.cancel).not.toHaveBeenCalled()
+    expect((await readRun(ctx, started.runId)).status).toBe('running')
     await ctx.dispose()
   })
 
@@ -363,13 +399,13 @@ describe('plugin lifecycle and tool boundary', () => {
       apply(ctx as never, { timeoutMs: 3_600_000 })
       let release!: () => void
       ctx.engine.startGate = new Promise(resolve => { release = resolve })
-      const pending = ctx.tool!.execute({ objective: 'late startup' }, exec())
+      const started = await ctx.tool!.execute({ objective: 'late startup' }, exec()) as { runId: string }
       await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
       await vi.advanceTimersByTimeAsync(3_600_000 + 1_000)
       release()
-      const report = await pending as { status: string; errors: { phase: string }[] }
-      expect(report.status).toBe('failed')
-      expect(report.errors[0]!.phase).toBe('Timeout')
+      const view = await settledRun(ctx, started.runId)
+      expect(view.status).toBe('failed')
+      expect(view.report?.errors[0]!.phase).toBe('Timeout')
       await vi.waitFor(() => expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled())
       await vi.waitFor(() => expect(ctx.engine.runs[0]!.dispose).toHaveBeenCalled())
       await ctx.dispose()
@@ -387,14 +423,14 @@ describe('plugin lifecycle and tool boundary', () => {
       apply(ctx as never, { timeoutMs: 3_600_000 })
       let release!: () => void
       ctx.engine.startGate = new Promise(resolve => { release = resolve })
-      const pending = ctx.tool!.execute({ objective: 'late rejection' }, exec())
+      const started = await ctx.tool!.execute({ objective: 'late rejection' }, exec()) as { runId: string }
       await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
       await vi.advanceTimersByTimeAsync(3_600_000 + 1_000)
       ctx.engine.startGateError = new Error('startup aborted')
       release()
-      const report = await pending as { status: string; errors: { phase: string }[] }
-      expect(report.status).toBe('failed')
-      expect(report.errors[0]!.phase).toBe('Timeout')
+      const view = await settledRun(ctx, started.runId)
+      expect(view.status).toBe('failed')
+      expect(view.report?.errors[0]!.phase).toBe('Timeout')
       await ctx.dispose()
     } finally {
       vi.useRealTimers()
@@ -409,10 +445,11 @@ describe('plugin lifecycle and tool boundary', () => {
     try {
       const ctx = new FakeContext()
       apply(ctx as never, { timeoutMs: 3_600_000 })
-      const pending = ctx.tool!.execute({ objective: 'too slow' }, exec())
-      const report = await vi.advanceTimersByTimeAsync(3_600_000 + 1_000).then(() => pending) as { status: string; errors: { phase: string }[] }
-      expect(report.status).toBe('failed')
-      expect(report.errors[0]!.phase).toBe('Timeout')
+      const started = await ctx.tool!.execute({ objective: 'too slow' }, exec()) as { runId: string }
+      await vi.advanceTimersByTimeAsync(3_600_000 + 1_000)
+      const view = await settledRun(ctx, started.runId)
+      expect(view.status).toBe('failed')
+      expect(view.report?.errors[0]!.phase).toBe('Timeout')
       await ctx.dispose()
     } finally {
       vi.useRealTimers()

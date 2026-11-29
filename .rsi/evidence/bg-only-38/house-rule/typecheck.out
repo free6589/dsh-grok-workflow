@@ -1,0 +1,15 @@
+# typecheck 门禁（分层记录，照实）
+
+## 1. 提交前全树实测（18:37:xx，代码与本块提交 cc4bdec 完全一致）
+命令：timeout 120 npx tsc -p tsconfig.json --noEmit
+结果：无任何诊断输出，TSC_EXIT=0。
+
+## 2. 提交态复测（19:00:xx，排除并发块的未提交文件）
+背景：18:55 之后并发块往共享树里落了未提交的 test/stale-refresh.spec.ts 与
+test/fixtures/bg-only-38-stale-refresh-events.json（§11 重跑刷新块，类型错误在它们文件里）。
+此时整树 `npx tsc -p tsconfig.json --noEmit` 报错全部位于 test/stale-refresh.spec.ts
+（TS2345/TS2322 等 10 条），无一处在本文块的文件里。
+复测：临时 tsconfig（根目录 tsconfig.hr-evidence.tmp.json，extend 原配置、exclude 加
+test/stale-refresh.spec.ts，用后即删）重跑同一命令：
+结果：无任何诊断输出，TSC_COMMIT_STATE_EXIT=0。
+即：本块提交 cc4bdec 的类型检查是绿的；树上的报错属于并发块在途工作。

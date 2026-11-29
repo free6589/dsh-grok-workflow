@@ -31,6 +31,7 @@ import {
   PROGRESS_GUARDIAN_FINDING,
   PROGRESS_GUARDIAN_START,
   PROGRESS_PLAN_ANNOUNCE,
+  PROGRESS_VIOLATION,
   PROGRESS_RUN_END,
   PROGRESS_RUN_START,
   normalizeProgressRecord,
@@ -156,6 +157,9 @@ describe('progress tab: the event contract', () => {
       // Pictures one member row carries: routed and folded, and absent from every stream
       // written before this record existed.
       PROGRESS_AGENT_IMAGE,
+      // The house-rule bypass mark: it only adds a reading to a row a foreign child
+      // already owns, and is absent from every stream written while the switch was off.
+      PROGRESS_VIOLATION,
       PROGRESS_RUN_END,
     ])
     // Each entry is the new plugin-record name: the old `tool-workflow/*` channel
@@ -428,13 +432,16 @@ describe('progress tab: red is the current state, not the history', () => {
     expect(track.percent).toEqual({ settled: 5, declared: 5, value: 100 })
   })
 
-  it('keeps a failure red when the retry has not settled yet, and when it failed again', () => {
-    // Attempt 2 is still running: not recovered, so the card is still broken now.
+  it('turns the card blue the moment the retry starts, and red again when nothing runs (§11)', () => {
+    // Attempt 2 is still running: the re-drive owns the work now, so the card reads doing
+    // instead of staying yellow until it settles — the failure row keeps its own mark.
     const running = trackOf([
       member(1, '任务 2 · 写文档', 'failed', { label: '执行' }),
       member(2, '任务 2 · 写文档', undefined, { label: '执行（尝试 2）' }),
     ], undefined)
-    expect(running.nodes.find((node) => node.key === 'phase:任务 2 · 写文档')?.state).toBe('failed')
+    const runningCard = running.nodes.find((node) => node.key === 'phase:任务 2 · 写文档')!
+    expect(runningCard.state).toBe('doing')
+    expect(runningCard.members.map((entry) => entry.outcome)).toEqual(['failed', undefined])
 
     // Both attempts failed: still red, and both rows count.
     const broken = trackOf([
