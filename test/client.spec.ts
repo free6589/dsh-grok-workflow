@@ -7,6 +7,7 @@ import { createLoopTool, dispatchIterateAction, handleLoopRoute } from '../src/l
 import { Session as SessionClass } from '@deepseek-ai/dsh-session'
 import {
   PROGRESS_AGENT_END,
+  PROGRESS_AGENT_IMAGE,
   PROGRESS_AGENT_START,
   PROGRESS_PLAN_ANNOUNCE,
   PROGRESS_RUN_END,
@@ -217,6 +218,7 @@ type ProgressMember = {
   startedAt?: number
   endedAt?: number
   outcome?: string
+  images?: Array<{ attachmentId: string, mediaType: string, bytes: number, width: number, height: number, name?: string }>
 }
 
 type ProgressRun = {
@@ -3001,6 +3003,26 @@ describe('client progress tab: the flowchart (three screens)', () => {
         .toEqual(['第 1 稿全被退回', '卡在复核', '最后不过：the answer omits incomplete task b'])
     })
 
+    it('keeps foreign-child images when later progress events rebuild the run', () => {
+      const picture = { attachmentId: 'att-preserve', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'after.png' }
+      const tab = shell()
+      expect(tab.feed(rec(PROGRESS_RUN_START, { runId: 'r-pic-replay', name: '外部' }, 1))).toBe('start')
+      expect(tab.feed(rec(PROGRESS_AGENT_START, {
+        runId: 'r-pic-replay', seq: 1_000_000, label: '外部子代理', phase: '外部子代理', childId: 'kid',
+      }, 2))).toBe('update')
+      expect(tab.feed(rec(PROGRESS_AGENT_IMAGE, {
+        runId: 'r-pic-replay', seq: 1_000_000, images: [picture],
+      }, 3))).toBe('update')
+      expect(tab.run().members[0]?.images).toEqual([picture])
+
+      // Any later update re-folds the row. Both a settlement and the run close must
+      // preserve the attachment reference that the earlier event added.
+      expect(tab.feed(rec(PROGRESS_AGENT_END, { runId: 'r-pic-replay', seq: 1_000_000, outcome: 'completed' }, 4))).toBe('update')
+      expect(tab.run().members[0]?.images).toEqual([picture])
+      expect(tab.feed(rec(PROGRESS_RUN_END, { runId: 'r-pic-replay', stopReason: 'completed' }, 5))).toBe('update')
+      expect(tab.run().members[0]?.images).toEqual([picture])
+    })
+
     it('keeps every recorder event type on the tab\'s own update list', () => {
       // `match` reads exactly this list: a type missing from it reaches no tab at all.
       // The new plugin-record names; the bundle accepts the retired
@@ -3010,6 +3032,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
         'plugin:grok-workflow/progress/run-start',
         'plugin:grok-workflow/progress/agent-start',
         'plugin:grok-workflow/progress/agent-end',
+        PROGRESS_AGENT_IMAGE,
         'plugin:grok-workflow/progress/summary-final',
         'plugin:grok-workflow/progress/summary-rejected',
         'plugin:grok-workflow/progress/guardian-start',
