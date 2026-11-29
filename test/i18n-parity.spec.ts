@@ -88,8 +88,9 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
   ['progress.flow.draft', '第 {n} 稿', 'Draft {n}'],
   ['progress.flow.attempt', '第 {n} 遍', 'Attempt {n}'],
   // The fork panel (2026-11-26, contract §26): the acceptance as a place rather than a leg, the
-  // three-step bar a task card carries, the five checks the run is verified against, and the two
-  // words that name those two rows — plus the two words of the sheet an opened list is read in.
+  // three-step bar a task card carries, the three acceptance frames the run is verified against,
+  // and the two words that name those two rows — plus the two words of the sheet an opened list
+  // is read in.
   ['progress.flow.accept', '验收', 'Accept'],
   // The task card's little bar: the three steps it walks, in the operator's order. The old
   // six rings (规划/执行/检查/复核/验收/汇总) were replaced on 2026-11-29 — a run-level light
@@ -97,13 +98,15 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
   ['progress.step.execute', '执行', 'Execute'],
   ['progress.step.check', '检查', 'Check'],
   ['progress.step.review', '复核', 'Review'],
-  ['progress.verify.machine', '机器远端', 'Remote machine'],
-  ['progress.verify.model', '模型复核', 'Model review'],
-  ['progress.verify.isolated', '真机隔离', 'Isolated real machine'],
-  ['progress.verify.human', '人验', 'Human review'],
-  ['progress.verify.ledger', '对账', 'Ledger reconciliation'],
-  ['progress.panel.steps', '三步', 'Three steps'],
-  ['progress.panel.checks', '五验', 'Five checks'],
+  // The acceptance is three frames now (2026-11-29): 账面验 folds the check leg, the review leg
+  // and any reconciliation row; 真机验 and 用户视角验 are the two screens a run reports in its
+  // own words. The old five anonymous lights (machine/model/isolated/human/ledger) retired —
+  // they are listed under REDESIGN_DELETED, so a return under a new spelling fails there.
+  ['progress.verify.isolated', '真机验', 'Real-machine check'],
+  ['progress.verify.human', '用户视角验', 'User-perspective check'],
+  ['progress.verify.ledger', '账面验', 'Ledger check'],
+  ['progress.panel.rings', '三步', 'Three steps'],
+  ['progress.panel.checks', '三验', 'Three checks'],
   // The task panel's own keys (the operator's panel brief, §21 → the panel): the one
   // sentence under the title, the estimate and what it rests on, the three stuck verdicts,
   // the three durations that spell the estimate, the trace's one word, the figure's
@@ -122,12 +125,14 @@ const REDESIGN_COPY: ReadonlyArray<readonly [key: string, zh: string, en: string
   ['progress.panel.trace', '看线', 'Trace its wires'],
   ['progress.panel.graph', '{run} 的任务图', 'Task graph of {run}'],
   ['progress.panel.list', '{node} 的调用', 'Calls of {node}'],
-  // The trace legend (P2③): five standing words under the figure once a node is opened.
+  // The page manual (P2③, folded 2026-11-29): the question mark and the five standing words
+  // inside its fold.
   ['progress.panel.legend.traced', '亮线：走过的线', 'Lit wire: visited'],
   ['progress.panel.legend.untraced', '暗线：没走的线', 'Dimmed wire: unvisited'],
-  ['progress.panel.legend.steps', '小方块：执行、检查、复核，走完一步绿一步', 'Squares: execute, check, review — each turns green as it finishes'],
-  ['progress.panel.legend.checks', '五点：五验，通过五道验收', 'Five dots: five checks'],
+  ['progress.panel.legend.rings', '小方块：执行、检查、复核，走完一步绿一步', 'Squares: execute, check, review — each turns green as it finishes'],
+  ['progress.panel.legend.checks', '三点：三验，账面验·真机验·用户视角验', 'Three dots: ledger / real-machine / user-perspective checks'],
   ['progress.panel.legend.pending', '暗点是还没跑到，不是没过', 'Dim means not run yet, not failed'],
+  ['progress.panel.legend.help', '说明', 'Legend'],
   // The sheet a narrow screen draws an opened list in: what it holds, and the one control
   // that puts it away. Wide pages print neither word.
   ['progress.panel.calls', '调用', 'Calls'],
@@ -250,6 +255,13 @@ const REDESIGN_DELETED: readonly string[] = [
   // Dead-key retirement (wave1-05): the visit badge left with the old edition and no code
   // reads it, so both dictionaries drop it instead of reserving a dead slot.
   'progress.flow.visit',
+  // The five anonymous acceptance lights retired with the three-frame reading (2026-11-29),
+  // together with the `steps` spelling of the three-step bar's two words: the bar is the
+  // `rings` row again, and every acceptance word is one of the three frames.
+  'progress.verify.machine',
+  'progress.verify.model',
+  'progress.panel.steps',
+  'progress.panel.legend.steps',
 ]
 
 /** The namespaces §19.3 deletes whole; no key may carry one of these prefixes. */

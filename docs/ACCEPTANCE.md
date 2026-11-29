@@ -61,3 +61,14 @@ setting; it is not the default behaviour.
 | Q6 | README and test commands match implementation | PASS | README commands and documented defaults match source/tests. |
 | Q7 | Every executed check has a real result | PASS | `VALIDATION.md` records commands and outputs. |
 | Q8 | Un-executed checks marked NOT_RUN/BLOCKED | PASS | Clean-profile CI remains explicitly local-only; all executed checks have recorded results. |
+
+## 验收流程：三格（2026-11-29）
+
+验收拆成三格，逐格判，真机不过不发版。完整说明见
+[`docs/knowledge/ACCEPTANCE-THREE-FRAMES.md`](knowledge/ACCEPTANCE-THREE-FRAMES.md)。
+
+| # | 格 | 判什么 | 不过则 |
+|---|---|---|---|
+| A1 | 账面验（齐不齐） | 检查腿、复核腿与对账行折在一起；任务卡全绿、汇总已发布、无未收尾退回；证据=运行记录 + 全量单测 | 不发版 |
+| A2 | 真机验（装机跑一遍） | fork 用户 profile 的只读拷贝 → 装新版 → 真跑一遍 → 删干净；线上不动不重启 | **不发版（硬闸）** |
+| A3 | 用户视角验（认不认得） | 以用户身份走一遍目标页面，认得结果、无歧义 | 不发版 |

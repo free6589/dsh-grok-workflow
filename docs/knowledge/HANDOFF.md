@@ -7183,3 +7183,7 @@ Issue #1 状态评论 issuecomment-6927842856。
 - 留给下一手：① 抽屉现在是整栏高（1440 上 688px、390 上 592px），打开时图被顶上去；若操作者只想「底边贴住、
   高度随内容」，改成内容高 + 底部占位即可（§27.3 写了代价与改法）。② 任务落定那一刻条会从 3 格变 2/3 格（没跑的步不画），
   这是换「做完即满」的代价。③ 合流只在主代理做；本块没合、没推、没打 tag、没抬版本，也没碰 live。
+## 2026-11-29 — W5 验收重做（`fix/w5-accept-redo`，未合未推）
+- 做了什么：在当前主线 `59b6c07` 重做需求 §5§6：说明书 `<details>` 默认收起只露 `?`（五句藏盒内全部改为 `rings/checks` 措辞）；验收五灯换三格 `ledger/isolated/human`（账面验=检查腿+复核腿+对账行），真机格 `failed` 硬压验收 `failed`；旧 `verify.machine/model`、`panel.steps`、`legend.steps` 退场。index.js 与 lib/client.js 同源重建同 sha。docs/ACCEPTANCE.md + knowledge/ACCEPTANCE-THREE-FRAMES.md 记三格。
+- 测试：tsc 0、lint 14w0e、5 份 spec 268 绿；隔离 fork live web→装本包→起服 3491、真 Chromium 0 报错、宿主真发本包（4 新标记全中）；真 Chromium 真面板 1440/390 两档：details 默认收起、`?`、点开 5 句、验收 3 格与真机闸全对。
+- 下一步：主代理决定合流到 main（本块不合并、不 push、不打 tag）；`NOT_RUN`：真模型 run 后再点验收、Firefox/Safari、暗色主题。scratch `.tmp/w5-accept-redo/` 收尾删。

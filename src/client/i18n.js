@@ -140,15 +140,13 @@
       // How many times one task was tried in one leg (contract 追加 8.4).
       'progress.flow.attempt': 'Attempt {n}',
       // The three steps every task card's little bar walks, in the operator's own order,
-      // and the five checks the run is verified against.
+      // and the three acceptance frames the run is verified against.
       'progress.step.execute': 'Execute',
       'progress.step.check': 'Check',
       'progress.step.review': 'Review',
-      'progress.verify.machine': 'Remote machine',
-      'progress.verify.model': 'Model review',
-      'progress.verify.isolated': 'Isolated real machine',
-      'progress.verify.human': 'Human review',
-      'progress.verify.ledger': 'Ledger reconciliation',
+      'progress.verify.isolated': 'Real-machine check',
+      'progress.verify.human': 'User-perspective check',
+      'progress.verify.ledger': 'Ledger check',
       // The task panel: the one sentence under the title, the stuck line, the three duration
       // shapes, the two labels the graph itself carries (its reader name, and the name of the
       // control that opens a node's wires), and the sheet a narrow screen draws those calls in.
@@ -165,16 +163,17 @@
       'progress.panel.trace': 'Trace its wires',
       'progress.panel.graph': 'Task graph of {run}',
       'progress.panel.list': 'Calls of {node}',
-      // The standing legend once a node is opened: what a lit wire, a dimmed wire,
-      // the little blocks and the five dots each say.
+      // The folded page manual once a node is opened: the question mark that opens it, and
+      // what a lit wire, a dimmed wire, the little blocks and the three dots each say.
       'progress.panel.legend.traced': 'Lit wire: visited',
       'progress.panel.legend.untraced': 'Dimmed wire: unvisited',
-      'progress.panel.legend.steps': 'Squares: execute, check, review — each turns green as it finishes',
-      'progress.panel.legend.checks': 'Five dots: five checks',
+      'progress.panel.legend.rings': 'Squares: execute, check, review — each turns green as it finishes',
+      'progress.panel.legend.checks': 'Three dots: ledger / real-machine / user-perspective checks',
       'progress.panel.legend.pending': 'Dim means not run yet, not failed',
+      'progress.panel.legend.help': 'Legend',
       // What the two rows on a card are called, when a card names them at all.
-      'progress.panel.steps': 'Three steps',
-      'progress.panel.checks': 'Five checks',
+      'progress.panel.rings': 'Three steps',
+      'progress.panel.checks': 'Three checks',
       // The sheet a phone draws an opened list in: what it holds, and the one control that
       // puts it away.
       'progress.panel.calls': 'Calls',
@@ -420,11 +419,9 @@
       'progress.step.execute': '执行',
       'progress.step.check': '检查',
       'progress.step.review': '复核',
-      'progress.verify.machine': '机器远端',
-      'progress.verify.model': '模型复核',
-      'progress.verify.isolated': '真机隔离',
-      'progress.verify.human': '人验',
-      'progress.verify.ledger': '对账',
+      'progress.verify.isolated': '真机验',
+      'progress.verify.human': '用户视角验',
+      'progress.verify.ledger': '账面验',
       // 任务面板：标题下那一句、卡住那一句、三种时长写法、图自己的读屏名与节点控件的名字，
       // 以及窄屏把调用摊开时那张抽屉的两个词。
       'progress.panel.step': '第 {at} 步，共 {total} 步（{total} 层流程）',
@@ -440,15 +437,16 @@
       'progress.panel.trace': '看线',
       'progress.panel.graph': '{run} 的任务图',
       'progress.panel.list': '{node} 的调用',
-      // 点开节点后常驻的图例：亮线、暗线、六点、五点各说什么。
+      // 点开节点后收进问号的说明书：那颗问号，以及亮线、暗线、小方块、三点各说什么。
       'progress.panel.legend.traced': '亮线：走过的线',
       'progress.panel.legend.untraced': '暗线：没走的线',
-      'progress.panel.legend.steps': '小方块：执行、检查、复核，走完一步绿一步',
-      'progress.panel.legend.checks': '五点：五验，通过五道验收',
+      'progress.panel.legend.rings': '小方块：执行、检查、复核，走完一步绿一步',
+      'progress.panel.legend.checks': '三点：三验，账面验·真机验·用户视角验',
       'progress.panel.legend.pending': '暗点是还没跑到，不是没过',
+      'progress.panel.legend.help': '说明',
       // 卡上两条小方块行各自叫什么（卡自己不点名，只有读屏与悬停用得上）。
-      'progress.panel.steps': '三步',
-      'progress.panel.checks': '五验',
+      'progress.panel.rings': '三步',
+      'progress.panel.checks': '三验',
       // 手机上摊开调用用的那张抽屉：里面是什么，以及收起来的那一个控件。
       'progress.panel.calls': '调用',
       'progress.panel.collapse': '收起',

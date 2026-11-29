@@ -1,0 +1,4 @@
+cc0cb159927930b7a89d2962707f5efc4efd4b4e859e4d6cf631ecf7669948c9  lib/client.js
+cc0cb159927930b7a89d2962707f5efc4efd4b4e859e4d6cf631ecf7669948c9  src/client/index.js
+symlink: ../../../../../..
+installed version: 0.13.65

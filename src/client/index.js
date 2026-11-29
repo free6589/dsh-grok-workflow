@@ -365,15 +365,13 @@ window.__ModuleLoader__.load({
       // How many times one task was tried in one leg (contract 追加 8.4).
       'progress.flow.attempt': 'Attempt {n}',
       // The three steps every task card's little bar walks, in the operator's own order,
-      // and the five checks the run is verified against.
+      // and the three acceptance frames the run is verified against.
       'progress.step.execute': 'Execute',
       'progress.step.check': 'Check',
       'progress.step.review': 'Review',
-      'progress.verify.machine': 'Remote machine',
-      'progress.verify.model': 'Model review',
-      'progress.verify.isolated': 'Isolated real machine',
-      'progress.verify.human': 'Human review',
-      'progress.verify.ledger': 'Ledger reconciliation',
+      'progress.verify.isolated': 'Real-machine check',
+      'progress.verify.human': 'User-perspective check',
+      'progress.verify.ledger': 'Ledger check',
       // The task panel: the one sentence under the title, the stuck line, the three duration
       // shapes, the two labels the graph itself carries (its reader name, and the name of the
       // control that opens a node's wires), and the sheet a narrow screen draws those calls in.
@@ -390,16 +388,17 @@ window.__ModuleLoader__.load({
       'progress.panel.trace': 'Trace its wires',
       'progress.panel.graph': 'Task graph of {run}',
       'progress.panel.list': 'Calls of {node}',
-      // The standing legend once a node is opened: what a lit wire, a dimmed wire,
-      // the little blocks and the five dots each say.
+      // The folded page manual once a node is opened: the question mark that opens it, and
+      // what a lit wire, a dimmed wire, the little blocks and the three dots each say.
       'progress.panel.legend.traced': 'Lit wire: visited',
       'progress.panel.legend.untraced': 'Dimmed wire: unvisited',
-      'progress.panel.legend.steps': 'Squares: execute, check, review — each turns green as it finishes',
-      'progress.panel.legend.checks': 'Five dots: five checks',
+      'progress.panel.legend.rings': 'Squares: execute, check, review — each turns green as it finishes',
+      'progress.panel.legend.checks': 'Three dots: ledger / real-machine / user-perspective checks',
       'progress.panel.legend.pending': 'Dim means not run yet, not failed',
+      'progress.panel.legend.help': 'Legend',
       // What the two rows on a card are called, when a card names them at all.
-      'progress.panel.steps': 'Three steps',
-      'progress.panel.checks': 'Five checks',
+      'progress.panel.rings': 'Three steps',
+      'progress.panel.checks': 'Three checks',
       // The sheet a phone draws an opened list in: what it holds, and the one control that
       // puts it away.
       'progress.panel.calls': 'Calls',
@@ -645,11 +644,9 @@ window.__ModuleLoader__.load({
       'progress.step.execute': '执行',
       'progress.step.check': '检查',
       'progress.step.review': '复核',
-      'progress.verify.machine': '机器远端',
-      'progress.verify.model': '模型复核',
-      'progress.verify.isolated': '真机隔离',
-      'progress.verify.human': '人验',
-      'progress.verify.ledger': '对账',
+      'progress.verify.isolated': '真机验',
+      'progress.verify.human': '用户视角验',
+      'progress.verify.ledger': '账面验',
       // 任务面板：标题下那一句、卡住那一句、三种时长写法、图自己的读屏名与节点控件的名字，
       // 以及窄屏把调用摊开时那张抽屉的两个词。
       'progress.panel.step': '第 {at} 步，共 {total} 步（{total} 层流程）',
@@ -665,15 +662,16 @@ window.__ModuleLoader__.load({
       'progress.panel.trace': '看线',
       'progress.panel.graph': '{run} 的任务图',
       'progress.panel.list': '{node} 的调用',
-      // 点开节点后常驻的图例：亮线、暗线、六点、五点各说什么。
+      // 点开节点后收进问号的说明书：那颗问号，以及亮线、暗线、小方块、三点各说什么。
       'progress.panel.legend.traced': '亮线：走过的线',
       'progress.panel.legend.untraced': '暗线：没走的线',
-      'progress.panel.legend.steps': '小方块：执行、检查、复核，走完一步绿一步',
-      'progress.panel.legend.checks': '五点：五验，通过五道验收',
+      'progress.panel.legend.rings': '小方块：执行、检查、复核，走完一步绿一步',
+      'progress.panel.legend.checks': '三点：三验，账面验·真机验·用户视角验',
       'progress.panel.legend.pending': '暗点是还没跑到，不是没过',
+      'progress.panel.legend.help': '说明',
       // 卡上两条小方块行各自叫什么（卡自己不点名，只有读屏与悬停用得上）。
-      'progress.panel.steps': '三步',
-      'progress.panel.checks': '五验',
+      'progress.panel.rings': '三步',
+      'progress.panel.checks': '三验',
       // 手机上摊开调用用的那张抽屉：里面是什么，以及收起来的那一个控件。
       'progress.panel.calls': '调用',
       'progress.panel.collapse': '收起',
@@ -4000,8 +3998,8 @@ window.__ModuleLoader__.load({
     /**
      * A card that carries a second row is taller than its shape alone says.
      *
-     * The second row is one of two things: the three-step bar a task carries (or 验收's five
-     * checks), or a capsule's own badge. Either way the height has to be known before the page
+     * The second row is one of two things: the three-step bar a task carries (or 验收's three
+     * frames), or a capsule's own badge. Either way the height has to be known before the page
      * measured anything, because the wires land on the boxes the defaults stand in for.
      */
     const PANEL_LIGHT_HEIGHT = 56
@@ -4026,17 +4024,18 @@ window.__ModuleLoader__.load({
      */
     const PANEL_STEP_KEYS = ['execute', 'check', 'review']
 
-    /** The five verification lights the acceptance card carries, in reading order. */
-    const PANEL_CHECK_KEYS = ['machine', 'model', 'isolated', 'human', 'ledger']
+    /** The three acceptance frames the acceptance card carries, in reading order. */
+    const PANEL_CHECK_KEYS = ['ledger', 'isolated', 'human']
 
     /**
-     * The words that light the three screens no leg word says.
+     * The words that light the two screens no leg word says.
      *
-     * `machine` and `model` are read off the leg table (`检查` / `复核`), so only the screens a
-     * run reports in its own words need a list of their own: a label or a phase that carries
-     * one of these lights that light. A Latin word matches as a prefix, because the runs write
-     * `soak` and `reconciliation` beside the Chinese words; a CJK word matches anywhere, the
-     * boundary rule `progressPhaseCarriesToken` already applies.
+     * 账面验 folds the check leg and the review leg (both read off the leg table) together with
+     * any row a run reports as reconciliation; 真机验 and 用户视角验 are reported in the run's
+     * own words, on a label or a phase, so those two need a list of their own. A Latin word
+     * matches at a word boundary, because the runs write `soak` and `reconciliation` beside the
+     * Chinese words; a CJK word matches anywhere, the boundary rule `progressPhaseCarriesToken`
+     * already applies.
      */
     const PANEL_CHECK_SCREENS = {
       isolated: ['真机', '隔离', 'soak', 'isolated'],
@@ -4396,7 +4395,7 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * One light of the five verifications, folded over the rows that report it.
+     * One light of the three acceptance frames, folded over the rows that report it.
      *
      * Only a recorded row lights a light: the page never ticks a verification the stream did
      * not report, so a screen nobody ran stays dark rather than being assumed passed. The
@@ -4415,22 +4414,25 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The five verification lights, read off the run's own rows and nothing else.
+     * The three acceptance frames, read off the run's own rows and nothing else.
      *
-     * The machine screen is the check leg and the model screen is the review leg, so those
-     * two are read off the leg table. The other three are reported in the run's own words, on
-     * a label or a phase, and carry no leg of their own.
+     * 账面验（齐不齐）folds the two legs that prove every line is present — the check leg and
+     * the review leg — together with any row a run reports as reconciliation. 真机验（装机跑
+     * 一遍）is the isolated real-machine screen and 用户视角验（认不认得）the human one; both
+     * are reported in the run's own words, on a label or a phase, and carry no leg of their own.
      * @param rows - the picture's rows.
-     * @returns the five lights, in reading order.
+     * @returns the three frames, in reading order (账面 → 真机 → 用户视角).
      */
     function panelChecks(rows) {
       const carrying = (tokens) => rows.filter((row) => panelScreenCarries(row.label, tokens) || panelScreenCarries(row.phase, tokens))
       const reported = {
-        machine: rows.filter((row) => progressFlowLegOf(row.label) === 'check'),
-        model: rows.filter((row) => progressFlowLegOf(row.label) === 'review'),
+        ledger: [
+          ...rows.filter((row) => progressFlowLegOf(row.label) === 'check'),
+          ...rows.filter((row) => progressFlowLegOf(row.label) === 'review'),
+          ...carrying(PANEL_CHECK_SCREENS.ledger),
+        ],
         isolated: carrying(PANEL_CHECK_SCREENS.isolated),
         human: carrying(PANEL_CHECK_SCREENS.human),
-        ledger: carrying(PANEL_CHECK_SCREENS.ledger),
       }
       return PANEL_CHECK_KEYS.map((key) => ({ key, state: panelCheckState(reported[key]) }))
     }
@@ -4481,6 +4483,10 @@ window.__ModuleLoader__.load({
           ? progressNodeState(boxes.sum, ended)
           : ended ? endState : 'pending'
       const checks = panelChecks(rows)
+      // 真机不过不发版: a broken 真机验 holds the acceptance black whatever the run's own end
+      // said, because the real-machine install-and-run is the frame a release must not skip.
+      const realMachine = checks.find((check) => check.key === 'isolated')
+      const acceptState = realMachine !== undefined && realMachine.state === 'failed' ? 'failed' : endState
       const tasks = boxes.tasks.map((task) => {
         const state = progressNodeState(task.rows, ended)
         return {
@@ -4555,7 +4561,7 @@ window.__ModuleLoader__.load({
           openable: boxes.sum.length > 0 || rejected !== undefined,
           ...rejected === undefined ? {} : { rejected },
         },
-        { id: 'accept', kind: 'accept', level: 5, label: say('progress.flow.accept'), state: endState, current: false, calls: [], openable: false, checks },
+        { id: 'accept', kind: 'accept', level: 5, label: say('progress.flow.accept'), state: acceptState, current: false, calls: [], openable: false, checks },
         { id: 'end', kind: 'end', level: 6, label: say('progress.flow.end'), state: endState, current: false, calls: [], openable: false },
       ]
       // The rows one box owns, by `seq`. A branch is written after its task, so the branch is
@@ -5223,7 +5229,7 @@ window.__ModuleLoader__.load({
       // A sub box stands for one recorded call: one row, and the small type of a detail.
       '.gw-progress-pnode[data-kind="sub"] .gw-progress-pnode-body { min-height: 30px; padding: 0 8px; border-radius: 8px; }',
       // The run's five places are capsules, because they are places and not work; 验收 carries
-      // the five checks under its word, so it is two rows tall like a task.
+      // the three acceptance frames under its word, so it is two rows tall like a task.
       '.gw-progress-pnode[data-kind="start"] .gw-progress-pnode-body, .gw-progress-pnode[data-kind="plan"] .gw-progress-pnode-body, .gw-progress-pnode[data-kind="summarize"] .gw-progress-pnode-body, .gw-progress-pnode[data-kind="accept"] .gw-progress-pnode-body, .gw-progress-pnode[data-kind="end"] .gw-progress-pnode-body { justify-content: center; border-radius: 999px; }',
       '.gw-progress-pnode[data-kind="accept"] .gw-progress-pnode-body { min-height: 56px; }',
       '.gw-progress-pnode-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }',
@@ -5235,7 +5241,7 @@ window.__ModuleLoader__.load({
       // A capsule's badge sits on a row of its own, centred under the word: the word keeps the
       // whole line, so 汇总 is never cut to make room for a draft number.
       '.gw-progress-pnode-detail { display: flex; justify-content: center; align-items: center; min-width: 0; }',
-      // ── the two rows under a word: a task's three-step bar, 验收's five checks ────
+      // ── the two rows under a word: a task's three-step bar, 验收's three frames ───
       // A block is colour and nothing else: the state is its fill, the word is its tooltip,
       // and the card's own spoken label keeps the sentence a screen reader hears short. The
       // bar takes the whole width, so a finished task reads full rather than half-lit — the
@@ -5247,7 +5253,7 @@ window.__ModuleLoader__.load({
       // Not reached is the only block with no fill, exactly like the node's own dot.
       '.gw-progress-block[data-state="pending"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dsw-alias-state-idle-primary); }',
       '.gw-progress-block[data-state="failed"], .gw-progress-block[data-state="blocked"], .gw-progress-block[data-state="cancelled"] { background: var(--dsw-alias-state-warn-primary); }',
-      // 验收's five checks stay dots: five screens a run is measured against, not a progression.
+      // 验收's three frames stay dots: three screens a run is measured against, not a progression.
       '.gw-progress-pnode-lights { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }',
       '.gw-progress-check { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }',
       '.gw-progress-check[data-state="done"] { background: var(--dsw-alias-state-success-primary); }',
@@ -5322,11 +5328,15 @@ window.__ModuleLoader__.load({
       '.gw-progress-wires > path[data-trace="active"] { stroke: var(--dsw-alias-state-business-primary); stroke-width: 2; }',
       '.gw-progress-wires > path[data-trace="dim"] { opacity: 0.3; }',
       '.gw-progress-pnode[data-trace="active"] .gw-progress-pnode-body { border-color: var(--dsw-alias-state-business-primary); }',
-      // ── the trace legend: five standing words, once a node is opened ─────────────
-      // Four short sentences under the figure, only while a trace is lit: what a lit wire,
-      // a dimmed wire, the little blocks and the five dots each say. Plain text in the page
-      // flow, so it wraps on a phone and never covers a card.
-      '.gw-progress-legend { box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 4px 0; padding: 0; list-style: none; font-size: 12px; color: var(--dsw-alias-label-secondary, inherit); }',
+      // ── the page manual: five standing words, folded behind one question mark ─────
+      // The manual used to stand under the figure as a paragraph. It is a folded box now, so
+      // the first screen is the figure and the "?" is the only mark on the page until a
+      // reader opens it; the copy is still plain text in the page flow when it is open.
+      '.gw-progress-legend-box { margin: 10px 4px 0; }',
+      '.gw-progress-legend-help { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 1px solid var(--dsw-alias-border-l2, currentColor); border-radius: 50%; background: transparent; color: var(--dsw-alias-label-secondary, inherit); font: inherit; font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; list-style: none; }',
+      '.gw-progress-legend-help::-webkit-details-marker { display: none; }',
+      '.gw-progress-legend-help:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }',
+      '.gw-progress-legend { box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--dsw-alias-label-secondary, inherit); }',
       '.gw-progress-legend-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }',
       '.gw-progress-legend-wire { display: inline-block; width: 18px; height: 2px; border-radius: 1px; background: var(--dsw-alias-border-l2, currentColor); }',
       '.gw-progress-legend-wire[data-trace="active"] { background: var(--dsw-alias-state-business-primary); }',
@@ -5712,7 +5722,7 @@ window.__ModuleLoader__.load({
       }, [...rows, ...verdict])
     }
 
-    /** The dictionary prefix of each row: the three step words, the five checks. */
+    /** The dictionary prefix of each row: the three step words, the three acceptance frames. */
     const PROGRESS_STEP_KEY = 'progress.step.'
     const PROGRESS_CHECK_KEY = 'progress.verify.'
 
@@ -5922,7 +5932,7 @@ window.__ModuleLoader__.load({
         key: 'steps',
         className: 'gw-progress-pnode-steps',
         'data-gw-progress-pnode-steps': 'steps',
-        title: t('progress.panel.steps'),
+        title: t('progress.panel.rings'),
         'aria-hidden': 'true',
       }, steps.map((step) => h('span', {
         key: step.key,
@@ -5934,13 +5944,14 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The five checks the acceptance card carries.
+     * The three acceptance frames the acceptance card carries: 账面验 · 真机验 · 用户视角验.
      *
      * The same decoration rule as the bar: colour is the state, the word is the tooltip, and
-     * the row is `aria-hidden` so the card keeps its one short spoken sentence.
+     * the row is `aria-hidden` so the card keeps its one short spoken sentence. Each dot also
+     * carries its frame's name as a hook, so a reader of the DOM can tell which frame failed.
      * @param node - one panel node.
      * @param t - translator.
-     * @returns the checks' row, or `null` when this card carries none.
+     * @returns the frames' row, or `null` when this card carries none.
      */
     function ProgressPanelChecks(node, t) {
       const list = node.checks
@@ -5955,6 +5966,7 @@ window.__ModuleLoader__.load({
         key: check.key,
         className: 'gw-progress-check',
         'data-gw-progress-check': check.key,
+        'data-gw-progress-accept-grid': check.key,
         'data-state': check.state,
         title: t(PROGRESS_CHECK_KEY + check.key),
       })))
@@ -5965,7 +5977,7 @@ window.__ModuleLoader__.load({
      *
      * The visible text is the step's own word, or a task's title, or a sub box's call, plus
      * the badge when one is due. Under it sits the second row: a task's three-step bar, or
-     * 验收's five checks. Everything else is colour and a spoken state word — the page adds no
+     * 验收's three acceptance frames. Everything else is colour and a spoken state word — the page adds no
      * sentence to a card.
      *
      * The body is the card's control whenever it has something to open — a real `button`, so
@@ -6065,27 +6077,44 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The standing legend of a lit trace: five short sentences under the figure.
+     * The page's manual, folded away: five short sentences behind one question mark.
      *
      * Only while a node is opened (traced !== undefined): a lit wire is a wire the reader's
      * own click lit, a dimmed wire is one it did not touch, the little blocks are a task
-     * card's three steps, the five dots are the run's five checks, and a dimmed mark only ever
-     * says the event stream has not reached that step yet — never that it failed. Plain text
-     * in the page flow, so a phone wraps it instead of covering a card.
+     * card's three steps, the three dots are the run's three acceptance frames, and a dimmed
+     * mark only ever says the event stream has not reached that step yet — never that it
+     * failed. Folded into a closed `<details>` so the first screen is the figure, not a
+     * paragraph the operator has to scroll past; the copy is still in the page flow once
+     * opened, so a phone wraps it instead of covering a card.
      * @param t - translator.
-     * @returns the legend element.
+     * @returns the folded manual element.
      */
     function ProgressPanelLegend(t) {
       const item = (key, mark) => h('li', { key, className: 'gw-progress-legend-item' }, [mark, h('span', { key: 'word' }, t(key))])
-      return h('ul', {
-        className: 'gw-progress-legend',
-        'data-gw-progress-legend': true,
+      const help = t('progress.panel.legend.help')
+      return h('details', {
+        key: 'legend-box',
+        className: 'gw-progress-legend-box',
+        'data-gw-progress-legend-box': true,
       }, [
-        item('progress.panel.legend.traced', h('span', { key: 'mark', className: 'gw-progress-legend-wire', 'data-trace': 'active', 'aria-hidden': 'true' })),
-        item('progress.panel.legend.untraced', h('span', { key: 'mark', className: 'gw-progress-legend-wire', 'data-trace': 'dim', 'aria-hidden': 'true' })),
-        item('progress.panel.legend.steps', h('span', { key: 'mark', className: 'gw-progress-legend-block', 'aria-hidden': 'true' })),
-        item('progress.panel.legend.checks', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'aria-hidden': 'true' })),
-        item('progress.panel.legend.pending', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'data-state': 'pending', 'aria-hidden': 'true' })),
+        h('summary', {
+          key: 'summary',
+          className: 'gw-progress-legend-help',
+          'data-gw-progress-legend-help': true,
+          'aria-label': help,
+          title: help,
+        }, '?'),
+        h('ul', {
+          key: 'legend',
+          className: 'gw-progress-legend',
+          'data-gw-progress-legend': true,
+        }, [
+          item('progress.panel.legend.traced', h('span', { key: 'mark', className: 'gw-progress-legend-wire', 'data-trace': 'active', 'aria-hidden': 'true' })),
+          item('progress.panel.legend.untraced', h('span', { key: 'mark', className: 'gw-progress-legend-wire', 'data-trace': 'dim', 'aria-hidden': 'true' })),
+          item('progress.panel.legend.rings', h('span', { key: 'mark', className: 'gw-progress-legend-block', 'aria-hidden': 'true' })),
+          item('progress.panel.legend.checks', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'aria-hidden': 'true' })),
+          item('progress.panel.legend.pending', h('span', { key: 'mark', className: 'gw-progress-legend-dot', 'data-state': 'pending', 'aria-hidden': 'true' })),
+        ]),
       ])
     }
 
@@ -6522,10 +6551,11 @@ window.__ModuleLoader__.load({
         : [
           header,
           ProgressPanelGraph(graph, layout, graphRef, panelProps, run.name),
-          // The trace legend stands under the figure, only while a trace is lit: five
-          // standing words that say what a lit wire, a dimmed wire, the task's little
-          // blocks, the five dots and a dimmed mark each mean (dimmed is "not run yet").
-          // Closed, the page says nothing about a reading nobody made.
+          // The page manual stands under the figure, only while a trace is lit, and inside
+          // a folded box: five standing words that say what a lit wire, a dimmed wire, the
+          // task's little blocks, the three acceptance frames and a dimmed mark each mean
+          // (dimmed is "not run yet"). Closed, only the "?" shows; with no reading made, the
+          // page says nothing at all.
           panelProps.traced === undefined ? null : ProgressPanelLegend(t),
           // The opened calls come out of the figure and stand here, in the
           // panel's own column: after the figure, so they can only push the page down — never
