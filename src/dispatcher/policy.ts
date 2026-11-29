@@ -97,6 +97,7 @@ export type DispatcherRefusalCode =
   | 'invalid:task-missing'
   | 'invalid:duplicate-id'
   | 'invalid:not-pending'
+  | 'invalid:already-blocked'
   | 'invalid:bad-intent'
   | 'invalid:bad-address'
   | 'invalid:session-inactive'
