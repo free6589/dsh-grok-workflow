@@ -1,0 +1,16 @@
+# MAIN TREE STATE 2026-11-30T01:45:20+08:00
+--- reflog -3 ---
+1cc27b1 HEAD@{2026-11-30 00:50:44 +0800}: commit: docs(requirements): §13规划工钉错模型已修+宿主渲染崩待适配
+55ea5e1 HEAD@{2026-11-29 22:36:41 +0800}: commit: docs(memory): v0.13.68 release closeout + §12已知未修
+fbb4df0 HEAD@{2026-11-29 22:33:22 +0800}: commit: release: v0.13.68 后台跑+开关家规+值班表+重跑变蓝实时刷新
+--- show HEAD ---
+1cc27b12dcf25aabd427e5b113fdb02686216aab
+2026-11-30 00:50:44 +0800
+docs(requirements): §13规划工钉错模型已修+宿主渲染崩待适配
+
+ .rsi/evidence/pending-requirements-2026-11-29.md | 4 ++++
+ 1 file changed, 4 insertions(+)
+--- diff name-only origin/main..HEAD ---
+.rsi/evidence/pending-requirements-2026-11-29.md
+--- package files diff ---
+(empty = none)

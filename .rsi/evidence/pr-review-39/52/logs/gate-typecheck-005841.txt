@@ -1,0 +1,2 @@
+=== GATE1 typecheck 2026-11-30T00:58:41+08:00 cwd=/tmp/pr52-rev-B2Af head=ccabe66acc9b6cf14049d2945793d1701135c478
+TSC_EXIT=0

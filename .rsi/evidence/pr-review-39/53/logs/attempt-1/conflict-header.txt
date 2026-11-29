@@ -1,0 +1,4 @@
+# QUERY AT 2026-11-30T00:57:29+08:00
+# cmd: git merge-base origin/main bd852a6465bca84130f8bf56233ff4c686547bad
+55ea5e1fd9fc3d93cacf15270ce224eba2e62c0e
+exit=0

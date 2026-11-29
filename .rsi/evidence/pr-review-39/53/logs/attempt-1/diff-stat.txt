@@ -1,0 +1,14 @@
+# QUERY AT 2026-11-30T00:57:43+08:00
+# cmd: git diff --stat 55ea5e1fd9fc3d93cacf15270ce224eba2e62c0e bd852a6465bca84130f8bf56233ff4c686547bad
+ lib/block/preview.d.ts.map |  2 +-
+ lib/block/preview.js       | 20 ++++++++++++++++++++
+ lib/block/preview.js.map   |  2 +-
+ lib/block/types.d.ts       |  2 ++
+ lib/block/types.d.ts.map   |  2 +-
+ lib/block/types.js         |  2 ++
+ lib/block/types.js.map     |  2 +-
+ src/block/preview.ts       | 19 +++++++++++++++++++
+ src/block/types.ts         |  2 ++
+ test/block-preview.spec.ts | 10 ++++++++++
+ 10 files changed, 59 insertions(+), 4 deletions(-)
+exit=0

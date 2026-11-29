@@ -1,0 +1,4 @@
+typecheck: tsc -p tsconfig.json --noEmit
+cwd: /tmp/pr52-wt-P1rCUn
+exit: 0
+output: (empty, no diagnostics)

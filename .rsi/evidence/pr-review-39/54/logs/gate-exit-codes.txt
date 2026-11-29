@@ -1,0 +1,69 @@
+node=v26.8.1 npm=11.19.0 date=2026-11-30T00:57:14+08:00
+=== tsc :: npx tsc -p tsconfig.json --noEmit :: cwd=/tmp/pr54-Xt5FIp ===
+EXIT=0
+--- tail(tsc) ---
+
+=== lint :: npm run lint :: cwd=/tmp/pr54-Xt5FIp ===
+EXIT=0
+--- tail(lint) ---
+    `----
+  help: `for…of` can iterate over iterable, it's unnecessary to convert to an array.
+
+  ! eslint(no-unused-vars): Variable 'run' is declared but never used. Unused variables should start with a '_'.
+     ,-[test/waves.spec.ts:249:11]
+ 248 |     )
+ 249 |     const run = await runWorkflowScript(WORKFLOW_SCRIPT, args(), agent)
+     :           ^|^
+     :            `-- 'run' is declared here
+ 250 |     // `a` spends its bounded retry (maxRetries 1 → two attempts); `b` never runs.
+     `----
+  help: Consider removing this declaration.
+
+Found 16 warnings and 0 errors.
+Finished in 123ms on 228 files with 96 rules using 6 threads.
+
+=== spec-head :: npx vitest run test/dispatcher.spec.ts test/dispatcher-board.spec.ts :: cwd=/tmp/pr54-Xt5FIp ===
+EXIT=0
+--- tail(spec-head) ---
+
+ RUN  v4.1.12 /tmp/pr54-Xt5FIp
+
+ ✓ test/dispatcher.spec.ts (20 tests) 47ms
+ ✓ test/dispatcher-board.spec.ts (5 tests) 33ms
+
+ Test Files  2 passed (2)
+      Tests  25 passed (25)
+   Start at  00:57:22
+   Duration  581ms (transform 199ms, setup 0ms, import 252ms, tests 81ms, environment 0ms)
+
+
+=== verify-lib :: npm run verify:lib :: cwd=/tmp/pr54-Xt5FIp ===
+EXIT=0
+--- tail(verify-lib) ---
+
+> dsh-grok-workflow@0.13.68 verify:lib
+> node scripts/verify-lib.mjs
+
+client bundle assembled: 479845 bytes → src/client/index.js
+client bundle: 488449 bytes → lib/client.js
+lib/ at ba6136c is the build of src/ at ba6136c (357 files, byte-identical)
+
+=== spec-on-base :: npx vitest run test/dispatcher.spec.ts test/dispatcher-board.spec.ts :: cwd=/tmp/pr54base-npf6jW ===
+EXIT=1
+--- tail(spec-on-base) ---
+     92|       { op: 'mark-blocked', id: 'task-blocked', reason: 'another reaso…
+     93|     )
+     94|     expect(decision.ok).toBe(false)
+       |                         ^
+     95|     if (decision.ok) return
+     96|     expect(decision.code).toBe('invalid:already-blocked')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 23 passed (25)
+   Start at  00:57:28
+   Duration  657ms (transform 250ms, setup 0ms, import 303ms, tests 86ms, environment 0ms)
+
+
