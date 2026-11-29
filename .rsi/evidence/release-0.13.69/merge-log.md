@@ -122,7 +122,7 @@ first-parent 链自证顺序：`87c44c9(#54)` → `88fec36(#53)` → `7870022(#5
 
 | 检查 | 结果 |
 | --- | --- |
-| 本次窗口内 reflog 条目 | 仅 2 条：`46ccb29 commit`（02:28:02）、`87c44c9 pull --ff-only: Fast-forward`（02:30:45） |
+| 本次窗口内 reflog 条目 | 只有两类：`commit`（`46ccb29` 02:28:02、`87c44c9` 之后写本日志的若干 `docs(evidence)` 文档提交）与一次 `pull --ff-only: Fast-forward`（02:30:45）。复核：`git reflog show main --date=iso \| head -10` |
 | 窗口内 force/rebase/reset | 无。全库 reflog 里 `reset`/`rebase` 命中 14 条，全部日期 ≤ 2026-11-24，均早于本任务窗口 |
 | 推送性质 | 仅两次普通 `git push origin main`（首次 `55ea5e1..46ccb29` 快进；本文件为文档追加），无 `--force`/`-f` |
 | tag | 未执行任何 tag 命令；`v0.13.68` 远端仍指向附注对象 `a6b4b3f`、peel 到 `fbb4df0` |
