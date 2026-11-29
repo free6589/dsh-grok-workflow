@@ -139,3 +139,51 @@ first-parent 链自证顺序：`87c44c9(#54)` → `88fec36(#53)` → `7870022(#5
 
 1. PR #55 需要先把它自己的分支基到含 #52 的 main 上重新生成构建产物（或由人工决定合并顺序/让 #55 重做），再走合并；这一步涉及解冲突，属另一轮任务。
 2. #52/#53/#54 分支已合并，按 AGENTS.md 应在 24h 内删除；本任务明确不删，留给收尾任务。
+
+## 7. 尝试 2 复核（2026-11-30T02:38–02:41，子代理 agent-133）
+
+尝试 2 从零复核了现场，结论与尝试 1 一致：**#55 仍无法合并，本 block 再次以冲突失败收场**；本轮未做任何新的合并动作，因为 52/53/54 在尝试 1 已完成且状态未变。
+
+### 7.1 复核项与实测
+
+| 项 | 实测 | 命令 |
+| --- | --- | --- |
+| 本地 HEAD / origin/main | 两者同为 `f89cb0d35ee967c9535aa6969bbbe242a5978449` | `git rev-parse HEAD`、`git ls-remote origin refs/heads/main` |
+| PR 52/53/54 | 全部 `MERGED`，mergeCommit 分别为 `7870022…`/`88fec36…`/`87c44c9…`，与 §2 记录逐字一致 | `gh pr view <n> --json state,mergeCommit` |
+| PR 55 state | `OPEN`，mergeCommit `null`，isDraft `false` | `gh pr view 55 --json state,mergeCommit,isDraft` |
+| PR 55 head | `300440534afc6c1f0cdfde2bd1962df32f4a2277`（与尝试 1 相同，未更新） | `gh api .../pulls/55`（updated_at 2026-11-29T16:47:05Z） |
+| PR 55 可合并性 | `mergeable=false`、`mergeable_state=dirty` | 同上 |
+| PR 51 | `OPEN`，head `fix/taskboard-live-lock-recovery`，远端分支 `d26612e…` 仍在 | `gh pr view 51`、`git ls-remote --heads origin` |
+| 1cc27b1 归位 | `git merge-base --is-ancestor 1cc27b1 origin/main` exit 0 | 同 |
+| 工作区 | 仅 `.rsi/evidence/pr-review-39/` 与本次新增的 3 个 evidence 文件（随本文件一并提交） | `git status --short` |
+
+原始输出存档：`state-attempt2.txt`（状态快照）。
+
+### 7.2 重新尝试合并 #55
+
+| 项 | 值 |
+| --- | --- |
+| 命令原文 | `gh pr merge 55 --merge` — **exit 1** |
+| 拒绝原文 | `X Pull request free6589/dsh-grok-workflow#55 is not mergeable: the merge commit cannot be cleanly created.` |
+| 合并前 origin/main | `f89cb0d35ee967c9535aa6969bbbe242a5978449`（02:39:58） |
+| 合并后 origin/main | `f89cb0d35ee967c9535aa6969bbbe242a5978449`（**未变**，请求被拒无副作用） |
+| 原始输出 | `pr55-merge-attempt2-refused.txt` |
+
+### 7.3 重新复现冲突（只读 trial merge，未解冲突）
+
+在 `.tmp/trial55b`（detached 于 `f89cb0d`）执行 `git merge --no-commit --no-ff 3004405`：
+
+- `CONFLICT (content): Merge conflict in lib/external.d.ts.map`
+- `CONFLICT (content): Merge conflict in lib/external.js.map`
+- 其余（`lib/external.js`、`src/external.ts`、`test/external.spec.ts`、`docs/knowledge/*`、`.rsi/*`）全部自动合并成功
+- `git diff --name-only --diff-filter=U` 恰好两行，与尝试 1 的结论一致
+
+原始输出存档：`pr55-conflict-attempt2.txt`。trial worktree 已 `git merge --abort` + `git worktree remove --force` 清理（`git worktree list` 已无该条目）。
+
+### 7.4 本轮未做的事（对齐约束）
+
+未解冲突、未改 PR 分支、未 `gh pr update-branch`、未 squash/rebase、未 `--auto`、未 force、未删分支、未碰 `~/.dsh`。除本文件与 3 个 evidence 文件的文档提交外，未产生任何代码或历史变更。
+
+### 7.5 失败点
+
+任务验收要求四个 PR 全部 `MERGED`，实际 3/4 达成。第 4 组「合并后 origin/main 前进且等于 mergeCommit」的 sha 不存在（#55 无 mergeCommit），故按任务自带规则判失败。
