@@ -600,7 +600,7 @@ describe('taskboard crash recovery', () => {
 
     // The old owner and this process have the same numeric PID, but the lock
     // records an earlier process birth tick. No writer currently holds it.
-    await writeFile(lockPath, `${JSON.stringify({ pid: process.pid, bootId, startTimeTicks: '0' })}\\n`, 'utf8')
+    await writeFile(lockPath, `${JSON.stringify({ pid: process.pid, bootId, startTimeTicks: '0' })}\n`, 'utf8')
     const ancient = new Date(0)
     await utimes(lockPath, ancient, ancient)
 
