@@ -18,6 +18,7 @@ import {
   externalImageRefOf,
   externalParentOf,
   externalRunId,
+  EXTERNAL_CHILD_LIMIT,
   externalStopReason,
   externalTurnOutcome,
   installExternalBridge,
@@ -259,6 +260,34 @@ describe('foreign-child bridge: one live conversation', () => {
     host.emit('session/event', second, { type: 'turn/start', data: { turn: 1 } })
     const starts = recordsOf(parent).filter((record) => record.type === PROGRESS_RUN_START)
     expect(starts.map((record) => record.data['runId'])).toEqual([externalRunId('child-a'), externalRunId('child-b')])
+  })
+
+  it('keeps active child rows tracked at the limit and only admits an overflow child after a slot frees', () => {
+    const { host, parent } = setUp()
+    const first = child(host, 'child-active-first')
+    host.emit('session/event', first, { type: 'turn/start', data: { turn: 1 } })
+    for (let index = 0; index < EXTERNAL_CHILD_LIMIT; index += 1) {
+      const kid = child(host, `child-active-${index}`)
+      host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    }
+    const overflow = child(host, 'child-active-overflow')
+    host.emit('session/event', overflow, { type: 'turn/start', data: { turn: 1 } })
+
+    host.emit('session/event', first, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+    // The overflow child's later event may now be admitted, but the first child
+    // must not be resurrected as a second row when its settlement arrives.
+    host.emit('session/event', overflow, { type: 'assistant/message', data: { content: [{ type: 'text', text: 'done' }] } })
+
+    const records = recordsOf(parent)
+    const firstStarts = records.filter((record) =>
+      record.type === PROGRESS_AGENT_START && record.data['childId'] === 'child-active-first')
+    const firstEnds = records.filter((record) =>
+      record.type === PROGRESS_AGENT_END && record.data['runId'] === externalRunId('child-active-first'))
+    const overflowStarts = records.filter((record) =>
+      record.type === PROGRESS_AGENT_START && record.data['childId'] === 'child-active-overflow')
+    expect(firstStarts).toHaveLength(1)
+    expect(firstEnds).toHaveLength(1)
+    expect(overflowStarts).toHaveLength(1)
   })
 
   it('carries the pictures into the folded row the page draws', () => {
