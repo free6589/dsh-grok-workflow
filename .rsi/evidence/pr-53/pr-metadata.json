@@ -1,0 +1,3 @@
+# gh pr view 53 --json
+{"additions":59,"baseRefOid":"55ea5e1fd9fc3d93cacf15270ce224eba2e62c0e","changedFiles":10,"deletions":4,"headRefOid":"bd852a6465bca84130f8bf56233ff4c686547bad","isDraft":false,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","state":"OPEN","url":"https://github.com/free6589/dsh-grok-workflow/pull/53"}
+

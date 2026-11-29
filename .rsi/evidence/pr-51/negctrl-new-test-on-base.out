@@ -1,0 +1,61 @@
+=== negative control: new test against BASE (origin/main) store.ts ===
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/pr-review-51/clone
+
+ ❯ test/taskboard.spec.ts (27 tests | 1 failed | 26 skipped) 201ms
+     ↓ creates a pending unowned row at version 1 and persists status/owner/deps/version
+     ↓ rejects a duplicate task id
+     ↓ walks the full state machine, including blocked requeue to pending
+     ↓ treats completed rows as immutable
+     ↓ rejects unknown ids and bad input
+     ↓ has reports presence by id and agrees with get
+     ↓ applies only on a matching expectedVersion and reports both versions on conflict
+     ↓ two handles claiming the same row: exactly one wins, the other conflicts
+     ↓ concurrent claims on different rows keep both rows (no lost update)
+     ↓ reopening the same directory recovers status/owner/dependencies/version
+     ↓ opens empty when no store exists and refuses a checksum-tampered store
+     ↓ blocks claim while a predecessor is unfinished and releases it when done
+     ↓ names every unmet predecessor, including missing ids
+     ↓ assign and setDependencies re-check the wiring
+     ↓ failed rows requeue to pending and keep their dependency gate
+     ↓ keeps arrival order across a restart, which id order does not
+     ↓ opens a store written without arrival numbers without reordering it, and appends new rows after
+     ↓ an interrupted write leaves the last committed store authoritative and its temp file inert
+     ↓ refuses a torn store instead of silently dropping the torn row
+     ↓ recovers a real board after a writer process is SIGKILLed mid-mutation
+     ↓ breaks a lock left by a process killed while holding it
+     × does not reap an old-looking lock while its owner process is still alive 195ms
+     ↓ keeps a fresh lock respected and fails the mutation when the wait runs out
+     ↓ keeps task ids unique across a restart
+     ↓ guards a claim after restart with the version that is actually stored
+     ↓ resolves explicit dir, then the env override, then $DSH_HOME/taskboards
+     ↓ openDefaultTaskboard writes store.jsonl into the resolved directory
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/taskboard.spec.ts > taskboard crash recovery > does not reap an old-looking lock while its owner process is still alive
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ test/taskboard.spec.ts:585:47
+    583|       const blocked = await board.create({ id: 'must-not-enter', title…
+    584|       expect(writer.child.exitCode).toBeNull()
+    585|       expect(isTaskboardError(blocked, 'io')).toBe(true)
+       |                                               ^
+    586|       expect(await lockPresent(dir)).toBe(true)
+    587|       expect((await openTaskboard(dir)).size).toBe(0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 26 skipped (27)
+   Start at  00:43:02
+   Duration  646ms (transform 189ms, setup 0ms, import 221ms, tests 201ms, environment 0ms)
+
+NEGCTRL_EXIT:1
