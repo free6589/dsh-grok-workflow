@@ -5655,3 +5655,13 @@ spine 为空，pre-fix 形状会进脊柱。
   `src/run.ts`（`assertRunCapacity` 抽取、`ActiveState.background`、卸载时 `shutdown()`）、
   `test/background-runs.spec.ts`（新增 6 例）+ 四份既有 spec 改写（`plugin-lifecycle` / `reliability` /
   `timeout-config` / `objective-limit`）。
+
+## D-185 · 双记竞态：引擎 spawn 窗口 + 回执认领，翻译层在窗口内按住未知子代理（2026-11-29，`fix/bg-only-38` commit `035651b`；未合未推未发版）
+
+- **Status:** CONFIRMED
+- **Date:** 2026-11-29
+- **Decision:** 同一个 `childId` 只出一行。引擎 `startActivation` 代理在调用前按父会话登记一个 spawn 窗口，回执拿到 `childId` 就 `rememberOwnedChild`，`finally` 释放窗口；外部翻译层遇到「未知子代理 + 父会话仍有窗口在飞」时按住这一行，等引擎行与认领落地。窗口只覆盖 spawn 的自身跨度，因此真正外来的子代理只是推迟到窗口结束后成行。
+- **Reason:** 原先翻译层只靠 `isOwnedChild` 认领后的登记跳过引擎子代理；子代理第一个事件可以抢在认领之前到达，翻译层于是写下第二条 `外部子代理`（`outcome=failed`）。`.rsi/evidence/panel-fixes-37/README.md` 的会话样本正是这个竞态。按 id 去重不够——到达时还没有 id；按来源去重不够——翻译层看不到引擎的内部意图。窗口是唯一双方都能看到的公开事实。
+- **Evidence:** `test/external.spec.ts` 两条新增用例（抢跑引擎子代理只出一行且无翻译层结束行；窗口内外来子代理在关闭后仍成行并正常收尾）。隔离树先红 `1 failed / 16 skipped`（`expected 2 to be 1`），修复后 `17 passed`，提交上复跑同绿；`tsc` 0、lint 0err/15warn、相关 7 文件 210 例、`verify:lib` 353 文件逐字节一致。证据 `.rsi/evidence/bg-only-38/dedup/`。
+- **Alternatives rejected:** 只在翻译层加 id 黑名单（到达早于认领，堵不住）；按时间窗延迟所有子代理（引入固定延迟且仍会漏）；让引擎给翻译层发内部通知（越出公开扩展点）。
+- **Consequences:** 窗口内只发过一次事件、此后沉默的外来子代理不会成行——它说的话在窗口期内不被翻译。这是有意的取舍：宁可漏一行，也不能把引擎的活重复画成一条失败的外来调用。`src/team-engine.ts` 的 `specParentId` 对 `ActivationSpecView` 要经 `unknown` 再断言，否则 `TS2352`。

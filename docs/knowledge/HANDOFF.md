@@ -1,3 +1,12 @@
+## 2026-11-29 — 双记竞态修复交接（dedup，`fix/bg-only-38` commit `035651b`，未合未推未发版）
+
+- **From:** agent-79 · **To:** lead
+- **做了什么**：引擎 `startActivation` 在调用前按父会话开 spawn 窗口、回执里认领 childId、`finally` 关窗；翻译层在窗口内按住未知子代理的行，同 childId 只留引擎那一行。新增两条回归：抢跑的引擎子代理只出一行、窗口内先说话的外来子代理照常成行。提交 `035651b`（15 文件 `+296 −20`）。
+- **证据**：`.rsi/evidence/bg-only-38/dedup/README.md` + red/green/typecheck/lint/targeted-specs/build/verify-lib；先红 `1 failed`（两行）→ 后绿 `17 passed`；门禁 tsc 0、lint 0err/15warn、相关 7 文件 210 例、verify:lib 353 文件逐字节一致。
+- **没做**：未合入、未 push、未打 tag、未发版；真机 soak `NOT_RUN`；全量 `npm test`/`npm run ci` 留给发版轮；未碰 live、未重启。
+- **注意**：同分支「开关家规」「值班表」两块当时未提交，且与本块共用四个文件；本块只在隔离树挑双记改动后用 `git apply --cached` 落地，其余改动原样留在工作树。实现中修掉 `specParentId` 的 `TS2352`（已随本提交）。
+- **下一步**：lead 审 diff 后决定合流；合前隔离 home 冒烟：外部子代理那行只有一条、引擎子代理抢跑不双记。
+
 ## 2026-11-29 — grok_workflow 只后台跑交接（bg-run，`fix/bg-only-38`，未合未推未发版）
 
 - **From:** agent-62 · **To:** lead

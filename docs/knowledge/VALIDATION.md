@@ -1,3 +1,18 @@
+## 双记竞态修复验证记（2026-11-29，`fix/bg-only-38` commit `035651b`，agent-79 执行）
+
+| state | command | result |
+| --- | --- | --- |
+| 隔离 | `git worktree add --detach .tmp/wt-dedup-38 4588692` + 仅挑出双记改动（家规/值班表未提交改动不带入） | 提交 `035651b` 15 文件 `+296 −20`；隔离树 `git diff 035651b --stat` 空 `CONFIRMED` |
+| 先红 | `npx vitest run test/external.spec.ts -t "engine child even when its first event beats every claim"`（登记 API 在、翻译层未 consult 窗口） | `1 failed / 16 skipped`，`expected 2 to be 1`，`RED_EXIT=1`（`red-isolated.out`）`CONFIRMED` |
+| 后绿 | 同用例 + 完整 external spec（修复后；提交上复跑） | `17 passed`，`GREEN_EXIT=0`（`green-isolated.out` / `external-committed.out`）`CONFIRMED` |
+| 类型 | `npx tsc -p tsconfig.json --noEmit` | `TYPECHECK_EXIT=0`，无输出 `CONFIRMED` |
+| Lint | `npm run lint` | `15 warnings / 0 errors`，224 文件 `CONFIRMED` |
+| 相关 spec | `npx vitest run` external / team-engine / contract-freeze / progress-tab / progress-panel / session-poison-events / composition | `7 files / 210 passed`，`TARGETED_EXIT=0` `CONFIRMED` |
+| 产物 | `npm run build` + `node scripts/verify-lib.mjs`（主树对 HEAD `035651b`） | `BUILD_EXIT=0`；`lib/ at 035651b is the build of src/ at 035651b (353 files, byte-identical)`，`VERIFYLIB_EXIT=0` `CONFIRMED` |
+| 证据 | `.rsi/evidence/bg-only-38/dedup/` | README + red/green/typecheck/lint/targeted-specs/build/verify-lib `CONFIRMED` |
+
+真机 soak `NOT_RUN`；全量 `npm test`/`npm run ci` 按 AGENTS.md §12 留给发版轮。同分支家规/值班表未提交改动未触碰。
+
 ## grok_workflow 只后台跑验证记（2026-11-29，`fix/bg-only-38` 本分支第一个 commit，agent-73 执行）
 
 | state | command | result |

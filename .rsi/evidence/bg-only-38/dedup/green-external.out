@@ -1,0 +1,10 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow
+
+ ✓ test/external.spec.ts (18 tests) 18ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  16:32:06
+   Duration  498ms (transform 320ms, setup 0ms, import 360ms, tests 18ms, environment 0ms)
+

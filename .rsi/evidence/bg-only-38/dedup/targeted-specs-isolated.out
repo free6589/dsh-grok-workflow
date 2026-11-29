@@ -1,0 +1,22 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/wt-dedup-38
+
+ ✓ test/progress-panel.spec.ts (63 tests) 198ms
+ ✓ test/progress-tab.spec.ts (90 tests) 58ms
+ ✓ test/external.spec.ts (17 tests) 18ms
+(node:205308) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:205308) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:205308) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGHUP listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ test/composition.spec.ts (8 tests) 57ms
+ ✓ test/contract-freeze.spec.ts (17 tests) 80ms
+(node:205322) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/team-engine.spec.ts (12 tests) 90ms
+ ✓ test/session-poison-events.spec.ts (3 tests) 8ms
+
+ Test Files  7 passed (7)
+      Tests  210 passed (210)
+   Start at  16:54:54
+   Duration  2.93s (transform 1.05s, setup 0ms, import 1.55s, tests 509ms, environment 1ms)
+
