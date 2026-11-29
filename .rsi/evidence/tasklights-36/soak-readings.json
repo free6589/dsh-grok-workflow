@@ -1,0 +1,833 @@
+{
+  "steps": [
+    "new session",
+    "grok on",
+    "sent tool task (135)",
+    "progress open=True",
+    "approved dock",
+    "run appeared=True"
+  ],
+  "shots": [
+    "00-after-task.png",
+    "01-1440-running.png",
+    "02-1440-plan-open.png",
+    "03-1440-task-open.png",
+    "04-390-sheet.png",
+    "05-1440-done.png",
+    "06-768-done.png",
+    "07-390-done.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "done": {
+    "chip": "done",
+    "cards": [
+      {
+        "id": "t1",
+        "state": "done",
+        "rect": {
+          "x": 669,
+          "y": 138,
+          "w": 240,
+          "h": 56,
+          "bottom": 194,
+          "right": 909
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "done",
+            "title": "执行",
+            "rect": {
+              "x": 678,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 750
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "check",
+            "state": "done",
+            "title": "检查",
+            "rect": {
+              "x": 753,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 825
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "review",
+            "state": "done",
+            "title": "复核",
+            "rect": {
+              "x": 828,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 900
+            },
+            "bg": "rgb(34, 197, 94)"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "state": "done",
+        "rect": {
+          "x": 669,
+          "y": 208,
+          "w": 240,
+          "h": 56,
+          "bottom": 264,
+          "right": 909
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "done",
+            "title": "执行",
+            "rect": {
+              "x": 678,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 750
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "check",
+            "state": "done",
+            "title": "检查",
+            "rect": {
+              "x": 753,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 825
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "review",
+            "state": "done",
+            "title": "复核",
+            "rect": {
+              "x": 828,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 900
+            },
+            "bg": "rgb(34, 197, 94)"
+          }
+        ]
+      }
+    ]
+  },
+  "running": {
+    "chip": "running",
+    "cardCount": 2,
+    "cards": [
+      {
+        "id": "t1",
+        "state": "doing",
+        "rect": {
+          "x": 669,
+          "y": 138,
+          "w": 240,
+          "h": 56,
+          "bottom": 194,
+          "right": 909
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "doing",
+            "title": "执行",
+            "rect": {
+              "x": 678,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 750
+            },
+            "bg": "rgb(65, 118, 230)"
+          },
+          {
+            "key": "check",
+            "state": "pending",
+            "title": "检查",
+            "rect": {
+              "x": 753,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 825
+            },
+            "bg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "review",
+            "state": "pending",
+            "title": "复核",
+            "rect": {
+              "x": 828,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 900
+            },
+            "bg": "rgba(0, 0, 0, 0)"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "state": "doing",
+        "rect": {
+          "x": 669,
+          "y": 208,
+          "w": 240,
+          "h": 56,
+          "bottom": 264,
+          "right": 909
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "doing",
+            "title": "执行",
+            "rect": {
+              "x": 678,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 750
+            },
+            "bg": "rgb(65, 118, 230)"
+          },
+          {
+            "key": "check",
+            "state": "pending",
+            "title": "检查",
+            "rect": {
+              "x": 753,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 825
+            },
+            "bg": "rgba(0, 0, 0, 0)"
+          },
+          {
+            "key": "review",
+            "state": "pending",
+            "title": "复核",
+            "rect": {
+              "x": 828,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 900
+            },
+            "bg": "rgba(0, 0, 0, 0)"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": {
+    "clicked": true,
+    "groups": [
+      {
+        "name": "规划",
+        "calls": 0,
+        "blocks": 6
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "text": "任务 1 · 一句话解释单元测试为何用桩替代真实网络 在做",
+        "blocks": [
+          "doing",
+          "pending",
+          "pending"
+        ]
+      },
+      {
+        "id": "t2",
+        "text": "任务 2 · 一句话解释进度页为何显示每步状态 在做",
+        "blocks": [
+          "doing",
+          "pending",
+          "pending"
+        ]
+      }
+    ],
+    "sheet": {
+      "rect": {
+        "x": 280,
+        "y": 84,
+        "w": 1153,
+        "h": 688,
+        "bottom": 772,
+        "right": 1433
+      },
+      "maxHeight": "none",
+      "height": "688px"
+    }
+  },
+  "task": {
+    "id": "t1",
+    "clicked": true,
+    "groups": [
+      {
+        "name": "规划",
+        "calls": 0,
+        "blocks": 6
+      },
+      {
+        "name": "任务 1 · 一句话解释单元测试为何用桩替代真实网络",
+        "calls": 1,
+        "blocks": 3
+      }
+    ],
+    "sheet": {
+      "rect": {
+        "x": 280,
+        "y": 84,
+        "w": 1153,
+        "h": 688,
+        "bottom": 772,
+        "right": 1433
+      },
+      "maxHeight": "none",
+      "height": "688px"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "text": "任务 1 · 一句话解释单元测试为何用桩替代真实网络 在做",
+        "blocks": [
+          "doing",
+          "pending",
+          "pending"
+        ]
+      },
+      {
+        "id": "t2",
+        "text": "任务 2 · 一句话解释进度页为何显示每步状态 在做",
+        "blocks": [
+          "doing",
+          "pending",
+          "pending"
+        ]
+      }
+    ]
+  },
+  "narrow": {
+    "vw": 390,
+    "vh": 844,
+    "sheet": {
+      "rect": {
+        "x": 0,
+        "y": 84,
+        "w": 383,
+        "h": 592,
+        "bottom": 676,
+        "right": 383
+      },
+      "maxHeight": "none",
+      "height": "592px"
+    },
+    "composer": {
+      "x": 16,
+      "y": 676,
+      "w": 351,
+      "h": 138,
+      "bottom": 814,
+      "right": 367
+    },
+    "room": 0,
+    "gap": 0,
+    "chain": [
+      {
+        "tag": "SECTION",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": -185,
+          "w": 383,
+          "h": 894,
+          "bottom": 709
+        },
+        "scrollTop": 0,
+        "scrollHeight": 894,
+        "clientHeight": 894
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "bottom": 0
+        },
+        "scrollTop": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": -185,
+          "w": 383,
+          "h": 894,
+          "bottom": 709
+        },
+        "scrollTop": 0,
+        "scrollHeight": 894,
+        "clientHeight": 894
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "bottom": 0
+        },
+        "scrollTop": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "auto",
+        "rect": {
+          "x": 0,
+          "y": 76,
+          "w": 388,
+          "h": 768,
+          "bottom": 844
+        },
+        "scrollTop": 261,
+        "scrollHeight": 1062,
+        "clientHeight": 768
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "bottom": 0
+        },
+        "scrollTop": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 76,
+          "w": 390,
+          "h": 768,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 768,
+        "clientHeight": 768
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "bottom": 0
+        },
+        "scrollTop": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "bottom": 0
+        },
+        "scrollTop": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "hidden",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "clip",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "bottom": 0
+        },
+        "scrollTop": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      {
+        "tag": "DIV",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      },
+      {
+        "tag": "BODY",
+        "overflowY": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "bottom": 844
+        },
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      }
+    ]
+  },
+  "mid": {
+    "vw": 768,
+    "cards": [
+      {
+        "id": "t1",
+        "state": "done",
+        "rect": {
+          "x": 328,
+          "y": 138,
+          "w": 240,
+          "h": 56,
+          "bottom": 194,
+          "right": 568
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "done",
+            "title": "执行",
+            "rect": {
+              "x": 337,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 409
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "check",
+            "state": "done",
+            "title": "检查",
+            "rect": {
+              "x": 412,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 484
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "review",
+            "state": "done",
+            "title": "复核",
+            "rect": {
+              "x": 487,
+              "y": 174,
+              "w": 72,
+              "h": 5,
+              "bottom": 179,
+              "right": 559
+            },
+            "bg": "rgb(34, 197, 94)"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "state": "done",
+        "rect": {
+          "x": 328,
+          "y": 208,
+          "w": 240,
+          "h": 56,
+          "bottom": 264,
+          "right": 568
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "done",
+            "title": "执行",
+            "rect": {
+              "x": 337,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 409
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "check",
+            "state": "done",
+            "title": "检查",
+            "rect": {
+              "x": 412,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 484
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "review",
+            "state": "done",
+            "title": "复核",
+            "rect": {
+              "x": 487,
+              "y": 244,
+              "w": 72,
+              "h": 5,
+              "bottom": 249,
+              "right": 559
+            },
+            "bg": "rgb(34, 197, 94)"
+          }
+        ]
+      }
+    ]
+  },
+  "narrowDone": {
+    "vw": 390,
+    "cards": [
+      {
+        "id": "t1",
+        "state": "done",
+        "rect": {
+          "x": 272,
+          "y": 138,
+          "w": 240,
+          "h": 53,
+          "bottom": 191,
+          "right": 512
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "done",
+            "title": "执行",
+            "rect": {
+              "x": 281,
+              "y": 181,
+              "w": 72,
+              "h": 5,
+              "bottom": 186,
+              "right": 353
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "check",
+            "state": "done",
+            "title": "检查",
+            "rect": {
+              "x": 356,
+              "y": 181,
+              "w": 72,
+              "h": 5,
+              "bottom": 186,
+              "right": 428
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "review",
+            "state": "done",
+            "title": "复核",
+            "rect": {
+              "x": 431,
+              "y": 181,
+              "w": 72,
+              "h": 5,
+              "bottom": 186,
+              "right": 503
+            },
+            "bg": "rgb(34, 197, 94)"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "state": "done",
+        "rect": {
+          "x": 272,
+          "y": 208,
+          "w": 240,
+          "h": 53,
+          "bottom": 261,
+          "right": 512
+        },
+        "blocks": [
+          {
+            "key": "execute",
+            "state": "done",
+            "title": "执行",
+            "rect": {
+              "x": 281,
+              "y": 251,
+              "w": 72,
+              "h": 5,
+              "bottom": 256,
+              "right": 353
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "check",
+            "state": "done",
+            "title": "检查",
+            "rect": {
+              "x": 356,
+              "y": 251,
+              "w": 72,
+              "h": 5,
+              "bottom": 256,
+              "right": 428
+            },
+            "bg": "rgb(34, 197, 94)"
+          },
+          {
+            "key": "review",
+            "state": "done",
+            "title": "复核",
+            "rect": {
+              "x": 431,
+              "y": 251,
+              "w": 72,
+              "h": 5,
+              "bottom": 256,
+              "right": 503
+            },
+            "bg": "rgb(34, 197, 94)"
+          }
+        ]
+      }
+    ]
+  }
+}

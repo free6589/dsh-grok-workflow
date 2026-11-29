@@ -394,13 +394,16 @@ describe('client progress tab: the panel draws one figure and one sentence', () 
     expect(count('data-gw-progress-pnode-word')).toBe(8)
     // The body is a class, not a hook: it is the box the word and the lights sit in.
     expect(elements.filter((element) => classesOf(element).includes('gw-progress-pnode-body'))).toHaveLength(8)
-    // One row of six rings on the task card, one row of five checks on 验收, and nothing else.
-    expect(count('data-gw-progress-ring')).toBe(6)
+    // One bar of three step blocks on the task card, one row of five checks on 验收, nothing
+    // else. The bar is the task's own work (执行 done, 检查 doing, 复核 ahead).
+    expect(count('data-gw-progress-block')).toBe(3)
     expect(count('data-gw-progress-check')).toBe(5)
-    expect(count('data-gw-progress-pnode-lights')).toBe(2)
-    // Only a card with something to open is a control: the task and its two branches. This
-    // fixture records no plan call, and the two ends and the two gates declare nothing.
-    expect(count('data-gw-progress-pnode-open')).toBe(3)
+    expect(count('data-gw-progress-pnode-steps')).toBe(1)
+    expect(count('data-gw-progress-pnode-lights')).toBe(1)
+    // A card with something to open is a control: the task, its two branches, and the plan —
+    // which opens the whole fork's task list. This fixture records no plan call, and the two
+    // ends and the two gates declare nothing.
+    expect(count('data-gw-progress-pnode-open')).toBe(4)
     // One wire per edge of the text the figure carries: seven levels, one fork, two branches.
     expect(count('data-gw-progress-edge')).toBe(8)
     // The calls are closed, so no list and no line is drawn.
@@ -493,8 +496,9 @@ describe('client progress tab: the stylesheet keeps its own rules', () => {
       'gw-progress-pnode-badge',
       'gw-progress-figure',
       'gw-progress-pnode-main',
+      'gw-progress-pnode-steps',
+      'gw-progress-block',
       'gw-progress-pnode-lights',
-      'gw-progress-ring',
       'gw-progress-check',
       'gw-progress-node-calls',
       'gw-progress-node-rejected',

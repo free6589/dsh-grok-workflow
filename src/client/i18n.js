@@ -139,13 +139,11 @@
       'progress.flow.draft': 'Draft {n}',
       // How many times one task was tried in one leg (contract 追加 8.4).
       'progress.flow.attempt': 'Attempt {n}',
-      // The six lights every task card carries, and the five the run is verified against.
-      'progress.ring.plan': 'Plan',
-      'progress.ring.execute': 'Execute',
-      'progress.ring.check': 'Check',
-      'progress.ring.review': 'Review',
-      'progress.ring.accept': 'Accept',
-      'progress.ring.summarize': 'Summarize',
+      // The three steps every task card's little bar walks, in the operator's own order,
+      // and the five checks the run is verified against.
+      'progress.step.execute': 'Execute',
+      'progress.step.check': 'Check',
+      'progress.step.review': 'Review',
       'progress.verify.machine': 'Remote machine',
       'progress.verify.model': 'Model review',
       'progress.verify.isolated': 'Isolated real machine',
@@ -168,14 +166,14 @@
       'progress.panel.graph': 'Task graph of {run}',
       'progress.panel.list': 'Calls of {node}',
       // The standing legend once a node is opened: what a lit wire, a dimmed wire,
-      // the six dots and the five dots each say.
+      // the little blocks and the five dots each say.
       'progress.panel.legend.traced': 'Lit wire: visited',
       'progress.panel.legend.untraced': 'Dimmed wire: unvisited',
-      'progress.panel.legend.rings': 'Six dots: six stages',
+      'progress.panel.legend.steps': 'Squares: execute, check, review — each turns green as it finishes',
       'progress.panel.legend.checks': 'Five dots: five checks',
       'progress.panel.legend.pending': 'Dim means not run yet, not failed',
-      // What the two rows of lights on a card are called, when a card names them at all.
-      'progress.panel.rings': 'Six stages',
+      // What the two rows on a card are called, when a card names them at all.
+      'progress.panel.steps': 'Three steps',
       'progress.panel.checks': 'Five checks',
       // The sheet a phone draws an opened list in: what it holds, and the one control that
       // puts it away.
@@ -417,13 +415,11 @@
       'progress.flow.draft': '第 {n} 稿',
       // 一个任务在一条腿里试了几遍（契约追加 8.4）。
       'progress.flow.attempt': '第 {n} 遍',
-      // 每个任务卡上的六盏灯，以及这一轮被拿来验的五盏。
-      'progress.ring.plan': '规划',
-      'progress.ring.execute': '执行',
-      'progress.ring.check': '检查',
-      'progress.ring.review': '复核',
-      'progress.ring.accept': '验收',
-      'progress.ring.summarize': '汇总',
+      // 任务卡上那条小方块进度条走的三步（顺序照用户的原话：执行、检查、复核），
+      // 以及这一轮被拿来验的五道。
+      'progress.step.execute': '执行',
+      'progress.step.check': '检查',
+      'progress.step.review': '复核',
       'progress.verify.machine': '机器远端',
       'progress.verify.model': '模型复核',
       'progress.verify.isolated': '真机隔离',
@@ -447,11 +443,11 @@
       // 点开节点后常驻的图例：亮线、暗线、六点、五点各说什么。
       'progress.panel.legend.traced': '亮线：走过的线',
       'progress.panel.legend.untraced': '暗线：没走的线',
-      'progress.panel.legend.rings': '六点：六环，走完六个阶段',
+      'progress.panel.legend.steps': '小方块：执行、检查、复核，走完一步绿一步',
       'progress.panel.legend.checks': '五点：五验，通过五道验收',
       'progress.panel.legend.pending': '暗点是还没跑到，不是没过',
-      // 卡上两排灯各自叫什么（卡自己不点名，只有读屏与悬停用得上）。
-      'progress.panel.rings': '六环',
+      // 卡上两条小方块行各自叫什么（卡自己不点名，只有读屏与悬停用得上）。
+      'progress.panel.steps': '三步',
       'progress.panel.checks': '五验',
       // 手机上摊开调用用的那张抽屉：里面是什么，以及收起来的那一个控件。
       'progress.panel.calls': '调用',

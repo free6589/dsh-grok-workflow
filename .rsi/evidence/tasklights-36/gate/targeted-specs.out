@@ -1,0 +1,22 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/wt-tasklights-36
+
+stderr | test/client.spec.ts > client settings page: reading, failure and retry > keeps still reading, read failed and not served as three different pages
+[grok-workflow] no settings namespace projects this plugin's fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.
+
+stderr | test/client.spec.ts > client progress tab: the button fills the box instead of sending > never claims the box was filled when the editor refuses
+[grok-workflow] the progress tab could not fill the input box (the editor is locked); the button reports nothing instead of claiming it did.
+
+ ✓ test/client.spec.ts (157 tests) 575ms
+ ✓ test/progress-panel.spec.ts (56 tests) 177ms
+ ✓ test/progress-connector.spec.ts (16 tests) 95ms
+ ✓ test/progress-panel-model.spec.ts (28 tests) 47ms
+ ✓ test/soak-gaps-responsive.spec.ts (6 tests) 40ms
+ ✓ test/i18n-parity.spec.ts (8 tests) 14ms
+
+ Test Files  6 passed (6)
+      Tests  271 passed (271)
+   Start at  10:01:58
+   Duration  2.56s (transform 503ms, setup 0ms, import 788ms, tests 948ms, environment 1ms)
+
+SPEC_EXIT=0

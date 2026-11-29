@@ -64,7 +64,7 @@ interface ProgressRun {
 
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
-/** One of the six ring lights a task card carries, or one of the five checks on 验收. */
+/** One of the three steps a task card's bar draws, or one of the five checks on 验收. */
 interface PanelLight { key: string, state: string }
 
 /** Where one sub box sits: the task it hangs under, and which try of that leg it was. */
@@ -79,7 +79,7 @@ interface PanelNode {
   current: boolean
   calls: ProgressMember[]
   openable: boolean
-  rings?: PanelLight[]
+  steps?: PanelLight[]
   checks?: PanelLight[]
   rejected?: { drafts: number, stage: string, reason: string }
   subtask?: PanelSubtask
@@ -129,6 +129,7 @@ interface Bundle {
     parsePanelMermaid: (text: string) => Parsed
     layoutPanelGraph: (parsed: Parsed, sizes: Record<string, { w: number, h: number }>, availableWidth: number, floors: Map<string, number>) => Layout
     revealSheet: (box?: unknown) => void
+    sheetHeight: (box?: unknown) => number | undefined
   }
 }
 
@@ -476,14 +477,14 @@ function modelIdOf(id: string): string {
 /**
  * The cards whose second row the model knows about, and the least height each one needs.
  *
- * The picture is laid out from the text, but a second row — six rings, five checks, a shipped
- * draft — is not in that text, so the layout is told about it by id. This is the page's own
- * rule restated: a card with lights is 56 tall, a capsule with a badge 48.
+ * The picture is laid out from the text, but a second row — the task's step bar, five checks, a
+ * shipped draft — is not in that text, so the layout is told about it by id. This is the page's
+ * own rule restated: a card with a second row is 56 tall, a capsule with a badge 48.
  */
 function floorsOf(graph: PanelGraph): Map<string, number> {
   const floors = new Map<string, number>()
   for (const node of graph.nodes) {
-    if ((node.rings?.length ?? 0) > 0 || (node.checks?.length ?? 0) > 0) {
+    if ((node.steps?.length ?? 0) > 0 || (node.checks?.length ?? 0) > 0) {
       floors.set(node.id, 56)
       continue
     }
@@ -698,8 +699,9 @@ describe('the page, top to bottom', () => {
       'gw-progress-pnode-dot',
       'gw-progress-pnode-word',
       'gw-progress-pnode-badge',
+      'gw-progress-pnode-steps',
+      'gw-progress-block',
       'gw-progress-pnode-lights',
-      'gw-progress-ring',
       'gw-progress-check',
       'gw-progress-node-calls',
       'gw-progress-node-rejected',
@@ -725,13 +727,13 @@ describe('the page, top to bottom', () => {
       expect(dot, `no dot rule for ${state}`).toBeDefined()
       expect(dot).toContain(token)
     }
-    // A light is the same vocabulary: done is green, doing breathes, pending is hollow, and
-    // the two ways of not getting through are the same amber the cards use.
-    expect(ruleWith('.gw-progress-ring[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
-    expect(ruleWith('.gw-progress-ring[data-state="doing"]')).toContain('--dsw-alias-state-business-primary')
-    expect(ruleWith('.gw-progress-ring[data-state="doing"]')).toContain('animation')
-    expect(ruleWith('.gw-progress-ring[data-state="pending"]')).toContain('transparent')
-    expect(ruleWith('.gw-progress-ring[data-state="failed"]')).toContain('--dsw-alias-state-warn-primary')
+    // A step block is the same vocabulary: done is green, doing breathes, pending is hollow,
+    // and the two ways of not getting through are the same amber the cards use.
+    expect(ruleWith('.gw-progress-block[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
+    expect(ruleWith('.gw-progress-block[data-state="doing"]')).toContain('--dsw-alias-state-business-primary')
+    expect(ruleWith('.gw-progress-block[data-state="doing"]')).toContain('animation')
+    expect(ruleWith('.gw-progress-block[data-state="pending"]')).toContain('transparent')
+    expect(ruleWith('.gw-progress-block[data-state="failed"]')).toContain('--dsw-alias-state-warn-primary')
     expect(ruleWith('.gw-progress-check[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
     expect(ruleWith('.gw-progress-check[data-state="pending"]')).toContain('transparent')
     // Unreached is the only dashed card, and the current one is the only one that breathes.
@@ -875,29 +877,28 @@ describe('the figure is drawn from the mermaid text it carries', () => {
       .toEqual([['t1_s2', '2', '1'], ['t1_s3', '3', '1'], ['t2_s4', '4', '2']])
   })
 
-  it('carries the six rings on a task card and the five checks on 验收, and nowhere else', () => {
+  it('carries the task’s own three-step bar, and 验收’s five checks, and nowhere else', () => {
     const page = pageOf(runningRun())
-    const rings = hooksOf(page, 'data-gw-progress-ring')
+    const blocks = hooksOf(page, 'data-gw-progress-block')
     const checks = hooksOf(page, 'data-gw-progress-check')
-    // Two task cards, six lights each; the checks belong to the one place that accepts the run.
-    expect(rings).toHaveLength(12)
-    expect(checks).toHaveLength(5)
     const tasks = nodesOf(page).filter((node) => attr(node, 'data-kind') === 'task')
-    for (const task of tasks) expect(hooksOf(task, 'data-gw-progress-ring')).toHaveLength(6)
+    // 任务 1 walked one step (执行), so its bar is one block and it is full; 任务 2 is still
+    // moving, so its bar shows 执行 (doing) and the two steps still ahead of it.
+    expect(tasks.map((task) => hooksOf(task, 'data-gw-progress-block').length)).toEqual([1, 3])
+    expect(blocks).toHaveLength(4)
+    expect(checks).toHaveLength(5)
     expect(hooksOf(nodesOf(page).find((node) => attr(node, 'data-kind') === 'accept')!, 'data-gw-progress-check')).toHaveLength(5)
     for (const node of nodesOf(page).filter((entry) => ['start', 'plan', 'sub', 'summarize', 'end'].includes(attr(entry, 'data-kind')!))) {
-      expect(hooksOf(node, 'data-gw-progress-ring'), attr(node, 'data-gw-progress-pnode')).toHaveLength(0)
+      expect(hooksOf(node, 'data-gw-progress-block'), attr(node, 'data-gw-progress-pnode')).toHaveLength(0)
       expect(hooksOf(node, 'data-gw-progress-check'), attr(node, 'data-gw-progress-pnode')).toHaveLength(0)
     }
-    // The six lights are the operator's own six, in their order, each with its own state and
-    // its own word; the five are the contract's five.
-    expect(rings.slice(0, 6).map((ring) => [attr(ring, 'data-gw-progress-ring'), attr(ring, 'data-state'), attr(ring, 'title')])).toEqual([
-      ['plan', 'done', zh('progress.ring.plan')],
-      ['execute', 'done', zh('progress.ring.execute')],
-      ['check', 'pending', zh('progress.ring.check')],
-      ['review', 'pending', zh('progress.ring.review')],
-      ['accept', 'pending', zh('progress.ring.accept')],
-      ['summarize', 'pending', zh('progress.ring.summarize')],
+    // The blocks are the operator's three steps, in order, each with its own state and word;
+    // the five are the contract's five.
+    expect(blocks.map((block) => [attr(block, 'data-gw-progress-block'), attr(block, 'data-state'), attr(block, 'title')])).toEqual([
+      ['execute', 'done', zh('progress.step.execute')],
+      ['execute', 'doing', zh('progress.step.execute')],
+      ['check', 'pending', zh('progress.step.check')],
+      ['review', 'pending', zh('progress.step.review')],
     ])
     expect(checks.map((check) => [attr(check, 'data-gw-progress-check'), attr(check, 'title')])).toEqual([
       ['machine', zh('progress.verify.machine')],
@@ -906,15 +907,23 @@ describe('the figure is drawn from the mermaid text it carries', () => {
       ['human', zh('progress.verify.human')],
       ['ledger', zh('progress.verify.ledger')],
     ])
-    // They are decoration with a tooltip, so the row is hidden from a screen reader and the
+    // A finished card reads full: every block the task walked is green, never a dim leftover.
+    const done = pageOf(doneRun())
+    const doneBlocks = hooksOf(done, 'data-gw-progress-block')
+    expect(doneBlocks.length).toBeGreaterThan(0)
+    for (const block of doneBlocks) expect(attr(block, 'data-state')).toBe('done')
+    // They are decoration with a tooltip, so the rows are hidden from a screen reader and the
     // card's spoken label stays the short one.
+    for (const row of hooksOf(page, 'data-gw-progress-pnode-steps')) expect(attr(row, 'aria-hidden')).toBe('true')
     for (const row of hooksOf(page, 'data-gw-progress-pnode-lights')) expect(attr(row, 'aria-hidden')).toBe('true')
-    // The row itself is named in the reader's words, so a reader can hear what the dots are.
+    // Each row is named in the reader's words, so a reader can hear what the marks are.
+    expect(hooksOf(page, 'data-gw-progress-pnode-steps').map((row) => attr(row, 'title')))
+      .toEqual([zh('progress.panel.steps'), zh('progress.panel.steps')])
     expect(hooksOf(page, 'data-gw-progress-pnode-lights').map((row) => attr(row, 'title')))
-      .toEqual([zh('progress.panel.rings'), zh('progress.panel.rings'), zh('progress.panel.checks')])
-    // A run that recorded no work still draws the rows: a dark light is a fact, not a gap.
+      .toEqual([zh('progress.panel.checks')])
+    // A run that recorded no work still draws the checks: a dark check is a fact, not a gap.
     const waiting = pageOf(waitingRun())
-    expect(hooksOf(waiting, 'data-gw-progress-ring')).toHaveLength(0)
+    expect(hooksOf(waiting, 'data-gw-progress-block')).toHaveLength(0)
     expect(hooksOf(waiting, 'data-gw-progress-check')).toHaveLength(5)
     for (const check of hooksOf(waiting, 'data-gw-progress-check')) expect(attr(check, 'data-state')).toBe('pending')
   })
@@ -975,17 +984,19 @@ describe('the figure is drawn from the mermaid text it carries', () => {
     expect(hooksOf(pageOf(runningRun()), 'data-gw-progress-pnode-badge')).toHaveLength(0)
   })
 
-  it('lights the plan and the summary on every task card, and folds the work off its own rows', () => {
+  it('draws the card’s own bar from its own rows, and puts no run-level light on it', () => {
     const graph = progress.derivePanelGraph(runningRun(), zh)
-    const cards = graph.nodes.filter((node) => node.rings !== undefined)
+    const cards = graph.nodes.filter((node) => node.steps !== undefined)
     expect(cards.map((node) => node.id)).toEqual(['t1', 't2'])
-    // 任务 1 failed once and then passed: the work light is green, because the card's own
-    // state is folded the same way the card's colour is.
-    expect(cards[0]!.rings!.map((ring) => [ring.key, ring.state])).toEqual([
-      ['plan', 'done'], ['execute', 'done'], ['check', 'pending'], ['review', 'pending'], ['accept', 'pending'], ['summarize', 'pending'],
+    // 任务 1 failed once and then passed, and walked only 执行: its bar is that one step,
+    // green because the card's own state is folded the same way the card's colour is.
+    expect(cards[0]!.steps!.map((step) => [step.key, step.state])).toEqual([
+      ['execute', 'done'],
     ])
-    // 任务 2 is still being worked: its execute light is the breathing one.
-    expect(cards[1]!.rings![1]).toEqual({ key: 'execute', state: 'doing' })
+    // 任务 2 is still being worked: its bar shows 执行 breathing and the two steps ahead.
+    expect(cards[1]!.steps!.map((step) => [step.key, step.state])).toEqual([
+      ['execute', 'doing'], ['check', 'pending'], ['review', 'pending'],
+    ])
     // The five checks are one array on the graph and the same array on 验收.
     const accept = graph.nodes.find((node) => node.kind === 'accept')!
     expect(accept.checks).toBe(graph.checks)
@@ -1709,7 +1720,7 @@ describe('a narrow screen draws the opened calls under the figure', () => {
     // the page must not ask the shell about the width at all.
     expect(queries).toEqual([])
     const narrow = ruleWith('.gw-progress-sheet')!
-    expect(narrow).toContain('max-height: min(50vh, 240px)')
+    expect(narrow).toContain('max-height: min(72vh, 560px)')
     expect(narrow).toContain('overflow-y: auto')
     // …and the only scroll box on the page still scrolls one way.
     // The figure itself scrolls sideways on a phone by design (the fork is wider than the
@@ -1744,7 +1755,10 @@ describe('a narrow screen draws the opened calls under the figure', () => {
       'gw-progress-sheet-hide',
       'gw-progress-sheet-group',
       'gw-progress-sheet-node',
-      'gw-progress-sheet-room',
+      'gw-progress-sheet-tasks',
+      'gw-progress-sheet-task',
+      'gw-progress-sheet-task-word',
+      'gw-progress-sheet-task-state',
     ]) expect(styled, name).toContain(name)
   })
 
@@ -1813,45 +1827,87 @@ describe('a narrow screen draws the opened calls under the figure', () => {
     expect(hooksOf(tapped, 'data-gw-progress-sheet')).toHaveLength(0)
   })
 
-  it('reserves the room the sheet is scrolled into, and only while a list is open', () => {
-    // Measured on a real 390 px host: the panel is barely taller than the screen, so the
-    // scroll runs out with the open list still at the bottom of the column — which is where
-    // the shell pins its composer. The room is what makes centring possible at all; it sits
-    // after the footer, so no button moves to make it, and it is empty and silent.
+  it('measures the calls bar to the composer’s top edge, and draws no placeholder room', () => {
+    // The old placeholder (`.gw-progress-sheet-room`, 35vh) existed only to make centring
+    // possible. The bar now measures the gap to the composer's top edge itself, so the
+    // placeholder and the room it bought are gone: the page's last box is the sheet's own.
+    expect(ruleWith('.gw-progress-sheet-room')).toBeUndefined()
     const roomOf = (page: unknown) => walk(page).filter((element) => classesOf(element).includes('gw-progress-sheet-room'))
     expect(roomOf(onPhone(() => pageOf(runningRun())))).toHaveLength(0)
-    const opened = onPhone(() => clickNode(mount(runningRun()), 'plan'))
-    const room = roomOf(opened)
-    expect(room).toHaveLength(1)
-    expect(attr(room[0]!, 'aria-hidden')).toBe('true')
-    expect(texts(room[0]!)).toEqual([])
-    // It is the last thing on the page, after the dock it must not push.
-    const order = walk(opened)
-    expect(order.indexOf(room[0]!)).toBeGreaterThan(order.indexOf(hookOf(opened, 'data-gw-progress-dock')))
-    expect(ruleWith('.gw-progress-sheet-room')).toContain('height: 35vh')
-    // A wide page draws the same sheet and reserves the same room.
-    expect(roomOf(withNarrow(false, () => clickNode(mount(runningRun()), 'plan')))).toHaveLength(1)
-    // Closed again: the room goes with the sheet.
-    const view2 = mount(runningRun())
-    clickNode(view2, 'plan')
-    expect(roomOf(onPhone(() => clickNode(view2, 'plan')))).toHaveLength(0)
+    expect(roomOf(onPhone(() => clickNode(mount(runningRun()), 'plan')))).toHaveLength(0)
+    expect(roomOf(withNarrow(false, () => clickNode(mount(runningRun()), 'plan')))).toHaveLength(0)
+    // The measurement itself: the visible column (no scroll ancestor in a stub) from 0 to the
+    // composer card's top (620), less the 8 px gap — so 612, and it is not capped below the
+    // line it has to reach. A host with no composer marker measures to the viewport (792).
+    const doc = { defaultView: { innerHeight: 800 }, querySelector: () => ({ getBoundingClientRect: () => ({ top: 620 }) }) }
+    const box = { ownerDocument: doc, getBoundingClientRect: () => ({ top: 300 }) }
+    expect(progress.sheetHeight(box)).toBe(612)
+    const bare = { ownerDocument: { defaultView: { innerHeight: 800 }, querySelector: () => null }, getBoundingClientRect: () => ({ top: 300 }) }
+    expect(progress.sheetHeight(bare)).toBe(792)
+    // Nothing to measure is not an error, and never a negative box: a short gap still leaves
+    // a usable minimum, and a host without layout gets no inline height at all.
+    const tight = { ownerDocument: { defaultView: { innerHeight: 800 }, querySelector: () => ({ getBoundingClientRect: () => ({ top: 100 }) }) }, getBoundingClientRect: () => ({ top: 300 }) }
+    expect(progress.sheetHeight(tight)).toBe(160)
+    // On a host with its own scroll box (the real one), the column's top is the box's top, so
+    // the bar's height is the box's visible room above the composer.
+    const scroller = {
+      ownerDocument: {
+        defaultView: { innerHeight: 800, getComputedStyle: () => ({ overflowY: 'auto' }) },
+        documentElement: {},
+        querySelector: () => ({ getBoundingClientRect: () => ({ top: 620 }) }),
+      },
+      getBoundingClientRect: () => ({ top: 100 }),
+      scrollTop: 500,
+    }
+    const inBox = { ownerDocument: scroller.ownerDocument, parentElement: scroller, getBoundingClientRect: () => ({ top: 300 }) }
+    expect(progress.sheetHeight(inBox)).toBe(512)
+    expect(progress.sheetHeight(undefined)).toBeUndefined()
+    expect(progress.sheetHeight({})).toBeUndefined()
   })
 
-  it('brings the sheet to the middle of the view, not against the bottom of the column', () => {
-    // Measured on a real 390 px host: `block: 'nearest'` rested the sheet's last pixel on the
-    // screen's bottom edge (739 → 844), which is exactly where the shell pins its composer —
-    // the list opened and the reader saw nothing. Centring is the whole fix, so it is pinned
-    // here: the parameter is the behaviour.
+  it('brings the sheet’s bottom edge to the bottom of the column, on the input box’s top', () => {
+    // The shell pins its composer to the bottom of the column, so `block: 'end'` parks the
+    // sheet's last pixel on the composer's top edge — the operator's "拉到最底部，与输入框上沿
+    // 对齐". The parameter is the behaviour, so it is pinned here.
     const asked: unknown[] = []
     const box = { scrollIntoView: (options: unknown) => { asked.push(options) } }
     progress.revealSheet(box)
-    expect(asked).toEqual([{ block: 'center' }])
+    expect(asked).toEqual([{ block: 'end' }])
+    // With a scroll box, it scrolls the box instead: the sheet's top lands 8 px inside it,
+    // which is what puts the sheet's bottom on the composer's top edge.
+    const scroller = {
+      ownerDocument: { defaultView: { innerHeight: 800, getComputedStyle: () => ({ overflowY: 'auto' }) }, documentElement: {} },
+      getBoundingClientRect: () => ({ top: 100 }),
+      scrollTop: 500,
+    }
+    const inBox = { ownerDocument: scroller.ownerDocument, parentElement: scroller, getBoundingClientRect: () => ({ top: 400 }), scrollIntoView: (options: unknown) => { asked.push(options) } }
+    progress.revealSheet(inBox)
+    expect(scroller.scrollTop).toBe(792)
+    expect(asked).toHaveLength(1)
     // Nothing to bring into view is not an error: no sheet yet, a desktop, a host without a
     // layout engine.
     progress.revealSheet(undefined)
     progress.revealSheet(null)
     progress.revealSheet({})
     expect(asked).toHaveLength(1)
+  })
+
+  it('opens the plan into a list of every task card, each with its own bar', () => {
+    // "点规划看全子任务": the plan capsule used to open only its own calls; with a plan
+    // declared it now opens every task card's progress in one place.
+    const opened = onPhone(() => clickNode(mount(runningRun()), 'plan'))
+    const list = hooksOf(opened, 'data-gw-progress-sheet-tasks')
+    expect(list).toHaveLength(1)
+    expect(hooksOf(list[0]!, 'data-gw-progress-sheet-task').map((row) => attr(row, 'data-gw-progress-sheet-task'))).toEqual(['t1', 't2'])
+    // Each row is the card's own name, its own state word and the same bar the figure draws.
+    expect(hooksOf(list[0]!, 'data-gw-progress-sheet-task').map((row) => textOf(row)))
+      .toEqual([`任务 1 · 建表 ${zh('progress.plan.done')}`, `任务 2 · 写文档 ${zh('progress.plan.running')}`])
+    expect(hooksOf(list[0]!, 'data-gw-progress-block').length).toBe(4)
+    // Tapping a task card opens its bar and its calls together: its progress, then what it called.
+    const task = onPhone(() => clickNode(mount(runningRun()), 't1'))
+    expect(hooksOf(task, 'data-gw-progress-sheet-tasks')).toHaveLength(0)
+    expect(hooksOf(task, 'data-gw-progress-block').length).toBeGreaterThan(0)
+    expect(hooksOf(task, 'data-gw-progress-node-calls').length).toBe(1)
   })
 
   it('words the sheet in both languages, and reads it at both widths', () => {
@@ -1879,9 +1935,9 @@ describe('the trace legend: five standing words, in both languages', () => {
     expect(en('progress.panel.legend.untraced')).toBe('Dimmed wire: unvisited')
   })
 
-  it('says the six dots are the six stages', () => {
-    expect(zh('progress.panel.legend.rings')).toBe('六点：六环，走完六个阶段')
-    expect(en('progress.panel.legend.rings')).toBe('Six dots: six stages')
+  it('says the little blocks are the task’s three steps', () => {
+    expect(zh('progress.panel.legend.steps')).toBe('小方块：执行、检查、复核，走完一步绿一步')
+    expect(en('progress.panel.legend.steps')).toBe('Squares: execute, check, review — each turns green as it finishes')
   })
 
   it('says the five dots are the five checks', () => {
@@ -1913,7 +1969,7 @@ describe('the trace legend: five standing words, in both languages', () => {
     const copy = textOf(legend)
     expect(copy).toContain('亮线：走过的线')
     expect(copy).toContain('暗线：没走的线')
-    expect(copy).toContain('六点：六环，走完六个阶段')
+    expect(copy).toContain('小方块：执行、检查、复核，走完一步绿一步')
     expect(copy).toContain('五点：五验，通过五道验收')
     expect(copy).toContain('暗点是还没跑到，不是没过')
   })
