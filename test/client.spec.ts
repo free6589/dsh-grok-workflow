@@ -2535,19 +2535,24 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(hooksOf(page, 'data-gw-progress-dock-fill')).toHaveLength(0)
   })
 
-  it('failed: 未通过 — the broken leg is amber, and the retry is the one highlit', () => {
+  it('重跑接手: the retried leg reads working, its failure stays on the row (§11)', () => {
     const running = flowOf(brokenCalls)
     expect(running.flow.state).toBe('running')
     // The first task passed, the second failed and is being retried in a branch of its own,
     // the third was cancelled: three cards, three verdicts, and the open call is the place.
+    // The retried card reads doing, not failed: the re-drive owns the work the moment it
+    // starts, and the failure lives on its own row instead of dyeing the card yellow.
     expect(nodesOf(pageOf(running.run)).map((node) => node.props['data-state']))
-      .toEqual(['done', 'done', 'done', 'failed', 'cancelled', 'done', 'failed', 'doing', 'cancelled', 'pending', 'pending', 'pending'])
+      .toEqual(['done', 'done', 'done', 'doing', 'cancelled', 'done', 'failed', 'doing', 'cancelled', 'pending', 'pending', 'pending'])
     expect(badgeOf(pageOf(running.run), 't2_s3')).toBe('')
     // No finished step was measured here — the one that finished is amber — so the page
     // prints the step and no estimate at all (`progress-panel-model` owns the measured case).
     expect(texts(hookOf(pageOf(running.run), 'data-gw-progress-line'))).toEqual(['第 4 步，共 7 步（7 层流程）'])
     expect(texts(hookOf(pageOf(running.run), 'data-gw-progress-count'))).toEqual(['图上 3 个任务'])
-    expect(texts(hookOf(pageOf(running.run), 'data-gw-progress-stuck')).join(' ')).toBe('卡在 4：执行 第 1 遍没过')
+    // And the page no longer claims the run is stuck while the retry is in flight: the
+    // stuck line reads unrecovered failures, and a failure a running re-drive has taken
+    // over is not one — 卡在…第 1 遍没过 would be the old lie the screenshots caught.
+    expect(hooksOf(pageOf(running.run), 'data-gw-progress-stuck')).toHaveLength(0)
 
     // The same stream once the run ends: no retry is in flight, so nothing claims to be
     // working, and the chip says 未通过.
@@ -2562,7 +2567,9 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(texts(hookOf(page, 'data-gw-progress-chip'))).toEqual(['未通过'])
     expect(hookOf(page, 'data-gw-progress-chip').props['data-state']).toBe('failed')
     expect(nodesOf(page).map((node) => node.props['data-state']))
-      .toEqual(['done', 'done', 'done', 'failed', 'cancelled', 'done', 'failed', 'doing', 'cancelled', 'failed', 'failed', 'failed'])
+      .toEqual(['done', 'done', 'done', 'blocked', 'cancelled', 'done', 'failed', 'doing', 'cancelled', 'failed', 'failed', 'failed'])
+    // The retried card reads blocked, not failed: the run stopped over a row it never
+    // settled, so the card says exactly that while the failed attempt keeps its row mark.
 
     // The engine's own word survives: a cancelled run says 已取消, never 未通过.
     const cancelled = flowOf(brokenCalls, { stopReason: 'cancelled' })

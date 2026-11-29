@@ -1,0 +1,369 @@
+{
+  "description": "§11 重跑变蓝+实时刷新（2026-11-29 用户截图，迭代RSI 会话 session-240b9c10）。真实事件序列原样取自该会话守卫运行 49a2a6a9-9efb-4b46-adb2-31428a3a67a9（seq 5414–5459，字段未改）：任务 2 第一次执行没过（seq 5422 failed），两秒后引擎重跑同一条任务（seq 5424 执行·任务 2，跑了 47 分钟）——重跑在干的整段时间卡必须蓝色，不再黄到底；其后检查/复核完成、执行（尝试 2）两连败、汇总交稿、run-end，覆盖 开工/完成/没过/重跑 全部状态变化。仅按原样补充 ignorable:true 信封字段。",
+  "events": [
+    {
+      "seq": 5414,
+      "time": 1795842588663,
+      "type": "plugin:grok-workflow/progress/run-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "name": "任务团队 · 3 个任务"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5415,
+      "time": 1795842588664,
+      "type": "plugin:grok-workflow/progress/guardian-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "armed": true,
+        "budgetMs": 7200000
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5418,
+      "time": 1795842589408,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 3,
+        "label": "执行",
+        "phase": "任务 3 · 独立验证",
+        "childId": "8adbae47-523e-4f28-91de-dfcd7a35166a"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5420,
+      "time": 1795842589421,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 2,
+        "label": "执行",
+        "phase": "任务 2 · 实现小方块徽标",
+        "childId": "98b64ffe-fe91-43ce-8bb3-d3a1e1a614d9"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5421,
+      "time": 1795842589423,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 1,
+        "label": "执行",
+        "phase": "任务 1 · 定位Guardian现状",
+        "childId": "01ddf0aa-2a97-496b-929a-ce2fb83b6421"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5422,
+      "time": 1795842839165,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 2,
+        "outcome": "failed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5424,
+      "time": 1795842839925,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 4,
+        "label": "执行",
+        "phase": "任务 2 · 实现小方块徽标",
+        "childId": "c191a688-ac1d-4afb-a3b1-05713676be25"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5425,
+      "time": 1795843161327,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 3,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5427,
+      "time": 1795843162099,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 5,
+        "label": "检查",
+        "phase": "任务 3 · 独立验证",
+        "childId": "b5d88d61-92a2-4ba2-9d04-9c049fb6cb54"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5428,
+      "time": 1795843405759,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 5,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5430,
+      "time": 1795843406488,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 6,
+        "label": "复核",
+        "phase": "任务 3 · 独立验证",
+        "childId": "83ac241c-9134-4539-8930-f18777f97aff"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5431,
+      "time": 1795843617619,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 1,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5433,
+      "time": 1795843618370,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 7,
+        "label": "检查",
+        "phase": "任务 1 · 定位Guardian现状",
+        "childId": "89777091-3ed6-4f01-86c5-e422aa280825"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5434,
+      "time": 1795843618640,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 6,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5435,
+      "time": 1795843913087,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 7,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5437,
+      "time": 1795843913905,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 8,
+        "label": "复核",
+        "phase": "任务 1 · 定位Guardian现状",
+        "childId": "c851f25c-d531-4c7e-87cf-84cfbf4475e3"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5438,
+      "time": 1795844107261,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 8,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5439,
+      "time": 1795845674726,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 4,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5441,
+      "time": 1795845675458,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 9,
+        "label": "检查",
+        "phase": "任务 2 · 实现小方块徽标",
+        "childId": "7c7aacf3-21c1-4e97-ac27-e083eda4ae77"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5443,
+      "time": 1795846128455,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 9,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5445,
+      "time": 1795846129194,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 10,
+        "label": "复核",
+        "phase": "任务 2 · 实现小方块徽标",
+        "childId": "4ccd9350-4334-4b3f-be0c-c61b55f7a288"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5446,
+      "time": 1795846573852,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 10,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5448,
+      "time": 1795846574606,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 11,
+        "label": "执行（尝试 2）",
+        "phase": "任务 2 · 实现小方块徽标",
+        "childId": "8b88c6f3-4905-4691-a689-ec818a568488"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5449,
+      "time": 1795847146530,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 11,
+        "outcome": "failed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5451,
+      "time": 1795847147280,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 12,
+        "label": "执行（尝试 2）",
+        "phase": "任务 2 · 实现小方块徽标",
+        "childId": "16e16473-7896-493f-8847-7f71b2592c1b"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5452,
+      "time": 1795848632072,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 12,
+        "outcome": "failed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5454,
+      "time": 1795848632926,
+      "type": "plugin:grok-workflow/progress/agent-start",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 13,
+        "label": "汇总·第1稿",
+        "phase": "汇总",
+        "childId": "ae1ae545-543f-433f-9eba-7d47f4be50f3"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5455,
+      "time": 1795848779482,
+      "type": "plugin:grok-workflow/progress/agent-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "seq": 13,
+        "outcome": "completed"
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5456,
+      "time": 1795848780360,
+      "type": "plugin:grok-workflow/progress/summary-final",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "draft": 1
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5458,
+      "time": 1795848780365,
+      "type": "plugin:grok-workflow/progress/guardian-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "cancelled": false,
+        "findingCount": 0
+      },
+      "ignorable": true
+    },
+    {
+      "seq": 5459,
+      "time": 1795848780365,
+      "type": "plugin:grok-workflow/progress/run-end",
+      "data": {
+        "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
+        "stopReason": "error"
+      },
+      "ignorable": true
+    }
+  ]
+}

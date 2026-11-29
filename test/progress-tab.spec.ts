@@ -432,13 +432,16 @@ describe('progress tab: red is the current state, not the history', () => {
     expect(track.percent).toEqual({ settled: 5, declared: 5, value: 100 })
   })
 
-  it('keeps a failure red when the retry has not settled yet, and when it failed again', () => {
-    // Attempt 2 is still running: not recovered, so the card is still broken now.
+  it('turns the card blue the moment the retry starts, and red again when nothing runs (§11)', () => {
+    // Attempt 2 is still running: the re-drive owns the work now, so the card reads doing
+    // instead of staying yellow until it settles — the failure row keeps its own mark.
     const running = trackOf([
       member(1, '任务 2 · 写文档', 'failed', { label: '执行' }),
       member(2, '任务 2 · 写文档', undefined, { label: '执行（尝试 2）' }),
     ], undefined)
-    expect(running.nodes.find((node) => node.key === 'phase:任务 2 · 写文档')?.state).toBe('failed')
+    const runningCard = running.nodes.find((node) => node.key === 'phase:任务 2 · 写文档')!
+    expect(runningCard.state).toBe('doing')
+    expect(runningCard.members.map((entry) => entry.outcome)).toEqual(['failed', undefined])
 
     // Both attempts failed: still red, and both rows count.
     const broken = trackOf([

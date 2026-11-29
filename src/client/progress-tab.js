@@ -653,11 +653,15 @@
     }
 
     /**
-     * The rows whose failure a later attempt of the same unit has already replaced.
+     * The rows whose failure a later attempt of the same unit has already replaced — by
+     * completing, or by simply taking the work over.
      *
      * Red means "still broken now", so a failure is current only while nothing later in
-     * its own unit settled `completed`. A later attempt still running has not recovered
-     * it, and a completion in another unit does not touch it. The row keeps its own mark.
+     * its own unit exists: a later attempt that settled `completed` replaced it, and —
+     * since §11 — a later attempt still in flight has taken the work over, so the
+     * aggregate reads `doing` the moment a re-run starts instead of staying yellow until
+     * it settles. A completion in another unit does not touch it. The row keeps its own
+     * mark either way.
      * @param members - rows aggregated by one node.
      * @returns the `seq` of every recovered failure row.
      */
@@ -668,7 +672,7 @@
         const unit = progressAttemptUnit(member)
         for (const later of members) {
           if (later.order <= member.order) continue
-          if (later.outcome !== 'completed') continue
+          if (later.outcome !== 'completed' && later.outcome !== undefined) continue
           if (progressAttemptUnit(later) !== unit) continue
           recovered.add(member.seq)
           break
@@ -696,8 +700,9 @@
      * `failed` → `doing` → `done` → `blocked` → `cancelled` → `pending`.
      *
      * `failed` is a *current* failure: a row whose failure a later attempt of the same
-     * unit replaced no longer colours the aggregate, because red has to mean "still
-     * broken now". The row keeps its own red mark; only the aggregate clears.
+     * unit replaced — or is replacing right now, in flight — no longer colours the
+     * aggregate, because red has to mean "still broken now". The row keeps its own red
+     * mark; only the aggregate clears.
      *
      * `blocked` is derived (a run that ended over a row it never settled, or an outcome
      * that is neither a completion nor a cancellation) and the tooltip names the evidence;

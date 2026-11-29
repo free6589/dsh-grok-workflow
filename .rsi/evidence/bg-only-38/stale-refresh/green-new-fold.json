@@ -1,0 +1,57 @@
+[
+ {
+  "seq": 5422,
+  "nodeState": "failed",
+  "recovered": [],
+  "failureCount": 1
+ },
+ {
+  "seq": 5424,
+  "nodeState": "doing",
+  "recovered": [
+   2
+  ],
+  "failureCount": 0
+ },
+ {
+  "seq": 5439,
+  "nodeState": "done",
+  "recovered": [
+   2
+  ],
+  "failureCount": 0
+ },
+ {
+  "seq": 5449,
+  "nodeState": "failed",
+  "recovered": [
+   2
+  ],
+  "failureCount": 1
+ },
+ {
+  "seq": 5451,
+  "nodeState": "doing",
+  "recovered": [
+   2,
+   11
+  ],
+  "failureCount": 0
+ },
+ {
+  "seq": 5452,
+  "nodeState": "failed",
+  "recovered": [
+   2
+  ],
+  "failureCount": 2
+ },
+ {
+  "seq": 5459,
+  "nodeState": "failed",
+  "recovered": [
+   2
+  ],
+  "failureCount": 2
+ }
+]
