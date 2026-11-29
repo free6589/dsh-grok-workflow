@@ -26,6 +26,7 @@ import {
   nextExternalSeq,
 } from '../src/external.js'
 import {
+  PROGRESS_AGENT_END,
   PROGRESS_AGENT_IMAGE,
   PROGRESS_VIOLATION,
   PROGRESS_AGENT_START,
