@@ -302,20 +302,6 @@ interface TrackedChild {
   closed: boolean
 }
 
-/** A bounded map keeping its oldest entry count in check without touching the log. */
-function rememberBounded<T>(map: Map<string, T>, key: string, value: T, limit: number): void {
-  if (map.has(key)) {
-    map.set(key, value)
-    return
-  }
-  while (map.size >= limit) {
-    const oldest = map.keys().next()
-    if (oldest.done) break
-    map.delete(oldest.value)
-  }
-  map.set(key, value)
-}
-
 /** A settled child can be retired; an in-flight child must keep its slot until it ends. */
 function childCanBeRetired(child: TrackedChild): boolean {
   return child.closed || (child.settled && !child.synthetic)
@@ -416,9 +402,32 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
   /** The run state of one conversation, created on first use. */
   const runsOf = (sessionId: string): SessionRuns => {
     const known = runs.get(sessionId)
-    if (known !== undefined) return known
+    if (known !== undefined) {
+      // Refresh recency, but never let a busy conversation become the next eviction
+      // victim merely because many unrelated sessions emitted records afterwards.
+      runs.delete(sessionId)
+      runs.set(sessionId, known)
+      return known
+    }
+
     const fresh: SessionRuns = { open: [], seqHigh: 0 }
-    rememberBounded(runs, sessionId, fresh, EXTERNAL_SESSION_LIMIT)
+    // Closed conversations are safe cache victims. An open run is live state: losing it
+    // makes a later foreign child look like a standalone run even though its parent
+    // still has a workflow running. The number of live workflow/child sessions is
+    // already bounded elsewhere, so pinning these entries does not make the cache grow
+    // without bound in normal operation.
+    while (runs.size >= EXTERNAL_SESSION_LIMIT) {
+      let idleId: string | undefined
+      for (const [knownId, state] of runs) {
+        if (state.open.length === 0) {
+          idleId = knownId
+          break
+        }
+      }
+      if (idleId === undefined) break
+      runs.delete(idleId)
+    }
+    runs.set(sessionId, fresh)
     return fresh
   }
 
