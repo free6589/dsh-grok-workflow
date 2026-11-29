@@ -16,7 +16,11 @@
  *   its parent (`header.parentSession`). A child this plugin's engine opened is skipped:
  *   `records.ts` claims every child id it writes a row for ({@link isOwnedChild}), and this
  *   layer also claims a child id the moment it sees that row go by, so one call can never
- *   be two rows.
+ *   be two rows. A claim lands after the engine's row, though, and a child's first event
+ *   can beat that row: while the engine's spawn seam has an activation in flight for the
+ *   parent (`hasPendingEngineSpawn`), this layer holds an unknown child's row instead of
+ *   racing the claim — the race that wrote one 外部子代理 row beside every engine row in
+ *   the panel-fixes-37 sample.
  * - **Join the run the reader is looking at, or open one.** When the parent has a workflow
  *   run still open, the child becomes one more row inside it (its own phase, so the page
  *   draws it as a card of its own) instead of displacing it — the page shows one run at a

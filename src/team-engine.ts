@@ -31,6 +31,11 @@ import type { WorkflowEngine } from '@deepseek-ai/dsh-workflow'
 import type { ChildOutcome, ChildOutcomeLog, ChildTerminal } from './child-outcomes.js'
 import { childDeathRejection, childStopPhrase, createChildOutcomeLog, emptyChildOutcomeLog, roleOfChildTitle } from './child-outcomes.js'
 import { sessionPosition, sessionVerdict } from './child-evidence.js'
+import {
+  rememberOwnedChild,
+  releasePendingEngineSpawn,
+  rememberPendingEngineSpawn,
+} from './records.js'
 
 /** Code points a derived child label may occupy — the guest's own defaultLabel rule. */
 export const CHILD_LABEL_LIMIT = 48
@@ -138,6 +143,52 @@ type StartActivation = (spec: ActivationSpecView) => Promise<unknown>
 interface ActivationReceipt {
   childId?: unknown
   result?: unknown
+}
+
+/**
+ * The parent session id one activation spec names, or `undefined`.
+ *
+ * The spec crosses an engine seam, so the read is defensive like every other read
+ * here; a spec without a live parent has no window to open and no row to protect.
+ * @param spec - the activation spec, in either shape.
+ * @returns the parent session id, or `undefined`.
+ */
+function specParentId(spec: ActivationSpecView): string | undefined {
+  try {
+    const parent = (spec as unknown as Record<string, unknown>)['parent']
+    if (parent === null || typeof parent !== 'object') return undefined
+    // The live engine hands an Agent across, which carries its own id; the
+    // engine harness's stand-in nests it under session. Read both, live first.
+    const direct = (parent as Record<string, unknown>)['id']
+    if (typeof direct === 'string' && direct.trim() !== '') return direct
+    const session = (parent as Record<string, unknown>)['session']
+    const nested = session === null || typeof session !== 'object'
+      ? undefined
+      : (session as Record<string, unknown>)['id']
+    return typeof nested === 'string' && nested.trim() !== '' ? nested : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Claim the child one activation receipt names as the engine's own.
+ *
+ * The receipt is the earliest fact this seam sees - earlier than the recorder's
+ * row, which the engine only emits after its progress batch crosses the guest
+ * realm. A claim here is what lets the foreign-child bridge drop an engine child
+ * whose first event already went by: hasPendingEngineSpawn covers the window,
+ * this covers the child once it has a name. Never throws: the claim is a
+ * presentation guard.
+ * @param receipt - what `startActivation` returned.
+ */
+function claimActivationChild(receipt: unknown): void {
+  try {
+    const childId = field(receipt, 'childId')
+    if (childId !== undefined) rememberOwnedChild(childId)
+  } catch {
+    // A receipt this seam cannot read costs the claim, not the child.
+  }
 }
 
 /**
@@ -377,11 +428,24 @@ function labeledSubagents(subagents: object, outcomes: ChildOutcomeLog, lookupSe
       if (property === 'startActivation') {
         const start = Reflect.get(target, property, receiver) as StartActivation
         return async (spec: ActivationSpecView) => {
-          const receipt = await start.call(target, rewriteActivationLabel(spec))
-          // Recorded from the engine's own receipt, and refused on a *copy*: the
-          // ledger needs the settlement even when the guest is told it failed.
-          observeActivation(outcomes, spec, receipt, lookupSession)
-          return refusedReceipt(receipt, spec, lookupSession)
+          // The spawn window: from here until the receipt names the child, the
+          // bridge cannot tell this child from a tool-spawned one, and the child's
+          // first event beats every claim (the panel-fixes-37 double row). Marking
+          // the parent lets the bridge hold unknown children across that window;
+          // the receipt then claims the child by id. A spawn that fails releases
+          // the window in the finally clause below.
+          const parentId = specParentId(spec)
+          if (parentId !== undefined) rememberPendingEngineSpawn(parentId)
+          try {
+            const receipt = await start.call(target, rewriteActivationLabel(spec))
+            claimActivationChild(receipt)
+            // Recorded from the engine's own receipt, and refused on a *copy*: the
+            // ledger needs the settlement even when the guest is told it failed.
+            observeActivation(outcomes, spec, receipt, lookupSession)
+            return refusedReceipt(receipt, spec, lookupSession)
+          } finally {
+            if (parentId !== undefined) releasePendingEngineSpawn(parentId)
+          }
         }
       }
       return Reflect.get(target, property, receiver)

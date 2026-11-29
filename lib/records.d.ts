@@ -538,6 +538,12 @@ export interface WorkflowProgressRecorder {
 export declare function rememberOwnedChild(childId: string): void;
 /** Whether one child session was opened by this plugin's own workflow engine. */
 export declare function isOwnedChild(childId: string): boolean;
+/** One engine child spawn began under this parent; the bridge holds unknown children until it settles. */
+export declare function rememberPendingEngineSpawn(parentId: string): void;
+/** One engine child spawn settled (receipt or failure); the window closes at zero. */
+export declare function releasePendingEngineSpawn(parentId: string): void;
+/** Whether a workflow-engine child spawn is in flight under this parent. */
+export declare function hasPendingEngineSpawn(parentId: string): boolean;
 /**
  * Create the progress recorder for one run.
  *
