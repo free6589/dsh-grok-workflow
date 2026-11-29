@@ -1,3 +1,12 @@
+## 2026-11-29 — 进度页图片重放修复（`fix/preserve-progress-images-on-update`，等待 PR CI）
+
+- **问题**：客户端每次收到进度事件都会重建事件流；成员行里的图片是追加事实，但此前重放列表遗漏 `agent-image`，所以后续 `agent-end` 或 `run-end` 会清掉已经收到的图片引用。
+- **修复**：重建事件流时逐成员重放已有图片；增加客户端真实事件路径回归用例，覆盖出图后成员完成及运行结束仍保留图片；同步浏览器片段、拼装文件和 `lib/client.js`。
+- **证据**：`.rsi/evidence/progress-image-replay-2026-11-29/README.md`。
+- **验证状态**：本地测试 `NOT_RUN`（执行环境无法解析 github.com，未能克隆仓库安装依赖）；修改前确认片段拼装等于 index、index 等于 lib；修改后确认 index 与 lib 内容完全一致；远端 CI 待 PR 触发。
+- **红线**：只在本修复分支改动；未改 main、未发版、未动 tag、未触碰 live / 重启服务。
+- **下一步**：检查 PR diff 与 Node 22/24 CI；CI 失败就按日志修复，CI 通过后再交由维护者审查合并。
+
 ## 2026-11-29 — 双记竞态修复交接（dedup，`fix/bg-only-38` commit `035651b`，未合未推未发版）
 
 - **From:** agent-79 · **To:** lead
