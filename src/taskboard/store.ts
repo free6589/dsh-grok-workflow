@@ -515,7 +515,7 @@ export class TaskBoard {
       try {
         const handle = await open(this.lockFile, 'wx')
         try {
-          await handle.writeFile(`${process.pid}\n`, 'utf8')
+          await handle.writeFile(await lockOwnerText(), 'utf8')
         } finally {
           await handle.close()
         }
@@ -554,11 +554,24 @@ export class TaskBoard {
       // already records its owner PID, so only reap it after the OS confirms the
       // process no longer exists. EPERM and every other uncertain result fail
       // closed; a live writer must never lose exclusivity to a waiting peer.
-      const ownerText = await readFile(this.lockFile, 'utf8')
-      const ownerPid = Number(ownerText.trim())
-      if (!Number.isSafeInteger(ownerPid) || ownerPid <= 0) return false
+      const owner = parseLockOwner(await readFile(this.lockFile, 'utf8'))
+      if (owner === undefined) return false
       try {
-        process.kill(ownerPid, 0)
+        process.kill(owner.pid, 0)
+
+        // A PID is reusable. On Linux, compare the recorded boot id and process
+        // start tick as well: a live process with the same number may be an
+        // unrelated process that started after the lock was abandoned.
+        if (owner.bootId !== undefined && owner.startTimeTicks !== undefined) {
+          const current = await linuxProcessIdentity(owner.pid)
+          if (
+            current !== undefined &&
+            (current.bootId !== owner.bootId || current.startTimeTicks !== owner.startTimeTicks)
+          ) {
+            await rm(this.lockFile, { force: true })
+            return true
+          }
+        }
         return false
       } catch (ownerError) {
         if ((ownerError as NodeJS.ErrnoException)?.code !== 'ESRCH') return false
@@ -704,6 +717,59 @@ function checkLockMs(name: string, value: number | undefined, fallback: number):
     throw new TaskboardError('invalid-input', `${name} must be a non-negative number of milliseconds`)
   }
   return value
+}
+
+interface LockOwner {
+  pid: number
+  bootId?: string
+  startTimeTicks?: string
+}
+
+/** Linux process birth identity; PID alone is not stable across process exits. */
+async function linuxProcessIdentity(pid: number): Promise<{ bootId: string; startTimeTicks: string } | undefined> {
+  if (process.platform !== 'linux') return undefined
+  try {
+    const [statText, bootIdText] = await Promise.all([
+      readFile(`/proc/${pid}/stat`, 'utf8'),
+      readFile('/proc/sys/kernel/random/boot_id', 'utf8'),
+    ])
+    // comm is parenthesized and may itself contain spaces or ')', so split only
+    // after its final closing parenthesis. starttime is field 22; state is 3.
+    const close = statText.lastIndexOf(')')
+    if (close < 0) return undefined
+    const fields = statText.slice(close + 1).trim().split(/\\s+/)
+    const startTimeTicks = fields[19]
+    const bootId = bootIdText.trim()
+    if (!/^\\d+$/.test(startTimeTicks ?? '') || bootId === '') return undefined
+    return { bootId, startTimeTicks }
+  } catch {
+    return undefined
+  }
+}
+
+/** New locks carry a process birth marker; numeric PID-only locks remain readable. */
+async function lockOwnerText(): Promise<string> {
+  const identity = await linuxProcessIdentity(process.pid)
+  return identity === undefined
+    ? `${process.pid}\\n`
+    : `${JSON.stringify({ pid: process.pid, ...identity })}\\n`
+}
+
+function parseLockOwner(text: string): LockOwner | undefined {
+  let candidate: unknown
+  try {
+    candidate = JSON.parse(text)
+  } catch {
+    const pid = Number(text.trim())
+    return Number.isSafeInteger(pid) && pid > 0 ? { pid } : undefined
+  }
+  if (typeof candidate !== 'object' || candidate === null) return undefined
+  const value = candidate as Record<string, unknown>
+  const pid = value['pid']
+  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return undefined
+  const bootId = typeof value['bootId'] === 'string' ? value['bootId'] : undefined
+  const startTimeTicks = typeof value['startTimeTicks'] === 'string' ? value['startTimeTicks'] : undefined
+  return { pid, ...(bootId === undefined ? {} : { bootId }), ...(startTimeTicks === undefined ? {} : { startTimeTicks }) }
 }
 
 function sleep(ms: number): Promise<void> {
