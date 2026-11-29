@@ -1,0 +1,11 @@
+BG_START=09:10:34.152  BG_END=09:12:04.207  duration=90.055s  exit=0
+ticks=18+DONE  first=09:10:34.163 last=09:12:04.205
+INSIDE  during-run  FG@09:10:42.184  epoch=1795914642.183  action=foreground-quick-work
+INSIDE  during-run  FG@09:10:49.301  action=foreground-idle-18s (user reading, bg should keep ticking)
+INSIDE  during-run  FG@09:11:07.304  interjection=「把总数也算出来」
+AFTER   post-run   FG@09:12:10.646
+
+CHECK 1: every during-run foreground action (3) lies strictly inside [BG_START,BG_END] => PASS
+CHECK 2: the post-run action occurs only after BG_END => PASS
+CHECK 3: foreground quick work returned in 0.005s (from log) => PASS (no blocking)
+RESULT: PASS — foreground kept acting at 3 points while the ~90s task ran in the background; it never waited for the task

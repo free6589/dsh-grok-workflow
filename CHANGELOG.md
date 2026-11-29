@@ -5,6 +5,31 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
+  / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
+
+## [0.13.66] - 2026-11-29
+
+### Fixed / 修复
+
+- **守卫收成右上角一个正方形，不弹窗不压任务 / The Guardian is now one square in the header's top right** —
+  守卫的整个脸就是右上角一个 14px 正方形（无棱角，圆角 0），脸的颜色就是状态：看着是绿色，
+  取消是琥珀色，没设超时守卫是灰色。它是标记不是按钮，点它页面一字不变；底部不再撑大长条压任务卡。
+  / The monitor's whole visible surface is one 14px square with no radius and no border; its face is the
+  state colour. It is a mark, not a button — no click opens a block and nothing presses on the task cards.
+  **升级须知：不用迁移任何东西。** / **Upgrade note: nothing to migrate.**
+- **说明书默认收起，只留一个问号 / The legend now folds away behind one question mark** —
+  点开节点后底下那五句（亮线/暗线/进度/验收/暗点）默认不再摊开，只露一个「?」；想看再点开。
+  / The five-sentence legend is a folded box by default; only the "?" shows until opened.
+
+### Added / 新增
+
+- **验收拆成三格：账面验+真机验+用户视角验，真机不过不发版 / Acceptance is now three checks with a real-machine gate** —
+  验收卡原来五颗匿名灯改成三格带名点：账面验（检查+复核+对账折一起）、真机验、用户视角验。
+  真机格红了，验收整体就是红的，哪怕运行自己已经做完。
+  / Acceptance was five anonymous lights; now three named checks (ledger / real-machine / user-perspective).
+  A failed real-machine check fails acceptance even when the run itself completed.
+
 ### Added / 新增
 
 - **进度页也能看到别的入口开的子代理，以及它出的图 / The progress page now shows subagents opened by other entrances, with the pictures they made** —

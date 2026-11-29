@@ -1,0 +1,6 @@
+FG1 09:10:42.184 epoch=1795914642.183  action=foreground-quick-work
+  再加一条要求：跑完再补一句，把三个数字加起来给我总数。
+FG1 done at 09:10:42.189 own-duration=0.005s
+FG2a 09:10:49.301 action=foreground-idle-18s (user reading, bg should keep ticking)
+FG2b 09:11:07.304 interjection=「把总数也算出来」
+FG3 09:12:10.646 note=bg already completed; foreground still responsive
