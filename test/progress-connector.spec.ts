@@ -394,10 +394,10 @@ describe('client progress tab: the panel draws one figure and one sentence', () 
     expect(count('data-gw-progress-pnode-word')).toBe(8)
     // The body is a class, not a hook: it is the box the word and the lights sit in.
     expect(elements.filter((element) => classesOf(element).includes('gw-progress-pnode-body'))).toHaveLength(8)
-    // One bar of three step blocks on the task card, one row of five checks on 验收, nothing
-    // else. The bar is the task's own work (执行 done, 检查 doing, 复核 ahead).
+    // One bar of three step blocks on the task card, one row of three acceptance frames on
+    // 验收, nothing else. The bar is the task's own work (执行 done, 检查 doing, 复核 ahead).
     expect(count('data-gw-progress-block')).toBe(3)
-    expect(count('data-gw-progress-check')).toBe(5)
+    expect(count('data-gw-progress-check')).toBe(3)
     expect(count('data-gw-progress-pnode-steps')).toBe(1)
     expect(count('data-gw-progress-pnode-lights')).toBe(1)
     // A card with something to open is a control: the task, its two branches, and the plan —

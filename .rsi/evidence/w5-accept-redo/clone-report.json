@@ -1,0 +1,132 @@
+{
+  "ok": true,
+  "failures": [],
+  "source": {
+    "dir": "/home/fish/.dsh/profiles/web",
+    "files": 7230,
+    "links": 5
+  },
+  "target": {
+    "dir": "/home/fish/projects_mine/dsh-grok-workflow/.tmp/w5-accept-redo/dsh-home/profiles/web-clone",
+    "home": "/home/fish/projects_mine/dsh-grok-workflow/.tmp/w5-accept-redo/dsh-home",
+    "files": 7230,
+    "links": 5,
+    "bytes": 77510310
+  },
+  "parity": [
+    {
+      "file": "cordis.yml",
+      "sourceSha256": "c300dcf2ebc5f02062d6591268d29d3db6fe45e0cb138f5467276fe2ba06076e",
+      "expectedSha256": "c300dcf2ebc5f02062d6591268d29d3db6fe45e0cb138f5467276fe2ba06076e",
+      "targetSha256": "c300dcf2ebc5f02062d6591268d29d3db6fe45e0cb138f5467276fe2ba06076e",
+      "equal": true
+    },
+    {
+      "file": "cordis.patch.yml",
+      "sourceSha256": "56e2cf4a252d2001a3a32150f961235769ab14bd1e7ed1e072e9cd26b6a93d06",
+      "expectedSha256": "32c8041faed9f8b6be4814da3da49eea5580dabffd375a17113740de6f07bc2c",
+      "targetSha256": "32c8041faed9f8b6be4814da3da49eea5580dabffd375a17113740de6f07bc2c",
+      "equal": true
+    },
+    {
+      "file": "package.json",
+      "sourceSha256": "21c69883a1ce47bd695be4b73946b13f0edd5b11153a75ca2dd0ea514f11ffde",
+      "expectedSha256": "21c69883a1ce47bd695be4b73946b13f0edd5b11153a75ca2dd0ea514f11ffde",
+      "targetSha256": "21c69883a1ce47bd695be4b73946b13f0edd5b11153a75ca2dd0ea514f11ffde",
+      "equal": true
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "sourceSha256": "6857a9d31fe0dbef0c68d5dafb542a97338f857fe4d120b97760045637c326cb",
+      "expectedSha256": "6857a9d31fe0dbef0c68d5dafb542a97338f857fe4d120b97760045637c326cb",
+      "targetSha256": "6857a9d31fe0dbef0c68d5dafb542a97338f857fe4d120b97760045637c326cb",
+      "equal": true
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sourceSha256": "1c2d8228d741343c0af6a6fbce3f90c336acca06a644b55076f354bcae417ed0",
+      "expectedSha256": "1c2d8228d741343c0af6a6fbce3f90c336acca06a644b55076f354bcae417ed0",
+      "targetSha256": "1c2d8228d741343c0af6a6fbce3f90c336acca06a644b55076f354bcae417ed0",
+      "equal": true
+    }
+  ],
+  "links": [
+    {
+      "path": "node_modules/.bin/dsh-agent-teams-doctor",
+      "sourceTarget": "../@nanmicoder/dsh-agent-teams/scripts/doctor.mjs",
+      "target": "../@nanmicoder/dsh-agent-teams/scripts/doctor.mjs",
+      "sourceResolves": true,
+      "repaired": false,
+      "resolvesAfterRepair": true
+    },
+    {
+      "path": "node_modules/@local/control-ledger",
+      "sourceTarget": "../../../../../projects_mine/control-ledger",
+      "target": "../../../../../../../../control-ledger",
+      "sourceResolves": true,
+      "repaired": true,
+      "resolvesAfterRepair": true
+    },
+    {
+      "path": "node_modules/dsh-system-prompt-design",
+      "sourceTarget": "../../../../projects_mine/dsh-system-md",
+      "target": "../../../../../../../dsh-system-md",
+      "sourceResolves": true,
+      "repaired": true,
+      "resolvesAfterRepair": true
+    },
+    {
+      "path": "node_modules/dsh-token-usage",
+      "sourceTarget": "../../../../projects_mine/dsh-token-usage",
+      "target": "../../../../../../../dsh-token-usage",
+      "sourceResolves": true,
+      "repaired": true,
+      "resolvesAfterRepair": true
+    },
+    {
+      "path": "node_modules/git",
+      "sourceTarget": "../github.com:free6589/dsh-grok-workflow.git",
+      "target": "../github.com:free6589/dsh-grok-workflow.git",
+      "sourceResolves": false,
+      "repaired": false,
+      "resolvesAfterRepair": false
+    }
+  ],
+  "redactions": [
+    {
+      "file": "cordis.patch.yml",
+      "lines": [
+        394
+      ],
+      "patterns": [
+        "openai-style-key"
+      ],
+      "redacted": true
+    }
+  ],
+  "vendoredSecretHits": [
+    {
+      "file": "node_modules/dsh-infinite-gen-5/adapters/test-endpoint-inventory.mjs",
+      "lines": 1
+    },
+    {
+      "file": "node_modules/dsh-infinite-gen-5/adapters/test-image-embed.mjs",
+      "lines": 1
+    },
+    {
+      "file": "node_modules/dsh-infinite-gen-5/adapters/test-openai-embed.mjs",
+      "lines": 2
+    },
+    {
+      "file": "node_modules/dsh-infinite-gen-5/adapters/verify_adapters.mjs",
+      "lines": 1
+    }
+  ],
+  "declared": {
+    "dependencies": 14,
+    "bundles": 20,
+    "installationBundles": 8,
+    "unresolved": []
+  },
+  "secretHits": 1
+}

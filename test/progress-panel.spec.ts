@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest'
  *
  * The operator retired the vertical `flowchart TD` tree this page used to draw, and asked for
  * the picture they drew by hand: 起点 → 规划 (the fork) → one card per plan task, each carrying
- * six ring lights → one branch per call a task made → 汇总 (where the branches meet) → 验收
- * (carrying the five checks) → 终点. Everything below is read off the run's own rows on every
+ * three step blocks → one branch per call a task made → 汇总 (where the branches meet) → 验收
+ * (carrying the three acceptance frames) → 终点. Everything below is read off the run's own rows on every
  * render, and the figure is laid out from the mermaid text the container carries — the drawing
  * and the text cannot disagree.
  *
@@ -64,7 +64,7 @@ interface ProgressRun {
 
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
-/** One of the three steps a task card's bar draws, or one of the five checks on 验收. */
+/** One of the three steps a task card's bar draws, or one of the three frames on 验收. */
 interface PanelLight { key: string, state: string }
 
 /** Where one sub box sits: the task it hangs under, and which try of that leg it was. */
@@ -343,6 +343,17 @@ function doneRun(): ProgressRun {
   ], { stopReason: 'completed', summaryFinalDraft: 1 })
 }
 
+/** 真机不过不发版: the run itself completed, but its real-machine frame failed. */
+function gatedRun(): ProgressRun {
+  return runOf('真机没过', [
+    member(1, '规划助手', '规划', 'completed'),
+    member(2, '执行', '任务 1 · 建表', 'completed'),
+    member(3, '检查', '任务 1 · 建表', 'completed'),
+    member(4, '真机 soak', '真机 soak', 'failed'),
+    member(5, '汇总·第1稿', '汇总', 'completed'),
+  ], { stopReason: 'completed', summaryFinalDraft: 1 })
+}
+
 /** 未通过: one task tried twice, both attempts failed, the run ended broken. */
 function failedRun(): ProgressRun {
   return runOf('没过', [
@@ -477,8 +488,8 @@ function modelIdOf(id: string): string {
 /**
  * The cards whose second row the model knows about, and the least height each one needs.
  *
- * The picture is laid out from the text, but a second row — the task's step bar, five checks, a
- * shipped draft — is not in that text, so the layout is told about it by id. This is the page's
+ * The picture is laid out from the text, but a second row — the task's step bar, three frames,
+ * a shipped draft — is not in that text, so the layout is told about it by id. This is the page's
  * own rule restated: a card with a second row is 56 tall, a capsule with a badge 48.
  */
 function floorsOf(graph: PanelGraph): Map<string, number> {
@@ -877,7 +888,7 @@ describe('the figure is drawn from the mermaid text it carries', () => {
       .toEqual([['t1_s2', '2', '1'], ['t1_s3', '3', '1'], ['t2_s4', '4', '2']])
   })
 
-  it('carries the task’s own three-step bar, and 验收’s five checks, and nowhere else', () => {
+  it('carries the task’s own three-step bar, and 验收’s three frames, and nowhere else', () => {
     const page = pageOf(runningRun())
     const blocks = hooksOf(page, 'data-gw-progress-block')
     const checks = hooksOf(page, 'data-gw-progress-check')
@@ -886,26 +897,24 @@ describe('the figure is drawn from the mermaid text it carries', () => {
     // moving, so its bar shows 执行 (doing) and the two steps still ahead of it.
     expect(tasks.map((task) => hooksOf(task, 'data-gw-progress-block').length)).toEqual([1, 3])
     expect(blocks).toHaveLength(4)
-    expect(checks).toHaveLength(5)
-    expect(hooksOf(nodesOf(page).find((node) => attr(node, 'data-kind') === 'accept')!, 'data-gw-progress-check')).toHaveLength(5)
+    expect(checks).toHaveLength(3)
+    expect(hooksOf(nodesOf(page).find((node) => attr(node, 'data-kind') === 'accept')!, 'data-gw-progress-check')).toHaveLength(3)
     for (const node of nodesOf(page).filter((entry) => ['start', 'plan', 'sub', 'summarize', 'end'].includes(attr(entry, 'data-kind')!))) {
       expect(hooksOf(node, 'data-gw-progress-block'), attr(node, 'data-gw-progress-pnode')).toHaveLength(0)
       expect(hooksOf(node, 'data-gw-progress-check'), attr(node, 'data-gw-progress-pnode')).toHaveLength(0)
     }
     // The blocks are the operator's three steps, in order, each with its own state and word;
-    // the five are the contract's five.
+    // the three are the acceptance frames, in reading order.
     expect(blocks.map((block) => [attr(block, 'data-gw-progress-block'), attr(block, 'data-state'), attr(block, 'title')])).toEqual([
       ['execute', 'done', zh('progress.step.execute')],
       ['execute', 'doing', zh('progress.step.execute')],
       ['check', 'pending', zh('progress.step.check')],
       ['review', 'pending', zh('progress.step.review')],
     ])
-    expect(checks.map((check) => [attr(check, 'data-gw-progress-check'), attr(check, 'title')])).toEqual([
-      ['machine', zh('progress.verify.machine')],
-      ['model', zh('progress.verify.model')],
-      ['isolated', zh('progress.verify.isolated')],
-      ['human', zh('progress.verify.human')],
-      ['ledger', zh('progress.verify.ledger')],
+    expect(checks.map((check) => [attr(check, 'data-gw-progress-check'), attr(check, 'data-gw-progress-accept-grid'), attr(check, 'title')])).toEqual([
+      ['ledger', 'ledger', zh('progress.verify.ledger')],
+      ['isolated', 'isolated', zh('progress.verify.isolated')],
+      ['human', 'human', zh('progress.verify.human')],
     ])
     // A finished card reads full: every block the task walked is green, never a dim leftover.
     const done = pageOf(doneRun())
@@ -918,14 +927,27 @@ describe('the figure is drawn from the mermaid text it carries', () => {
     for (const row of hooksOf(page, 'data-gw-progress-pnode-lights')) expect(attr(row, 'aria-hidden')).toBe('true')
     // Each row is named in the reader's words, so a reader can hear what the marks are.
     expect(hooksOf(page, 'data-gw-progress-pnode-steps').map((row) => attr(row, 'title')))
-      .toEqual([zh('progress.panel.steps'), zh('progress.panel.steps')])
+      .toEqual([zh('progress.panel.rings'), zh('progress.panel.rings')])
     expect(hooksOf(page, 'data-gw-progress-pnode-lights').map((row) => attr(row, 'title')))
       .toEqual([zh('progress.panel.checks')])
     // A run that recorded no work still draws the checks: a dark check is a fact, not a gap.
     const waiting = pageOf(waitingRun())
     expect(hooksOf(waiting, 'data-gw-progress-block')).toHaveLength(0)
-    expect(hooksOf(waiting, 'data-gw-progress-check')).toHaveLength(5)
+    expect(hooksOf(waiting, 'data-gw-progress-check')).toHaveLength(3)
     for (const check of hooksOf(waiting, 'data-gw-progress-check')) expect(attr(check, 'data-state')).toBe('pending')
+  })
+
+  it('holds acceptance black when the real-machine frame fails, even on a completed run', () => {
+    // 真机不过不发版: the run reached `completed`, but the 真机验 frame failed, so the acceptance
+    // card is the one place that says nothing ships. The three frames still read in order.
+    const gated = pageOf(gatedRun())
+    const accept = nodesOf(gated).find((node) => attr(node, 'data-kind') === 'accept')!
+    expect(attr(accept, 'data-state')).toBe('failed')
+    expect(hooksOf(accept, 'data-gw-progress-check').map((frame) => [attr(frame, 'data-gw-progress-accept-grid'), attr(frame, 'data-state')]))
+      .toEqual([['ledger', 'done'], ['isolated', 'failed'], ['human', 'pending']])
+    // The rest of the picture is unchanged by the gate: the run's own end still reads green.
+    const end = nodesOf(gated).find((node) => attr(node, 'data-kind') === 'end')!
+    expect(attr(end, 'data-state')).toBe('done')
   })
 
   it('keeps a capsule’s word whole: the badge takes a row of its own, never the word’s line', () => {
@@ -997,14 +1019,14 @@ describe('the figure is drawn from the mermaid text it carries', () => {
     expect(cards[1]!.steps!.map((step) => [step.key, step.state])).toEqual([
       ['execute', 'doing'], ['check', 'pending'], ['review', 'pending'],
     ])
-    // The five checks are one array on the graph and the same array on 验收.
+    // The three frames are one array on the graph and the same array on 验收.
     const accept = graph.nodes.find((node) => node.kind === 'accept')!
     expect(accept.checks).toBe(graph.checks)
-    expect(graph.checks.map((check) => check.key)).toEqual(['machine', 'model', 'isolated', 'human', 'ledger'])
-    // The machine screen is the check leg: a run that checked one task has that light on.
+    expect(graph.checks.map((check) => check.key)).toEqual(['ledger', 'isolated', 'human'])
+    // 账面验 folds the check leg and the review leg: a run that checked one task has it on.
     const checked = progress.derivePanelGraph(doneRun(), zh)
     expect(checked.checks.map((check) => [check.key, check.state])).toEqual([
-      ['machine', 'done'], ['model', 'pending'], ['isolated', 'pending'], ['human', 'pending'], ['ledger', 'pending'],
+      ['ledger', 'done'], ['isolated', 'pending'], ['human', 'pending'],
     ])
   })
 })
@@ -1924,7 +1946,7 @@ describe('a narrow screen draws the opened calls under the figure', () => {
   })
 })
 
-describe('the trace legend: five standing words, in both languages', () => {
+describe('the page manual: one question mark, five standing words, in both languages', () => {
   it('says what a lit wire means', () => {
     expect(zh('progress.panel.legend.traced')).toBe('亮线：走过的线')
     expect(en('progress.panel.legend.traced')).toBe('Lit wire: visited')
@@ -1936,13 +1958,13 @@ describe('the trace legend: five standing words, in both languages', () => {
   })
 
   it('says the little blocks are the task’s three steps', () => {
-    expect(zh('progress.panel.legend.steps')).toBe('小方块：执行、检查、复核，走完一步绿一步')
-    expect(en('progress.panel.legend.steps')).toBe('Squares: execute, check, review — each turns green as it finishes')
+    expect(zh('progress.panel.legend.rings')).toBe('小方块：执行、检查、复核，走完一步绿一步')
+    expect(en('progress.panel.legend.rings')).toBe('Squares: execute, check, review — each turns green as it finishes')
   })
 
-  it('says the five dots are the five checks', () => {
-    expect(zh('progress.panel.legend.checks')).toBe('五点：五验，通过五道验收')
-    expect(en('progress.panel.legend.checks')).toBe('Five dots: five checks')
+  it('says the three dots are the three acceptance frames', () => {
+    expect(zh('progress.panel.legend.checks')).toBe('三点：三验，账面验·真机验·用户视角验')
+    expect(en('progress.panel.legend.checks')).toBe('Three dots: ledger / real-machine / user-perspective checks')
   })
 
   it('says a dimmed dot only means not run yet, never failed', () => {
@@ -1957,7 +1979,22 @@ describe('the trace legend: five standing words, in both languages', () => {
     expect(rule).toContain('Canvas')
   })
 
-  it('prints the legend once a node is opened, and only then', () => {
+  it('folds the manual behind a question mark, closed by default', () => {
+    const opened = clickNode(mount(runningRun()), 't1')
+    const box = hookOf(opened, 'data-gw-progress-legend-box')
+    expect(box.type).toBe('details')
+    // Closed by default: no `open` prop, so the page's first screen is the figure, not a manual.
+    expect(box.props['open']).toBeUndefined()
+    const help = hookOf(box, 'data-gw-progress-legend-help')
+    expect(help.type).toBe('summary')
+    expect(textOf(help)).toBe('?')
+    expect(attr(help, 'aria-label')).toBe(zh('progress.panel.legend.help'))
+    // The five sentences are still in the tree inside the fold, for a reader who opens it.
+    expect(hooksOf(box, 'data-gw-progress-legend')).toHaveLength(1)
+    expect(walk(box).filter((element) => classesOf(element).includes('gw-progress-legend-item'))).toHaveLength(5)
+  })
+
+  it('prints the manual once a node is opened, and only then', () => {
     const closed = pageOf(runningRun())
     expect(hooksOf(closed, 'data-gw-progress-legend')).toHaveLength(0)
     for (const text of pageTexts(closed)) {
@@ -1970,7 +2007,7 @@ describe('the trace legend: five standing words, in both languages', () => {
     expect(copy).toContain('亮线：走过的线')
     expect(copy).toContain('暗线：没走的线')
     expect(copy).toContain('小方块：执行、检查、复核，走完一步绿一步')
-    expect(copy).toContain('五点：五验，通过五道验收')
+    expect(copy).toContain('三点：三验，账面验·真机验·用户视角验')
     expect(copy).toContain('暗点是还没跑到，不是没过')
   })
 })

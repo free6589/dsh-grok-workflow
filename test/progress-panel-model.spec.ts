@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
  *    one owning box (the plan, a task or the summary); the guardian's call is not a leg of the
  *    work. A picture is derived from the rows on every render, so a replanned run gains the
  *    task it really walked and keeps everything else identical.
- * 3. **The marks are folds of records.** Three steps per task and five checks per run, each one
+ * 3. **The marks are folds of records.** Three steps per task and three acceptance frames per run, each one
  *    a fold over rows that were really reported — a recovered failure is green, and a
  *    verification nobody reported stays dark.
  * 4. **The text is the structure.** `panelMermaid` writes `flowchart LR`, and `parsePanelMermaid`
@@ -411,9 +411,10 @@ function waitingRun(): ProgressRun {
 }
 
 /**
- * 五验: every screen reported in the run's own words, one of them still open.
+ * 三验: every acceptance frame reported in the run's own words, one of them still open.
  *
- * The three screens a leg word does not name are reported on a label or a phase, and a row that
+ * 账面验 folds the check and review legs with the reconciliation rows; 真机验 and 用户视角验
+ * are the two screens a leg word does not name, reported on a label or a phase, and a row that
  * `命名` writes as free text (`人验`) still belongs to the task in front of it.
  */
 function checksRun(): ProgressRun {
@@ -868,7 +869,7 @@ describe('every row lands in exactly one owning box', () => {
   })
 })
 
-describe('the three-step bar of a task, and the five checks of the run', () => {
+describe('the three-step bar of a task, and the three acceptance frames of the run', () => {
   it('folds the bar from the task’s own work legs, and prints its own name verbatim', () => {
     const graph = graphOf(twoTaskRun())
     expect(lightsOf(boxOf(graph, 't1').steps)).toEqual(['execute:done', 'check:done'])
@@ -907,21 +908,24 @@ describe('the three-step bar of a task, and the five checks of the run', () => {
     expect(boxOf(graphOf(recoveredRun()), 't1').state).toBe('done')
   })
 
-  it('lights the five checks from the rows that reported them, and from nothing else', () => {
+  it('lights the three frames from the rows that reported them, and from nothing else', () => {
     const graph = graphOf(checksRun())
+    // 账面验 folds the check leg, the review leg and the reconciliation row, and the failed
+    // reconciliation is a current failure; 真机验 is the isolated screen (one row still open);
+    // 用户视角验 is the human row.
     expect(lightsOf(graph.checks))
-      .toEqual(['machine:done', 'model:done', 'isolated:doing', 'human:done', 'ledger:failed'])
-    // The same five live on the acceptance card, in the same order.
+      .toEqual(['ledger:failed', 'isolated:doing', 'human:done'])
+    // The same three live on the acceptance card, in the same order.
     expect(lightsOf(boxOf(graph, 'accept').checks)).toEqual(lightsOf(graph.checks))
-    // Nothing reported, nothing lit: the page never ticks a verification nobody ran.
+    // Nothing reported, nothing lit: the page never ticks a screen nobody ran.
     expect(lightsOf(graphOf(waitingRun()).checks))
-      .toEqual(['machine:pending', 'model:pending', 'isolated:pending', 'human:pending', 'ledger:pending'])
+      .toEqual(['ledger:pending', 'isolated:pending', 'human:pending'])
     // A failure a later attempt of the same screen replaced is not a current failure.
-    expect(lightsOf(graphOf(recoveredCheckRun()).checks)[4]).toBe('ledger:done')
+    expect(lightsOf(graphOf(recoveredCheckRun()).checks)[0]).toBe('ledger:done')
     // A Latin word is matched by its stem, because the runs write `reconciliation`.
-    expect(lightsOf(graphOf(latinLedgerRun()).checks)[4]).toBe('ledger:done')
-    // The check gate and the review gate are the leg table's, so a phase never lights them.
-    expect(lightsOf(graphOf(latinLedgerRun()).checks)[0]).toBe('machine:pending')
+    expect(lightsOf(graphOf(latinLedgerRun()).checks)[0]).toBe('ledger:done')
+    // A phase never lights 真机验: only the isolated screen's own words do.
+    expect(lightsOf(graphOf(latinLedgerRun()).checks)[1]).toBe('isolated:pending')
   })
 })
 
@@ -1017,7 +1021,7 @@ describe('the mermaid text is the structure', () => {
   it('keeps the lights out of the text, and one label on one line', () => {
     const text = progress.panelMermaid(graphOf(checksRun()))
     // The bars and the checks are decoration: the text is boxes and wires, nothing else.
-    for (const word of [zh('progress.panel.steps'), zh('progress.panel.checks'), zh('progress.verify.machine')]) {
+    for (const word of [zh('progress.panel.rings'), zh('progress.panel.checks'), zh('progress.verify.ledger')]) {
       expect(text).not.toContain(word)
     }
     expect(text.split('\n').filter((line) => line.trim() === '')).toEqual([])

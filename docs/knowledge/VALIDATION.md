@@ -10299,3 +10299,11 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | Task35 全量 | `npm test`（含build） | 2212/2214；仅红2处皆冻结钉死9项 `CONFIRMED` |
 | Task35 冻结红点 | `test/contract-freeze.spec.ts:111` + `test/session-poison-events.spec.ts:84` | 白名单9→10预期破缺，sign-off待lead批 `BLOCKED`（冻结文件未动） |
 | Task35 冻结sign-off落实 | 用户亲批白名单9→10；`npx vitest run test/contract-freeze.spec.ts test/session-poison-events.spec.ts` + `npm test`（棚内实跑） | 冻结20绿、全量125文件/2214全绿 `CONFIRMED`（`.rsi/evidence/task-display-35/freeze-signoff.txt`） |
+## W5 验收重做验证（2026-11-29，fix/w5-accept-redo @59b6c07 基线）
+| W5 typecheck | `npx tsc -p tsconfig.json --noEmit` | exit 0 `CONFIRMED`（`.rsi/evidence/w5-accept-redo/gate-typecheck.txt`） |
+| W5 lint | `npm run lint` | 14 warnings 0 errors，219 文件，与基线同数 `CONFIRMED`（gate-lint.txt） |
+| W5 定向spec | `npx vitest run test/i18n-parity.spec.ts test/progress-panel.spec.ts test/progress-panel-model.spec.ts test/progress-connector.spec.ts test/client.spec.ts` | 5 文件 268 绿 `CONFIRMED`（gate-specs.txt） |
+| W5 verify:lib | `npm run verify:lib`（提交后） | lib at commit = build of src at commit，逐字节 `CONFIRMED`（gate-verifylib.txt） |
+| W5 真机验 | clone-profile fork live web→`dsh plugin add $PWD`→`dsh --profile web-clone --port 3491`；Playwright+/usr/bin/chromium | 版本 0.13.65、0 console/page error、宿主真发本包（served-bundle.json 四标记全中）`CONFIRMED` |
+| W5 用户视角 | harness/render_panel.mjs + measure.py，1440/390，真 bundle 真 CSS | details 默认收起、`?`、点开 5 句（新措辞）、验收 3 格（标题+状态）、gated 验收 failed `CONFIRMED`（render-readings.json + shots/） |
+| W5 未做 | 声明 | `NOT_RUN`：隔离档案真模型 run 后点验收、Firefox/Safari、暗色主题；未碰 live、未重启 3080 |

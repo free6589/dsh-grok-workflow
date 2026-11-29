@@ -2301,9 +2301,9 @@ describe('client progress tab: the flowchart (three screens)', () => {
     // durations, the trace's one word, the figure's reader label, and the two words of the
     // sheet a narrow screen draws an opened list in.
     expect(Object.keys(zh).filter((key) => key.startsWith('progress.panel.')).sort()).toEqual([
-      // the two rows inside a card: the task's three-step bar, and the five checks;
-      // the sheet an opened list is read in: what it holds, what the plan lists, and the
-      // one control that puts it away.
+      // the two rows inside a card: the task's three-step bar, and the three acceptance
+      // frames; the sheet an opened list is read in: what it holds, what the plan lists, and
+      // the one control that puts it away.
       'progress.panel.calls',
       'progress.panel.checks',
       'progress.panel.collapse',
@@ -2314,13 +2314,14 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.etaBasis',
       'progress.panel.graph',
       'progress.panel.legend.checks',
+      'progress.panel.legend.help',
       'progress.panel.legend.pending',
-      'progress.panel.legend.steps',
+      'progress.panel.legend.rings',
       'progress.panel.legend.traced',
       'progress.panel.legend.untraced',
       'progress.panel.list',
+      'progress.panel.rings',
       'progress.panel.step',
-      'progress.panel.steps',
       'progress.panel.stuck.blocked',
       'progress.panel.stuck.failed',
       'progress.panel.stuck.rejected',
@@ -3964,7 +3965,7 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     expect(ruleOf('.gw-progress-pnode[data-state="pending"] .gw-progress-pnode-body')).toContain('border-style: dashed')
     expect(progress.css).toContain('.gw-progress-pnode[data-state="doing"] .gw-progress-pnode-dot')
     expect(progress.css).toContain('@keyframes gw-progress-breathe')
-    // A card's marks are the same vocabulary: a task's three-step bar and 验收's five checks
+    // A card's marks are the same vocabulary: a task's three-step bar and 验收's three frames
     // read off the same five words, and a step that has not happened is hollow.
     expect(ruleOf('.gw-progress-block[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
     expect(ruleOf('.gw-progress-check[data-state="done"]')).toContain('--dsw-alias-state-success-primary')
