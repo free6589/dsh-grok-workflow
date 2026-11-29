@@ -10,6 +10,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { Session } from '@deepseek-ai/dsh-session';
 import type { WorkflowRun } from '@deepseek-ai/dsh-workflow';
 import type { NamingLanguage } from './naming.js';
+import { BackgroundRuns } from './background.js';
 import type { DeliveryView } from './delivery/index.js';
 import type { DisposeRecord, ProgressPlanAnnounceTask } from './records.js';
 import type { NormalizedTask, ResolvedConfig, WorkflowReport } from './types.js';
@@ -48,6 +49,13 @@ export interface ActiveState {
     readonly starting: Map<string, number>;
     /** Set by {@link disposeActiveState}; read by the cancelled exit to name the cause. */
     unloadedAt?: number;
+    /**
+     * Runs admitted through the tool's background mode (requirement §8). The tool
+     * returns a run number before the engine settles; this registry keeps that
+     * run's result readable and is what the disposer closes so no record outlives
+     * the plugin instance.
+     */
+    readonly background: BackgroundRuns;
     /**
      * Shutdown signals seen before disposal (t45). Empty means the unload happened
      * inside a live process — a settings toggle, a reload or a test — which is the
@@ -274,5 +282,18 @@ export declare function progressNamingLanguage(ctx: Context): NamingLanguage;
  */
 export declare function parsePlanAnnounce(line: string): ProgressPlanAnnounceTask[] | undefined;
 export declare function keepCancelledWork(value: unknown, objective: string, config: ResolvedConfig, phase: string, message: string): WorkflowReport | undefined;
+/**
+ * Refuse admission when a run cap is already reached.
+ *
+ * Extracted so the tool can make the same refusal *synchronously*, before it
+ * mints a run number: background mode returns before `runWorkflow` reaches its
+ * first await, and a run number that was never admitted would be a promise the
+ * plugin cannot keep. `runWorkflow` still checks again on its own path, because
+ * a hand-built caller may reach it directly.
+ * @param state - lifetime state holding the live runs.
+ * @param config - resolved configuration, used for the message label.
+ * @param agent - the agent whose session the per-session cap counts.
+ */
+export declare function assertRunCapacity(state: ActiveState, config: ResolvedConfig, agent: Agent): void;
 export declare function runWorkflow(options: RunWorkflowOptions): Promise<RunOutcome>;
 //# sourceMappingURL=run.d.ts.map

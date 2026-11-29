@@ -72,6 +72,7 @@ class FakeContext {
   readonly effects: (() => Promise<void> | void)[] = []
   readonly toolsByName = new Map<string, ExecutableTool>()
   get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
   readonly engine = new HangingEngine()
   readonly tools = {
     register: (tool: ExecutableTool) => {
@@ -118,6 +119,30 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** The subset of a background run view these tests read. */
+interface RunView {
+  runId: string
+  status: string
+  report?: {
+    status: string
+    limits: { timeoutMs?: number }
+    errors: { phase: string; message: string; category: string }[]
+  }
+}
+
+const readRun = async (ctx: FakeContext, runId: string): Promise<RunView> =>
+  await ctx.status!.execute({ run_id: runId }, exec()) as unknown as RunView
+
+/** Read a background run, polling until it leaves `running`. */
+async function settledRun(ctx: FakeContext, runId: string): Promise<RunView> {
+  let view = await readRun(ctx, runId)
+  await vi.waitFor(async () => {
+    view = await readRun(ctx, runId)
+    if (view.status === 'running') throw new Error('run is still running')
+  }, { timeout: 10_000 })
+  return view
+}
+
 describe('timeoutMs default and validation (v0.11.0 contract)', () => {
   it('defaults to unlimited (0) and aliases the historical FIXED_TIMEOUT_MS name', () => {
     expect(resolveConfig({}).timeoutMs).toBe(0)
@@ -152,18 +177,15 @@ describe('timeoutMs deadline behaviour (fake timers, hanging engine)', () => {
     vi.useFakeTimers()
     const ctx = new FakeContext()
     apply(ctx as never, { timeoutMs: 3_600_000 })
-    const pending = ctx.tool!.execute({ objective: 'hangs with the configured deadline' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'hangs with the configured deadline' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
-    const report = await vi.advanceTimersByTimeAsync(3_600_000 + 1_000).then(() => pending) as {
-      status: string
-      limits: { timeoutMs?: number }
-      errors: { phase: string; message: string; category: string }[]
-    }
-    expect(report.status).toBe('failed')
-    expect(report.errors[0]!.phase).toBe('Timeout')
-    expect(report.errors[0]!.category).toBe('infrastructure')
-    expect(report.errors[0]!.message).toContain('workflow exceeded the 3600000 ms deadline')
-    expect(report.limits.timeoutMs).toBe(3_600_000)
+    await vi.advanceTimersByTimeAsync(3_600_000 + 1_000)
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('failed')
+    expect(view.report?.errors[0]!.phase).toBe('Timeout')
+    expect(view.report?.errors[0]!.category).toBe('infrastructure')
+    expect(view.report?.errors[0]!.message).toContain('workflow exceeded the 3600000 ms deadline')
+    expect(view.report?.limits.timeoutMs).toBe(3_600_000)
     expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
     await ctx.dispose()
   })
@@ -172,52 +194,48 @@ describe('timeoutMs deadline behaviour (fake timers, hanging engine)', () => {
     vi.useFakeTimers()
     const ctx = new FakeContext()
     apply(ctx as never, { timeoutMs: 120_000 })
-    const pending = ctx.tool!.execute({ objective: 'hangs with small deadline' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'hangs with small deadline' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
-    const report = await vi.advanceTimersByTimeAsync(121_000).then(() => pending) as {
-      status: string
-      limits: { timeoutMs?: number }
-      errors: { phase: string; message: string; category: string }[]
-    }
-    expect(report.status).toBe('failed')
-    expect(report.errors[0]!.phase).toBe('Timeout')
-    expect(report.errors[0]!.category).toBe('infrastructure')
-    expect(report.errors[0]!.message).toContain('workflow exceeded the 120000 ms deadline')
-    expect(report.limits.timeoutMs).toBe(120_000)
+    await vi.advanceTimersByTimeAsync(121_000)
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('failed')
+    expect(view.report?.errors[0]!.phase).toBe('Timeout')
+    expect(view.report?.errors[0]!.category).toBe('infrastructure')
+    expect(view.report?.errors[0]!.message).toContain('workflow exceeded the 120000 ms deadline')
+    expect(view.report?.limits.timeoutMs).toBe(120_000)
     expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
     await ctx.dispose()
   })
 
-  it('arms no timer at 0: advancing 24 h leaves the run pending with no Timeout', async () => {
+  it('arms no timer at 0: advancing 24 h leaves the run live with no Timeout', async () => {
     vi.useFakeTimers()
     const ctx = new FakeContext()
     apply(ctx as never, { timeoutMs: 0 })
-    const pending = ctx.tool!.execute({ objective: 'hangs with no deadline' }, exec())
+    const started = await ctx.tool!.execute({ objective: 'hangs with no deadline' }, exec()) as { runId: string }
     await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
-    const raced = await Promise.race([
-      pending.then(() => 'settled' as const),
-      vi.advanceTimersByTimeAsync(24 * 3_600_000).then(() => 'still-pending' as const),
-    ])
-    expect(raced).toBe('still-pending')
+    await vi.advanceTimersByTimeAsync(24 * 3_600_000)
     // No deadline timer is armed at 0 (the checkpoint recorder's own periodic
-    // timer may exist, so count is not asserted — the pending race above is the
+    // timer may exist, so count is not asserted — the live status below is the
     // proof: with a timer armed the run would have settled as Timeout).
+    expect((await readRun(ctx, started.runId)).status).toBe('running')
     expect(ctx.engine.runs[0]!.cancel).not.toHaveBeenCalled()
     await ctx.dispose()
-    await expect(pending).rejects.toThrow(/cancelled/)
+    await expect(ctx.status!.execute({ run_id: started.runId }, exec())).rejects.toThrow(/no workflow run/)
   })
 
-  it('reports cause cancelled — not timeout — when the caller aborts an unlimited run', async () => {
+  it('does not turn a caller abort into a cancelled run: background work outlives the turn', async () => {
     const ctx = new FakeContext()
-    // Real timers: the run has no deadline, so the abort is the only exit.
+    // Real timers: the run has no deadline, and the turn signal is not a source.
     apply(ctx as never, { timeoutMs: 0 })
     const controller = new AbortController()
-    const pending = ctx.tool!.execute({ objective: 'cancel an unlimited run', tasks: [callerTask('a')] }, exec(controller.signal))
+    const started = await ctx.tool!.execute({ objective: 'cancel an unlimited run', tasks: [callerTask('a')] }, exec(controller.signal)) as { runId: string }
     await vi.waitFor(() => { if (ctx.engine.runs.length === 0) throw new Error('run did not start') })
     controller.abort()
-    await expect(pending).rejects.toThrow(/cancelled/)
-    expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
+    expect(ctx.engine.runs[0]!.cancel).not.toHaveBeenCalled()
+    expect((await readRun(ctx, started.runId)).status).toBe('running')
+    // The plugin lifetime remains the only owner that can stop it.
     await ctx.dispose()
+    expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
   })
 })
 
@@ -235,14 +253,14 @@ describe('timeoutMs tool registration (defineTool field)', () => {
     expect(ctx.tool).not.toHaveProperty('timeoutMs')
   })
 
-  it('carries deadline + 60 s headroom, capped at the setTimeout ceiling', () => {
+  it('carries no host tool deadline even when a run deadline is configured', () => {
+    // The tool returns before the run can reach its deadline, and declaring a host
+    // deadline would assert that the tool forwards `exec.signal` — which background
+    // mode deliberately does not do. The run deadline stays the run's own bound.
     const ctx = new FakeContext()
     apply(ctx as never, { timeoutMs: 120_000 })
-    expect((ctx.tool as { timeoutMs?: number }).timeoutMs).toBe(180_000)
-
-    const capped = new FakeContext()
-    apply(capped as never, { timeoutMs: MAX_TIMER_DELAY_MS })
-    expect((capped.tool as { timeoutMs?: number }).timeoutMs).toBe(MAX_TIMER_DELAY_MS)
+    expect((ctx.tool as { timeoutMs?: number }).timeoutMs).toBeUndefined()
+    expect((ctx.status as { timeoutMs?: number }).timeoutMs).toBeUndefined()
   })
 })
 

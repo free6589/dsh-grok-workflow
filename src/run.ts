@@ -21,6 +21,7 @@ import {
   FIXED_SHOW_DIAGNOSTICS, FIXED_SHOW_PROGRESS, FIXED_UNLOAD_DRAIN_MS, FIXED_UNLOAD_DRAIN_QUIET_MS,
   FIXED_UNLOAD_DRAIN_STEP_MS, MAX_TIMER_DELAY_MS,
 } from './config.js'
+import { BackgroundRuns } from './background.js'
 import { buildWorkflowRequest } from './script.js'
 import { inheritanceForSession } from './carryover.js'
 import { childOutcomeCause, childOutcomeLog, teamWorkflowEngine } from './team-engine.js'
@@ -90,6 +91,13 @@ export interface ActiveState {
   /** Set by {@link disposeActiveState}; read by the cancelled exit to name the cause. */
   unloadedAt?: number
   /**
+   * Runs admitted through the tool's background mode (requirement §8). The tool
+   * returns a run number before the engine settles; this registry keeps that
+   * run's result readable and is what the disposer closes so no record outlives
+   * the plugin instance.
+   */
+  readonly background: BackgroundRuns
+  /**
    * Shutdown signals seen before disposal (t45). Empty means the unload happened
    * inside a live process — a settings toggle, a reload or a test — which is the
    * distinction the dispose record and the notice need.
@@ -107,6 +115,7 @@ export function createActiveState(): ActiveState {
     runs: new Set<WorkflowRun>(),
     active: new Map<WorkflowRun, ActiveRunInfo>(),
     starting: new Map<string, number>(),
+    background: new BackgroundRuns(),
   }
 }
 
@@ -561,6 +570,10 @@ export async function disposeActiveState(
   }
 
   state.controller.abort('grok-workflow plugin unloaded')
+  // Background runs are cancelled by the same abort; closing the registry here
+  // means no run number outlives the instance and a query waiting on a live
+  // run is released instead of hanging on work that no longer has an owner.
+  state.background.shutdown()
   state.runs.clear()
   state.active.clear()
   state.starting.clear()
@@ -907,6 +920,50 @@ export function keepCancelledWork(
   })
 }
 
+/**
+ * Refuse admission when a run cap is already reached.
+ *
+ * Extracted so the tool can make the same refusal *synchronously*, before it
+ * mints a run number: background mode returns before `runWorkflow` reaches its
+ * first await, and a run number that was never admitted would be a promise the
+ * plugin cannot keep. `runWorkflow` still checks again on its own path, because
+ * a hand-built caller may reach it directly.
+ * @param state - lifetime state holding the live runs.
+ * @param config - resolved configuration, used for the message label.
+ * @param agent - the agent whose session the per-session cap counts.
+ */
+export function assertRunCapacity(state: ActiveState, config: ResolvedConfig, agent: Agent): void {
+  const sessionId = sessionIdOf(agent)
+  const sessionActive = activeCountOfSession(state, sessionId)
+  if (sessionActive >= FIXED_MAX_ACTIVE_RUNS) {
+    const now = Date.now()
+    const holders = runsOfSession(state, sessionId).map(info => describeHolder(info, now))
+    throw new Error(
+      workflowLabel(config) + ' already has ' + sessionActive + ' active run(s) in this session; ' +
+      'maxActiveRuns is ' + FIXED_MAX_ACTIVE_RUNS + ' per session' +
+      (holders.length === 0 ? '' : ' (holding: ' + holders.slice(0, 3).join(', ') + ')'),
+    )
+  }
+  const totalActive = state.runs.size + state.pending
+  if (totalActive >= FIXED_MAX_ACTIVE_RUNS_TOTAL) {
+    const now = Date.now()
+    const holders: string[] = []
+    const seen = new Set<string>()
+    for (const info of [...state.active.values()].sort((left, right) => left.startedAtMs - right.startedAtMs)) {
+      if (seen.has(info.sessionId)) continue
+      seen.add(info.sessionId)
+      const count = runsOfSession(state, info.sessionId).length
+      holders.push('session ' + info.sessionId + ' (' + count + ' run(s), oldest ' + formatElapsed(now - info.startedAtMs) + ')')
+    }
+    throw new Error(
+      workflowLabel(config) + ' already has ' + totalActive + ' active run(s) across ' +
+      (seen.size || 'several') + ' session(s); ' +
+      'maxActiveRunsTotal is ' + FIXED_MAX_ACTIVE_RUNS_TOTAL +
+      (holders.length === 0 ? '' : ' (holding: ' + holders.slice(0, 3).join(', ') + ')'),
+    )
+  }
+}
+
 export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutcome> {
   const { ctx, config, state, logger, agent, objective } = options
   if (state.disposed) throw new Error(`${workflowLabel(config)} is unavailable: plugin has been unloaded`)
@@ -929,34 +986,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
   // long runs in one workspace starved every other workspace: four refusals in
   // three different sessions, all with "already has 2 active run(s)".
   const sessionId = sessionIdOf(agent)
-  const sessionActive = activeCountOfSession(state, sessionId)
-  if (sessionActive >= FIXED_MAX_ACTIVE_RUNS) {
-    const now = Date.now()
-    const holders = runsOfSession(state, sessionId).map(info => describeHolder(info, now))
-    throw new Error(
-      `${workflowLabel(config)} already has ${sessionActive} active run(s) in this session; ` +
-      `maxActiveRuns is ${FIXED_MAX_ACTIVE_RUNS} per session` +
-      (holders.length === 0 ? '' : ` (holding: ${holders.slice(0, 3).join(', ')})`),
-    )
-  }
-  const totalActive = state.runs.size + state.pending
-  if (totalActive >= FIXED_MAX_ACTIVE_RUNS_TOTAL) {
-    const now = Date.now()
-    const holders: string[] = []
-    const seen = new Set<string>()
-    for (const info of [...state.active.values()].sort((left, right) => left.startedAtMs - right.startedAtMs)) {
-      if (seen.has(info.sessionId)) continue
-      seen.add(info.sessionId)
-      const count = runsOfSession(state, info.sessionId).length
-      holders.push(`session ${info.sessionId} (${count} run(s), oldest ${formatElapsed(now - info.startedAtMs)})`)
-    }
-    throw new Error(
-      `${workflowLabel(config)} already has ${totalActive} active run(s) across ${seen.size || 'several'} session(s); ` +
-      `maxActiveRunsTotal is ${FIXED_MAX_ACTIVE_RUNS_TOTAL}` +
-      (holders.length === 0 ? '' : ` (holding: ${holders.slice(0, 3).join(', ')})`),
-    )
-  }
-
+  assertRunCapacity(state, config, agent)
   // Broken-run resume: before admitting anything, ask the checkpoint
   // directory whether a previous run left unfinished work. `resume` never
   // means engine-level resume (the engine journals nothing) — it means the

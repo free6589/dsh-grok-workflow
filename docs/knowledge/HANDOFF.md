@@ -1,3 +1,18 @@
+## 2026-11-29 — grok_workflow 只后台跑交接（bg-run，`fix/bg-only-38`，未合未推未发版）
+
+- **From:** agent-62 · **To:** lead
+- **做了什么**：把 `grok_workflow` 改成后台唯一模式：`execute()` 同步做容量检查（`assertRunCapacity`）后由新增的
+  `src/background.ts` 铸运行号并立刻返回；`runWorkflow` 不再接收 `exec.signal`，跑活儿归插件生命周期；新增
+  `<toolName>_status` 查询工具（运行号 / 列表 / `wait_ms`）；`disposeActiveState` 里调用 `state.background.shutdown()`
+  标记取消并清空；工具去掉宿主 `timeoutMs`（后台不转发 `exec.signal`，保留即谎报契约）。四份既有 spec 按新契约改写，
+  新增 `test/background-runs.spec.ts`（立即返回 / 不随轮取消 / 跑完可查 / 卸载取消 / 容量同步拒绝 / 无宿主 deadline）。
+- **证据**：`.rsi/evidence/bg-only-38/bg-run/README.md` + `typecheck.txt` / `lint.txt` / `vitest-full.txt` / `git-commit.txt`；
+  改动文件 `src/background.ts`（新）、`src/index.ts`、`src/run.ts`、四份 spec + 新 spec、`CHANGELOG.md`、记忆三份。
+- **没做**：未合入、未 push、未打 tag、未发版；**真机 soak `NOT_RUN`**（未 fork profile、未碰 live `~/.dsh`、未重启 3080）；
+  没重引入旧的 `agent.followup` relay 交付（该链路已在 `refactor(m3.4)` 作为死代码删除）。
+- **下一步**：lead 审 diff 后决定合流；合前在隔离 home fork 当前 web profile 装本分支包做用户视角冒烟：
+  发一句长活儿 → 调用立刻回运行号且会话能继续聊 → 进度页实时 → `grok_workflow_status` 取到报告 → 卸载/停用后旧运行号查不到。
+
 ## 2026-11-29 — 外部子代理翻译层重做交接（redo-external 后台完成，feat/external-bridge-redo，未合未推）
 
 - **From:** redo-external · **To:** lead

@@ -1,0 +1,45 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/wt-bgrun
+
+ ✓ test/reliability.spec.ts (19 tests) 5999ms
+     ✓ keeps a background run alive when the caller aborts its turn, and stops it on unload  767ms
+     ✓ files a deliberate stop under its own category when it produces a report  1150ms
+     ✓ cancels in-flight runs and refuses new work when the plugin unloads  571ms
+     ✓ always writes the routing ledger (recordRuns fixed on, T4)  1711ms
+     ✓ uses the live configuration for a tool call, not the load-time snapshot (F3)  623ms
+     ✓ uses the live roles chain for a tool-started run, not the load-time snapshot  1113ms
+ ✓ test/plugin-lifecycle.spec.ts (19 tests) 6225ms
+     ✓ registers both tools and the prompt section, then runs through the workflow engine  765ms
+     ✓ accepts an objective exactly at the limit  631ms
+     ✓ enforces the fixed per-session run cap synchronously (maxActiveRuns=2, T4)  1119ms
+     ✓ cancels and disposes active background runs during plugin unload  522ms
+     ✓ records a malformed successful report as a failed run instead of trusting it  570ms
+     ✓ returns the canonical validated report and drops unknown engine fields  659ms
+     ✓ records a complete-shaped report whose task status contradicts completed as failed  555ms
+     ✓ keeps a background run alive when the caller cancels its turn signal  625ms
+     ✓ returns a failed report when the deadline cancels the run  647ms
+ ✓ test/background-runs.spec.ts (6 tests) 4977ms
+     ✓ returns a run id immediately while the engine is still working  1741ms
+     ✓ does not cancel the run when the caller aborts its turn signal  656ms
+     ✓ makes the settled report readable through the query tool  699ms
+     ✓ cancels the live run and drops the record when the plugin unloads  632ms
+     ✓ refuses a third run synchronously instead of minting a phantom run id  1244ms
+ ✓ test/objective-limit.spec.ts (12 tests) 4194ms
+     ✓ accepts a 4000-character objective and returns a report carrying it whole  764ms
+     ✓ accepts a 4001-character objective and returns a report carrying it whole  683ms
+     ✓ accepts a 32000-character objective and returns a report carrying it whole  678ms
+     ✓ builds a fallback plan from the whole 4000-character objective when the planner fails  644ms
+     ✓ builds a fallback plan from the whole 4001-character objective when the planner fails  660ms
+     ✓ builds a fallback plan from the whole 32000-character objective when the planner fails  691ms
+ ✓ test/timeout-config.spec.ts (12 tests) 2857ms
+     ✓ fires a configured 3600000 ms deadline with a Timeout report naming the bound  811ms
+     ✓ fires a small configured deadline (120000 ms) with the same Timeout shape  744ms
+     ✓ arms no timer at 0: advancing 24 h leaves the run live with no Timeout  653ms
+     ✓ does not turn a caller abort into a cancelled run: background work outlives the turn  633ms
+
+ Test Files  5 passed (5)
+      Tests  68 passed (68)
+   Start at  16:13:08
+   Duration  27.71s (transform 1.56s, setup 0ms, import 2.60s, tests 24.25s, environment 1ms)
+
+TARGETED_EXIT=0

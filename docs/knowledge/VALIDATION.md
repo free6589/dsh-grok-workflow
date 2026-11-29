@@ -1,3 +1,20 @@
+## grok_workflow 只后台跑验证记（2026-11-29，`fix/bg-only-38` 本分支第一个 commit，agent-73 执行）
+
+| state | command | result |
+| --- | --- | --- |
+| 隔离 | `git worktree add .tmp/wt-bgrun a749363` + 仅叠加本块五份源/测试改动 | 不含同分支其他块（家规/值班表/双记竞态）未提交改动 `CONFIRMED` |
+| 立即返回 | `npx vitest run test/background-runs.spec.ts` 用例 1 | 引擎未 settle（`engine.runs`=0）时调用已返回{ `runId:'wfg-…', status:'running'}`；轮信号 abort 后 `run.cancel` 未被调（用例 2）`CONFIRMED` |
+| 跑完可查 | 同上用例 3 | `grok_workflow_status` 读到 completed 报告、任务 verified `CONFIRMED` |
+| 卸载取消 | 同上用例 4 | `run.cancel`+`run.dispose` 被调，旧运行号再查报 `no workflow run` `CONFIRMED` |
+| 类型 | `npx tsc -p tsconfig.json --noEmit` | exit 0 `CONFIRMED` |
+| Lint | `npm run lint` | 0 errors `CONFIRMED` |
+| 相关 spec | `npx vitest run` background-runs / plugin-lifecycle / reliability / timeout-config / objective-limit | 5 文件 / 68 用例全绿 `CONFIRMED` |
+| 全量 | `npx vitest run`（隔离 worktree 全套） | 128 文件 / 2249 用例全绿，exit 0 `CONFIRMED` |
+| 产物 | `npm run build` + 提交后 `node scripts/verify-lib.mjs` | BUILD 0；lib 重建一致 `CONFIRMED` |
+| 证据 | `.rsi/evidence/bg-only-38/bg-run/` | README + typecheck/lint/targeted-specs/vitest-full/build/verify-lib `CONFIRMED` |
+
+真机 soak `NOT_RUN`（未 fork profile、未碰 live `~/.dsh`、未重启 3080），留给 lead 合前在隔离 home 做用户视角冒烟。
+
 ## 汇总不提前亮验证记（2026-11-29，`fix/panel-fixes-37`，agent-53 执行）
 
 | state | command | result |
