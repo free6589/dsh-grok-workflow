@@ -831,6 +831,15 @@ export function isOwnedChild(childId: string): boolean {
  * child's row across that window instead of racing the claim.
  */
 const pendingSpawns = new Map<string, number>()
+const pendingSpawnReleaseListeners = new Set<(parentId: string) => void>()
+
+/** Subscribe to the moment one parent's complete engine-spawn window closes. */
+export function onPendingEngineSpawnReleased(listener: (parentId: string) => void): () => void {
+  pendingSpawnReleaseListeners.add(listener)
+  return () => {
+    pendingSpawnReleaseListeners.delete(listener)
+  }
+}
 
 /** One engine child spawn began under this parent; the bridge holds unknown children until it settles. */
 export function rememberPendingEngineSpawn(parentId: string): void {
@@ -842,8 +851,19 @@ export function rememberPendingEngineSpawn(parentId: string): void {
 export function releasePendingEngineSpawn(parentId: string): void {
   if (typeof parentId !== 'string' || parentId === '') return
   const count = pendingSpawns.get(parentId) ?? 0
-  if (count <= 1) pendingSpawns.delete(parentId)
-  else pendingSpawns.set(parentId, count - 1)
+  if (count <= 0) return
+  if (count > 1) {
+    pendingSpawns.set(parentId, count - 1)
+    return
+  }
+  pendingSpawns.delete(parentId)
+  for (const listener of [...pendingSpawnReleaseListeners]) {
+    try {
+      listener(parentId)
+    } catch {
+      // A recorder-specific replay failure must never break the engine's spawn path.
+    }
+  }
 }
 
 /** Whether a workflow-engine child spawn is in flight under this parent. */
