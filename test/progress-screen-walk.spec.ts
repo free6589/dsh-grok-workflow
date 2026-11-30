@@ -198,6 +198,15 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
     }
   })
 
+  it('marks the one active progress node as the current step', () => {
+    const nodes = hooksOf(pageOf(runningRun()), 'data-gw-progress-pnode')
+    const current = nodes.filter(node => node.props['data-current'] === 'true')
+    expect(current).toHaveLength(1)
+    expect(current[0]!.props['aria-current']).toBe('step')
+    for (const node of nodes.filter(item => item.props['data-current'] !== 'true')) {
+      expect(node.props['aria-current']).toBeUndefined()
+    }
+  })
   it('announces the opened sheet as its own region, naming the card it belongs to', () => {
     const run = runningRun()
     const id = openableIdOf(run)
