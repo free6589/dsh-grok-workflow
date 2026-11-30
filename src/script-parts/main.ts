@@ -1242,7 +1242,7 @@ export function maxTotalAgentsFor(
   retries: number,
   budget?: RouteBudget,
   replans = 0,
-  engineMaxTotalAgents = HARD_LIMITS.maxTotalAgents,
+  engineMaxTotalAgents: number = HARD_LIMITS.maxTotalAgents,
 ): number {
   const planner = budget?.planner ?? 1
   const worker = budget?.worker ?? 1
@@ -1374,7 +1374,7 @@ export function buildWorkflowRequest(
   inheritance?: string,
   replanToken?: string,
   captainBrief?: string,
-  engineMaxTotalAgents = HARD_LIMITS.maxTotalAgents,
+  engineMaxTotalAgents: number = HARD_LIMITS.maxTotalAgents,
 ): WorkflowRequestPayload {
   // `[]` means "no plan supplied" exactly like `undefined`: the script falls back
   // to a planner and then runs at least one task, so budgeting for 0 tasks would

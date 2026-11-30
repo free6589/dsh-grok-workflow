@@ -184,11 +184,11 @@ function mirroredConfig(injected: object): Config {
  */
 export function workflowEngineMaxTotalAgents(ctx: Context): number {
   const injected = (ctx as { workflowEngine?: unknown }).workflowEngine
-  if (injected === null || typeof injected !== 'object') return TWIN_ENGINE_DEFAULTS.maxTotalAgents
+  if (injected === null || typeof injected !== 'object') return HARD_LIMITS.maxTotalAgents
   const configured = mirroredConfig(injected).maxTotalAgents
-  return Number.isSafeInteger(configured) && configured > 0
+  return typeof configured === 'number' && Number.isSafeInteger(configured) && configured > 0
     ? configured
-    : TWIN_ENGINE_DEFAULTS.maxTotalAgents
+    : HARD_LIMITS.maxTotalAgents
 }
 
 type StartActivation = (spec: ActivationSpecView) => Promise<unknown>
