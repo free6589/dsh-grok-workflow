@@ -265,7 +265,7 @@ describe('task-level safety nets', () => {
   it('turns a crash inside the worker stage into that task\'s failure row', async () => {
     const script = sabotage(
       'async function runTaskWorker(state) {',
-      "async function runTaskWorker(state) {\\n  throw new Error('sabotage-in-runner');",
+      "async function runTaskWorker(state) {\n  throw new Error('sabotage-in-runner');",
     )
     const run = await runWorkflowScript(script, args(), async () => verification(task('a')))
     expect(run.report.status).toBe('failed')
