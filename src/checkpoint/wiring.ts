@@ -121,12 +121,12 @@ export const CHECKPOINT_WIRING_LIMITS = {
    */
   staleAfterMs: { min: 1_000, max: 86_400_000, default: 120_000 },
   /**
-   * Files the synchronous status reader inspects per call, newest mtime first.
+   * Files the synchronous status reader parses per call, newest mtime first.
    *
-   * `/grok status` must answer in one tick, so it looks at a bounded window of the
-   * directory rather than walking a long history; the newest run is the one being
-   * asked about, and an older file that is not in the window is not a status
-   * answer worth stalling a command for.
+   * `/grok status` identifies the newest window by statting directory entries, then
+   * parses only that bounded window rather than walking a long history; the newest
+   * run is the one being asked about, and an older file outside the window is not a
+   * status answer worth stalling a command for.
    */
   statusScan: 24,
 } as const
@@ -183,23 +183,42 @@ export function checkpointFile(runId: string, options: CheckpointDirectoryOption
  *
  * `/grok status` is a command handler: it settles a string in the same tick, so it
  * cannot await the async reader. The read is the same file, the same schema check
- * and the same integrity check the async path uses, just synchronous, and every
- * failure (unreadable directory, half-written file, checksum mismatch) returns
- * `undefined` instead of throwing into the command. The scan is bounded to
- * {@link CHECKPOINT_WIRING_LIMITS.statusFiles} files, newest first, so a directory
- * full of history cannot make a status call walk all of it.
- * @param options - directory override plus an optional session filter.
+ * and the same integrity check the async path uses, just synchronous. Directory
+ * entries are statted to establish true mtime order, but only the bounded newest
+ * window is parsed; every failure (unreadable directory, half-written file,
+ * checksum mismatch) returns `undefined` instead of throwing into the command.
+ * @param options - directory override plus optional session/run filters.
  * @returns The newest whole checkpoint, or undefined when none is readable.
  */
 export function readLatestCheckpointSync(options: StatusReadOptions = {}): { path: string, checkpoint: WorkflowCheckpoint } | undefined {
+  // /grok status already knows the journal's latest run id. Resolve that checkpoint
+  // directly so a large historical directory never becomes a synchronous status scan.
+  // The directory scan remains the fallback for callers that genuinely ask for "latest".
+  if (options.runId !== undefined) {
+    const path = checkpointFile(options.runId, options)
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
+      const checkpoint = assertCheckpoint(parsed)
+      if (!verifyCheckpointIntegrity(checkpoint).ok) return undefined
+      if (checkpoint.run.runId !== options.runId) return undefined
+      if (options.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) return undefined
+      return { path, checkpoint }
+    } catch {
+      return undefined
+    }
+  }
+
   let names: string[]
   try {
     names = readdirSync(checkpointDir(options)).filter(name => name.endsWith('.json'))
   } catch {
     return undefined
   }
+  // Directory enumeration order is not chronological. Inspect every candidate
+  // mtime first, then apply the status window, otherwise a fresh checkpoint can
+  // sit outside the first N names and be missed entirely.
   const ranked: { name: string, mtimeMs: number }[] = []
-  for (const name of names.slice(0, CHECKPOINT_WIRING_LIMITS.statusScan)) {
+  for (const name of names) {
     try {
       const info = statSync(join(checkpointDir(options), name))
       if (info.isFile()) ranked.push({ name, mtimeMs: info.mtimeMs })
@@ -208,14 +227,23 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
       // candidate; the next-newest one is.
     }
   }
-  ranked.sort((left, right) => right.mtimeMs - left.mtimeMs)
-  for (const candidate of ranked) {
+  ranked.sort((left, right) =>
+    right.mtimeMs - left.mtimeMs || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
+  )
+  // A run-specific status query must be exact even when another concurrent run
+  // has a newer checkpoint. It therefore scans the full ranked list; the normal
+  // "latest status" path remains bounded to the newest statusScan entries.
+  const candidates = options.runId === undefined
+    ? ranked.slice(0, CHECKPOINT_WIRING_LIMITS.statusScan)
+    : ranked
+  for (const candidate of candidates) {
     const path = join(checkpointDir(options), candidate.name)
     try {
       const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
       const checkpoint = assertCheckpoint(parsed)
       if (!verifyCheckpointIntegrity(checkpoint).ok) continue
-      if (options.sessionId !== undefined && checkpoint.run.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) continue
+      if (options.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) continue
+      if (options.runId !== undefined && checkpoint.run.runId !== options.runId) continue
       return { path, checkpoint }
     } catch {
       // Unreadable or invalid: try the next one rather than report a file the
@@ -229,6 +257,8 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
 export interface StatusReadOptions extends CheckpointDirectoryOptions {
   /** Keep only a checkpoint written for this session. */
   sessionId?: string
+  /** When present, locate only this run instead of another concurrent run's checkpoint. */
+  runId?: string
 }
 
 /* ------------------------------------------------------------------ *
