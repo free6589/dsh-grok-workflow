@@ -1371,6 +1371,14 @@ describe('client settings page: reading, failure and retry', () => {
     }
   })
 
+  it('announces the live session-default preview as one polite status', () => {
+    const { component, props } = mounted(faceFor(READY))
+    const tree = walk(renderPage(component, props).run())
+    const status = tree.find(element => element.props['data-settings-status'] === true)
+    expect(status?.props['role']).toBe('status')
+    expect(status?.props['aria-live']).toBe('polite')
+    expect(status?.props['aria-atomic']).toBe('true')
+  })
   it('saves the 429 switch as exactly one set op through the face', async () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const { component, props } = mounted(faceFor({
