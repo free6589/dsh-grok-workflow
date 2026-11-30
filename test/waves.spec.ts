@@ -206,6 +206,62 @@ describe('A3: wave 1 runs in parallel and wave 2 waits for all of it', () => {
   })
 })
 
+
+  it('finishes every worker in a wave before the first verifier starts', async () => {
+    const completedWorkers = new Set<string>();
+    const agent: ScriptAgent = async (prompt, options) => {
+      const role = roleOf(options.label);
+      if (role === 'planner') return plan([[planTask('a'), planTask('b'), planTask('c')]]);
+      const taskValue = taskFromPrompt(prompt);
+      if (role === 'worker') {
+        await delay(taskValue.id === 'a' ? 30 : 5);
+        completedWorkers.add(taskValue.id);
+        return execution('did ' + taskValue.id);
+      }
+      if (role === 'verifier') {
+        expect([...completedWorkers].sort()).toEqual(['a', 'b', 'c']);
+        return verification(taskValue as never);
+      }
+      return verification(taskValue as never);
+    };
+    const run = await runWorkflowScript(WORKFLOW_SCRIPT, args(), agent);
+    expect(run.report.status).toBe('completed');
+  });
+
+  it('finishes every verifier in a wave before the first supervisor starts', async () => {
+    let completedVerifiers = 0;
+    let supervisorCalls = 0;
+    let earlySupervisorCalls = 0;
+    const agent: ScriptAgent = async (prompt, options) => {
+      const role = roleOf(options.label);
+      if (role === 'planner') return plan([[planTask('a'), planTask('b')]]);
+      const taskValue = taskFromPrompt(prompt);
+      if (role === 'worker') return execution('did ' + taskValue.id);
+      if (role === 'verifier') {
+        await delay(taskValue.id === 'a' ? 25 : 5);
+        completedVerifiers += 1;
+        return verification(taskValue as never);
+      }
+      if (role === 'supervisor') {
+        supervisorCalls += 1;
+        if (completedVerifiers !== 2) earlySupervisorCalls += 1;
+        return verification(taskValue as never);
+      }
+      return verification(taskValue as never);
+    };
+    const roles = {
+      planner: [],
+      worker: [],
+      verifier: [],
+      synthesizer: [],
+      supervisor: [{ provider: 'test', model: 'wave-supervisor' }],
+    };
+    const run = await runWorkflowScript(WORKFLOW_SCRIPT, args({ roles }), agent);
+    expect(run.report.status).toBe('completed');
+    expect(supervisorCalls).toBe(2);
+    expect(earlySupervisorCalls).toBe(0);
+  });
+
 describe('A4: an upstream failure blocks downstream instead of verifying it', () => {
   it('records the downstream task blocked, never verified, and the run is not completed', async () => {
     const agent = scripted(
