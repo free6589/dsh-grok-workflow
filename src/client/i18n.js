@@ -78,6 +78,8 @@
       'roles.empty': 'Empty = follows this chat, no backup set',
       'roles.providerPlaceholder': 'Pick a channel…',
       'roles.modelPlaceholder': 'Pick a model…',
+      'roles.providerLabel': 'Channel',
+      'roles.modelLabel': 'Model',
       'roles.manualProvider': 'or type a channel…',
       'roles.manualModel': 'or type a model id…',
       'roles.noModels': 'This channel lists no models',
@@ -107,6 +109,8 @@
       'unit.minutes': "min · 0 = the loop's floor",
       // One retry of the mirror read: the only recovery a failed `describe()` has.
       'action.retry': 'Try again',
+      'action.decrease': 'Decrease',
+      'action.increase': 'Increase',
 
       'status.saved': 'Saved — takes effect on the next message.',
       'status.refused': 'Not saved: fix the highlighted rows, then save again.',
@@ -370,6 +374,8 @@
       'roles.empty': '空着 = 跟这次对话用同一个，没加备选',
       'roles.providerPlaceholder': '选哪家…',
       'roles.modelPlaceholder': '选用哪个…',
+      'roles.providerLabel': '通道',
+      'roles.modelLabel': '模型',
       'roles.manualProvider': '或手填通道…',
       'roles.manualModel': '或手填模型 id…',
       'roles.noModels': '这家没列出模型',
@@ -396,6 +402,8 @@
       'unit.minutes': '分钟 · 0 = 用循环自己的下限',
       // Same key as `en`: re-reading is the only recovery a failed `describe()` has.
       'action.retry': '重试',
+      'action.decrease': '减少',
+      'action.increase': '增加',
 
       'status.saved': '已保存，下一条消息生效。',
       'status.refused': '没存上：有标红的地方，改完再点保存。',
