@@ -4,7 +4,7 @@ import { FIXED_ANSWER_STRATEGY, FIXED_MAX_RETRIES, HARD_LIMITS, removedKeyWarnin
 import { ROUTING_RECORD, recordRouting } from '../src/records.js'
 import { redactDeep } from '../src/redact.js'
 import { assertWorkflowReport } from '../src/report.js'
-import { maxTotalAgentsFor, routeBudgetFor, WORKFLOW_SCRIPT } from '../src/script.js'
+import { buildWorkflowRequest, maxTotalAgentsFor, routeBudgetFor, WORKFLOW_SCRIPT } from '../src/script.js'
 import {runWorkflowScript, type ScriptAgent, roleOf} from './helpers.js'
 import { execution, task, verification } from './fixtures.js'
 
@@ -125,6 +125,45 @@ describe('per-role routing configuration', () => {
     // planner leg (3) + synth 0 + 1 task * 2 attempts * 7-call block + 2
     expect(maxTotalAgentsFor(1, 1, routeBudgetFor(routed))).toBe(3 + 0 + 2 * (2 * 2 + 3 * 1) + 2)
   })
+
+  it('caps the conservative estimate at the configured workflow-engine ceiling', () => {
+    const chain = (role: string) => Array.from(
+      { length: HARD_LIMITS.chainLength },
+      (_unused, index) => ({ model: `${role}-${index}` }),
+    )
+    const config = resolveConfig({
+      maxTasks: 17,
+      roles: {
+        planner: chain('planner'),
+        worker: chain('worker'),
+        verifier: chain('verifier'),
+        supervisor: chain('supervisor'),
+        synthesizer: chain('synthesizer'),
+      },
+      guardianModel: { model: 'guardian' },
+      synthesis: 'model',
+    })
+    const budget = routeBudgetFor(config)
+    const attemptBlock = 2 * budget.worker + 3 * (budget.verifier + budget.supervisor)
+    const waitFactor = budget.guardian === true ? 1 + 2 : 1
+    const theoretical = 3 * budget.planner * waitFactor
+      + budget.synthesizer * waitFactor
+      + config.maxTasks * (config.maxRetries + 1) * attemptBlock * waitFactor + 2
+    expect(theoretical).toBeGreaterThan(HARD_LIMITS.maxTotalAgents)
+
+    const request = buildWorkflowRequest('Ship the verified result', undefined, config)
+    expect(HARD_LIMITS.maxTotalAgents).toBe(1000)
+    expect(request.maxTotalAgents).toBe(HARD_LIMITS.maxTotalAgents)
+    expect(request.args.maxTotalAgents).toBe(HARD_LIMITS.maxTotalAgents)
+
+    const tighter = buildWorkflowRequest(
+      'Ship the verified result', undefined, config, 'zh',
+      undefined, undefined, undefined, undefined, undefined, 400,
+    )
+    expect(tighter.maxTotalAgents).toBe(400)
+    expect(tighter.args.maxTotalAgents).toBe(400)
+  })
+
 })
 
 describe('generated script routing', () => {

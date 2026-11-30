@@ -1,5 +1,5 @@
 import { TASK_LIMITS } from '../input.js'
-import { FIXED_HUMAN_SUMMARY, FIXED_SHOW_DIAGNOSTICS, FIXED_SWITCH_ON, FIXED_SWITCH_ON_WITHOUT_RATE_LIMIT } from '../config.js'
+import { HARD_LIMITS, FIXED_HUMAN_SUMMARY, FIXED_SHOW_DIAGNOSTICS, FIXED_SWITCH_ON, FIXED_SWITCH_ON_WITHOUT_RATE_LIMIT } from '../config.js'
 import { CARRYOVER_LIMITS, INHERITANCE_LIMITS } from '../carryover.js'
 import { GUARDIAN_MAX_WAITS } from '../timeout.js'
 import { shardCountFor } from '../shards.js'
@@ -1237,7 +1237,13 @@ export function routeBudgetFor(config: ResolvedConfig): RouteBudget {
  * real children, so a cap that counted one walk would abort the run with AGENT_CAP
  * exactly when the resubmit was recovering the merge.
  */
-export function maxTotalAgentsFor(tasks: number, retries: number, budget?: RouteBudget, replans = 0): number {
+export function maxTotalAgentsFor(
+  tasks: number,
+  retries: number,
+  budget?: RouteBudget,
+  replans = 0,
+  engineMaxTotalAgents = HARD_LIMITS.maxTotalAgents,
+): number {
   const planner = budget?.planner ?? 1
   const worker = budget?.worker ?? 1
   const verifier = budget?.verifier ?? 1
@@ -1265,9 +1271,16 @@ export function maxTotalAgentsFor(tasks: number, retries: number, budget?: Route
   // the worker and the summary draft already follow, and the same reason
   // PLANNER_LEG_CALLS counts its own rescue instead of one walk.
   const boundaryCalls = 2
-  return planLeg * waitFactor + synthesizer * waitFactor
+  const estimate = planLeg * waitFactor + synthesizer * waitFactor
     + Math.max(0, Math.min(REPLAN_LIMITS.maxBoundaries, Math.trunc(replans))) * boundaryCalls * planner * waitFactor
     + tasks * (retries + 1) * attemptBlock * waitFactor + 2
+  // The estimate is intentionally conservative, not a reservation. The DSH
+  // engine rejects a per-run request above its configured ceiling, so pass the
+  // smaller of the estimate and the engine's actual limit.
+  const cap = Number.isSafeInteger(engineMaxTotalAgents) && engineMaxTotalAgents > 0
+    ? engineMaxTotalAgents
+    : HARD_LIMITS.maxTotalAgents
+  return Math.min(estimate, cap)
 }
 
 /** Stable base label of a run: the GUI card title and the log's run name. */
@@ -1361,6 +1374,7 @@ export function buildWorkflowRequest(
   inheritance?: string,
   replanToken?: string,
   captainBrief?: string,
+  engineMaxTotalAgents = HARD_LIMITS.maxTotalAgents,
 ): WorkflowRequestPayload {
   // `[]` means "no plan supplied" exactly like `undefined`: the script falls back
   // to a planner and then runs at least one task, so budgeting for 0 tasks would
@@ -1380,6 +1394,7 @@ export function buildWorkflowRequest(
     config.maxRetries,
     routeBudgetFor(config),
     replanChannel === '' ? 0 : REPLAN_LIMITS.maxBoundaries,
+    engineMaxTotalAgents,
   )
   const carryoverValue = boundedCarryover(carryover)
   const busyValue = boundedBusyRoutes(busyRoutes)

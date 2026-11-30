@@ -29,6 +29,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { Config } from '@deepseek-ai/dsh-workflow-ptc'
 import type { WorkflowEngine } from '@deepseek-ai/dsh-workflow'
 import type { ChildOutcome, ChildOutcomeLog, ChildTerminal } from './child-outcomes.js'
+import { HARD_LIMITS } from './config.js'
 import { childDeathRejection, childStopPhrase, createChildOutcomeLog, emptyChildOutcomeLog, roleOfChildTitle } from './child-outcomes.js'
 import { sessionPosition, sessionVerdict } from './child-evidence.js'
 import {
@@ -156,7 +157,7 @@ export function rewriteActivationLabel<T extends ActivationSpecView>(spec: T): T
 const TWIN_ENGINE_DEFAULTS: Config = {
   provider: 'spawn',
   maxConcurrentAgents: 0,
-  maxTotalAgents: 1000,
+  maxTotalAgents: HARD_LIMITS.maxTotalAgents,
   maxItemsPerCall: 4096,
   syncTimeoutMs: 5000,
 }
@@ -175,6 +176,19 @@ function mirroredConfig(injected: object): Config {
     if (typeof value === typeof (TWIN_ENGINE_DEFAULTS[key] as number | string)) config[key] = value
   }
   return config as Config
+}
+
+/**
+ * Read the total-child ceiling from the same engine configuration used by the
+ * PTC twin. The workflow request must never ask for more than this value.
+ */
+export function workflowEngineMaxTotalAgents(ctx: Context): number {
+  const injected = (ctx as { workflowEngine?: unknown }).workflowEngine
+  if (injected === null || typeof injected !== 'object') return TWIN_ENGINE_DEFAULTS.maxTotalAgents
+  const configured = mirroredConfig(injected).maxTotalAgents
+  return Number.isSafeInteger(configured) && configured > 0
+    ? configured
+    : TWIN_ENGINE_DEFAULTS.maxTotalAgents
 }
 
 type StartActivation = (spec: ActivationSpecView) => Promise<unknown>
