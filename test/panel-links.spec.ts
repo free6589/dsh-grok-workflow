@@ -206,6 +206,16 @@ describe('chat task list: a finished subtask stays clickable', () => {
     }
   })
 
+  it('describes the member link with its current visible status', () => {
+    const { rows } = render(runData('running', 'completed'))
+    for (const row of rows.filter(item => item.type === 'button')) {
+      const statusId = row.props['aria-describedby']
+      expect(typeof statusId).toBe('string')
+      const status = walk(row).find(node => node.props['id'] === statusId)
+      expect(status?.props['data-member-status-text']).toBe(true)
+      expect(status?.children.join('')).toBe('已完成')
+    }
+  })
   it('keeps the link on a completed subtask (the reported regression)', () => {
     const { rows } = render(runData('completed', 'completed'))
     expect(rows).toHaveLength(2)
