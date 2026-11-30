@@ -3646,6 +3646,7 @@
         'data-level': String(box.column),
         'data-state': node.state,
         'data-current': node.current ? 'true' : 'false',
+        ...node.current ? { 'aria-current': 'step' } : {},
         ...subtask === undefined ? {} : {
           // A branch without a plan number still belongs to a card: `taskId` is `u1`
           // then, so the marker carries the owner instead of vanishing. Without it the
