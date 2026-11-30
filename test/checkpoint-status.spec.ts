@@ -64,6 +64,21 @@ describe('checkpoint status scan', () => {
     expect(found?.checkpoint.run.runId).toBe('newest')
   })
 
+  it('reads a known run directly without scanning the checkpoint directory', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'grok-checkpoint-status-direct-'))
+    scratch.push(dir)
+
+    const path = await makeCheckpoint(dir, 'direct-run', 'sess-direct')
+    readdirSyncMock.mockImplementation(() => {
+      throw new Error('directory scan should not happen')
+    })
+
+    const found = readLatestCheckpointSync({ dir, sessionId: 'sess-direct', runId: 'direct-run' })
+
+    expect(found?.path).toBe(path)
+    expect(found?.checkpoint.run.runId).toBe('direct-run')
+  })
+
   it('does not accept a legacy checkpoint with no session id for a session-scoped status query', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'grok-checkpoint-status-session-'))
     scratch.push(dir)
