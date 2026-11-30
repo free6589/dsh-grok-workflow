@@ -2313,7 +2313,6 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.eta',
       'progress.panel.etaBasis',
       'progress.panel.graph',
-      'progress.panel.viewport',
       // the result pictures a foreign child's row carries (the opened sheet draws them).
       'progress.panel.image',
       'progress.panel.imageFailed',
@@ -2332,6 +2331,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.stuck.rejected',
       'progress.panel.tasks',
       'progress.panel.trace',
+      'progress.panel.viewport',
     ])
     for (const key of Object.keys(zh).filter((entry) => entry.startsWith('progress.panel.'))) {
       expect(key in en, `en ${key}`).toBe(true)
