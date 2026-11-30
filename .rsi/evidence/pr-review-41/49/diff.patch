@@ -1,0 +1,208 @@
+diff --git a/.rsi/ROUND.md b/.rsi/ROUND.md
+index 18cc0f6a..dcc3fe7a 100644
+--- a/.rsi/ROUND.md
++++ b/.rsi/ROUND.md
+@@ -1370,3 +1370,12 @@ no history is rewritten, and no round is force-pushed.
+   `docs/RELEASING.md` "A code commit does not automatically mean a new public version"）。
+   `package.json` 保持 `0.12.15`，`CHANGELOG.md` `[Unreleased]` 保持空。
+ - **status:** OK
++
++## 2026-11-29 — progress image replay fix
++
++- **Theme:** Preserve external-child image references when the progress view re-folds after later events.
++- **Files changed:** `src/client/progress-tab.js`, `test/client.spec.ts`, assembled `src/client/index.js`, shipped `lib/client.js`, plus this report and memory/evidence records.
++- **Evidence:** `.rsi/evidence/progress-image-replay-2026-11-29/README.md`.
++- **Verification:** baseline fragment assembly matched `src/client/index.js`; baseline `src/client/index.js` matched `lib/client.js`; after the update, remote reads confirmed assembled index and shipped lib are identical. Regression test added for image retention after `agent-end` and `run-end`.
++- **Not run:** local typecheck, lint, tests, full CI, isolated live-profile soak. The current execution environment cannot resolve `github.com`; no local clone/dependencies are available. Remote PR CI is pending.
++- **Release:** none. No tag or version change; do not release until PR review and CI are complete.
+diff --git a/.rsi/evidence/progress-image-replay-2026-11-29/README.md b/.rsi/evidence/progress-image-replay-2026-11-29/README.md
+new file mode 100644
+index 00000000..f906a148
+--- /dev/null
++++ b/.rsi/evidence/progress-image-replay-2026-11-29/README.md
+@@ -0,0 +1,31 @@
++# 外部子代理图片在后续更新中丢失 — 修复记录
++
++日期：2026-11-29
++分支：`fix/preserve-progress-images-on-update`
++状态：实现已提交到分支；等待 PR 远端 CI。
++
++## 问题与原因
++
++外部子代理产生图片后，进度页会把图片引用折叠到对应成员行。之后每收到一条进度事件，浏览器端会从当前状态重新拼出事件流，再折叠一次。重放清单包含成员开工、成员结束、守卫、违规标记和汇总信息，却漏掉了成员行已有的 `agent-image` 记录。因此后续事件会把已经显示的图片清掉。
++
++## 修改
++
++- 在浏览器进度状态重放时，把每条成员行已有的图片引用重新作为 `agent-image` 事件加入重放清单。
++- 新增客户端真实事件路径回归测试：依次输入开工、出图、成员完成、运行结束，验证图片引用在两次后续重折后都还在。
++- 将回归测试的事件清单补上 `agent-image`。
++- 同步更新客户端片段、拼装后的浏览器入口和实际加载的 `lib/client.js`。
++
++## 验证
++
++- 修改前检查：源片段按项目既定顺序拼接后，与原 `src/client/index.js` 完全一致；原 `src/client/index.js` 与 `lib/client.js` 完全一致。
++- 修改后检查：新拼装内容同时写入 `src/client/index.js` 与 `lib/client.js`；远端读取确认两份内容完全相同。
++- 新增的回归测试尚未在本地执行。本次运行环境无法解析 `github.com`，无法克隆仓库安装依赖。远端 PR CI 结果待回填，不能把测试标记为已通过。
++
++## 变更范围
++
++- `src/client/progress-tab.js`
++- `test/client.spec.ts`
++- `src/client/index.js`
++- `lib/client.js`
++
++没有修改 `main`、没有发版、没有移动 tag，也没有触碰任何正在运行的 DSH 服务。
+diff --git a/docs/knowledge/HANDOFF.md b/docs/knowledge/HANDOFF.md
+index ab37dbff..5977912e 100644
+--- a/docs/knowledge/HANDOFF.md
++++ b/docs/knowledge/HANDOFF.md
+@@ -1,3 +1,12 @@
++## 2026-11-29 — 进度页图片重放修复（`fix/preserve-progress-images-on-update`，等待 PR CI）
++
++- **问题**：客户端每次收到进度事件都会重建事件流；成员行里的图片是追加事实，但此前重放列表遗漏 `agent-image`，所以后续 `agent-end` 或 `run-end` 会清掉已经收到的图片引用。
++- **修复**：重建事件流时逐成员重放已有图片；增加客户端真实事件路径回归用例，覆盖出图后成员完成及运行结束仍保留图片；同步浏览器片段、拼装文件和 `lib/client.js`。
++- **证据**：`.rsi/evidence/progress-image-replay-2026-11-29/README.md`。
++- **验证状态**：本地测试 `NOT_RUN`（执行环境无法解析 github.com，未能克隆仓库安装依赖）；修改前确认片段拼装等于 index、index 等于 lib；修改后确认 index 与 lib 内容完全一致；远端 CI 待 PR 触发。
++- **红线**：只在本修复分支改动；未改 main、未发版、未动 tag、未触碰 live / 重启服务。
++- **下一步**：检查 PR diff 与 Node 22/24 CI；CI 失败就按日志修复，CI 通过后再交由维护者审查合并。
++
+ ## 2026-11-29 — 双记竞态修复交接（dedup，`fix/bg-only-38` commit `035651b`，未合未推未发版）
+ 
+ - **From:** agent-79 · **To:** lead
+diff --git a/docs/knowledge/STATE.md b/docs/knowledge/STATE.md
+index 6ca1ca3e..a3f616da 100644
+--- a/docs/knowledge/STATE.md
++++ b/docs/knowledge/STATE.md
+@@ -1,3 +1,4 @@
++Last updated: 2026-11-29（**进度页外部子代理图片重放修复（fix/preserve-progress-images-on-update，等待 PR CI）** — 后续进度事件触发状态重折时，现将成员行已有图片引用一并重放；新增客户端事件路径回归用例，覆盖 agent-image → agent-end → run-end；同步浏览器源码片段、拼装入口与 lib 副本；本地执行受当前环境 DNS 限制未运行，远端 CI 待验；不发版、不碰 live）—
+ Last updated: 2026-11-29 16:57 +08:00（**双记竞态修复（fix/bg-only-38，commit `035651b`，未合未推未发版）** — 引擎 `startActivation` 在调用前按父会话开 spawn 窗口、回执里 `rememberOwnedChild` 认领 childId、`finally` 关窗；翻译层在窗口内按住未知子代理的行，消除同 childId 两行（翻译层那条 outcome=failed）；真正外来的子代理照常成行。回归用例取 panel-fixes-37 样本 childId，隔离树先红（两行）后绿（一行/17例）；门禁 tsc 0 / lint 0err·15warn / 相关 7 文件 210 例全绿 / verify:lib 353 文件逐字节一致；证据 `.rsi/evidence/bg-only-38/dedup/`。同分支「开关家规/值班表」未提交改动原样保留；真机 soak `NOT_RUN`；未碰 live/未重启/未 force-push/未动 tag）—
+ Last updated: 2026-11-29 15:56 +08:00（**grok_workflow 只后台跑（fix/bg-only-38，未合未推未发版）** — 调用立刻返回运行号 `wfg-<n>`，活儿在插件后台继续；新增 `<toolName>_status` 查询工具（可选 `wait_ms` 有界等待）；卸载时 `state.background.shutdown()` 标记取消并清空注册表；工具不再声明宿主 deadline（后台不转发 exec.signal）；新增 `test/background-runs.spec.ts` 6 例，改写 plugin-lifecycle/reliability/timeout-config/objective-limit 四份 spec；门禁与证据见 VALIDATION 本轮条与 `.rsi/evidence/bg-only-38/bg-run/`；真机 soak `NOT_RUN`；未碰 live/未重启/未 force-push/未动 tag）—
+ Last updated: 2026-11-29（**外部子代理翻译层重做（feat/external-bridge-redo，基于 cb1fa85，未合未推）** — 新增 src/external.ts：监听全局 session/event，只译 origin=subagent 且有父会话的子代理；父会话有未结束工作流运行则并一行、无则开 external:<childId> 独立运行；引擎自开的子代理由 records.ts rememberOwnedChild/isOwnedChild 跳过，不重复两行。新增进度记录 agent-image（只带附件引用 attachmentId/mediaType/bytes/width/height/name?），折叠到对应 seq 行；宿主 PROGRESS_EVENT_TYPES 10→11（agent-image 插 guardian-end 与 run-end 之间），客户端 progress-tab.js 同步镜像+progressReadImages+createProgressImageCache+ProgressImageStrip 画在调用行下（无 imageUrl 服务时整条不画），i18n 中英各 3 键；naming externalSubagentLabel。相对 e0ec89a 修正：不读废弃 ownEvents（改从事件流跟 run/seq 状态）；turn/end 补 error/max-tokens→failed；独立运行不互吞（join 排除 external: 前缀）；joined 子代理中途消失补 failed 收尾。门禁（本机 Node26.8.1）：tsc exit0、lint 0err/14warn（全在旧spec，改动11文件单跑 0/0）、全量 vitest 126文件/2236用例全绿 161.9s；证据 .rsi/evidence/external-bridge-redo/（README+typecheck/lint/vitest-full）。真机 soak NOT_RUN（未 fork profile、未碰 live ~/.dsh、未重启 3080），待合入前由 lead 在隔离 home 做用户视角冒烟。红线：只本分支提交未合未 push、未碰 live、无残留）—
+diff --git a/docs/knowledge/VALIDATION.md b/docs/knowledge/VALIDATION.md
+index 74fce9e4..cdb4c6b8 100644
+--- a/docs/knowledge/VALIDATION.md
++++ b/docs/knowledge/VALIDATION.md
+@@ -10380,3 +10380,14 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs
+ | 真机 soak（fork 隔离实例） | — | `NOT_RUN`：本块未 fork live 档案、未装隔离 home、未碰 live、未重启 3080；真实浏览器布局已在注入真产物的 Chromium 里量到 |
+ 
+ （如实记：清跑前有一次与其它 vitest + 无头 Chromium 并发时，`test/reliability.spec.ts` 的「deliberate stop」偶发 `run did not start`；该文件单独跑 19/19 绿，无并发清跑整套 127/2237 绿，结论以清跑为准。）
++
++## 2026-11-29 — Progress image replay regression
++
++- Status: implementation pushed to `fix/preserve-progress-images-on-update`; remote PR CI pending.
++- Root cause: the client-side progress view rebuilds its run from a synthetic event list on every update. That list replayed member start/end and other additive facts but omitted existing `agent-image` records; a later update therefore removed prior member images from the folded state.
++- Fix: replay each member's existing image references as an `agent-image` event before replaying settlements and the incoming event.
++- Regression coverage: `test/client.spec.ts` drives the client event definition with run-start → agent-start → agent-image → agent-end → run-end and asserts that the image references survive both subsequent folds.
++- Bundle artifacts: `src/client/progress-tab.js` changed; `src/client/index.js` was reassembled from all nine client fragments; `lib/client.js` was synced to the assembled file. Remote reads confirmed index and lib are byte-identical.
++- Local typecheck/lint/test: **NOT_RUN**. The execution environment could not resolve `github.com`, so a local clone and dependency install were unavailable. Do not interpret the new regression test as already executed.
++- Remote CI: **PENDING** PR workflow completion.
++- Live profile soak: **NOT_RUN**. No running DSH service or profile was touched.
+diff --git a/lib/client.js b/lib/client.js
+index 195d3a59..5bb413de 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -7013,6 +7013,13 @@ window.__ModuleLoader__.load({
+             data: { runId: state.runId, seq: member.seq, label: member.label, phase: member.phase, childId: member.childId },
+             time: member.startedAt,
+           })),
++          // Images are additive member facts too: a later event rebuilds this run from
++          // its current state, so every member image must be replayed or the next update
++          // silently drops the pictures already shown on that row.
++          ...state.members.filter((member) => Array.isArray(member.images) && member.images.length > 0).map((member) => ({
++            type: 'plugin:grok-workflow/progress/agent-image',
++            data: { runId: state.runId, seq: member.seq, images: member.images },
++          })),
+           ...state.members.filter((member) => member.outcome !== undefined).map((member) => ({
+             type: 'plugin:grok-workflow/progress/agent-end',
+             data: { runId: state.runId, seq: member.seq, outcome: member.outcome },
+diff --git a/src/client/index.js b/src/client/index.js
+index 195d3a59..5bb413de 100644
+--- a/src/client/index.js
++++ b/src/client/index.js
+@@ -7013,6 +7013,13 @@ window.__ModuleLoader__.load({
+             data: { runId: state.runId, seq: member.seq, label: member.label, phase: member.phase, childId: member.childId },
+             time: member.startedAt,
+           })),
++          // Images are additive member facts too: a later event rebuilds this run from
++          // its current state, so every member image must be replayed or the next update
++          // silently drops the pictures already shown on that row.
++          ...state.members.filter((member) => Array.isArray(member.images) && member.images.length > 0).map((member) => ({
++            type: 'plugin:grok-workflow/progress/agent-image',
++            data: { runId: state.runId, seq: member.seq, images: member.images },
++          })),
+           ...state.members.filter((member) => member.outcome !== undefined).map((member) => ({
+             type: 'plugin:grok-workflow/progress/agent-end',
+             data: { runId: state.runId, seq: member.seq, outcome: member.outcome },
+diff --git a/src/client/progress-tab.js b/src/client/progress-tab.js
+index f07d40c4..dbd9abe2 100644
+--- a/src/client/progress-tab.js
++++ b/src/client/progress-tab.js
+@@ -4310,6 +4310,13 @@
+             data: { runId: state.runId, seq: member.seq, label: member.label, phase: member.phase, childId: member.childId },
+             time: member.startedAt,
+           })),
++          // Images are additive member facts too: a later event rebuilds this run from
++          // its current state, so every member image must be replayed or the next update
++          // silently drops the pictures already shown on that row.
++          ...state.members.filter((member) => Array.isArray(member.images) && member.images.length > 0).map((member) => ({
++            type: 'plugin:grok-workflow/progress/agent-image',
++            data: { runId: state.runId, seq: member.seq, images: member.images },
++          })),
+           ...state.members.filter((member) => member.outcome !== undefined).map((member) => ({
+             type: 'plugin:grok-workflow/progress/agent-end',
+             data: { runId: state.runId, seq: member.seq, outcome: member.outcome },
+diff --git a/test/client.spec.ts b/test/client.spec.ts
+index 3d02c83a..add96bbc 100644
+--- a/test/client.spec.ts
++++ b/test/client.spec.ts
+@@ -7,6 +7,7 @@ import { createLoopTool, dispatchIterateAction, handleLoopRoute } from '../src/l
+ import { Session as SessionClass } from '@deepseek-ai/dsh-session'
+ import {
+   PROGRESS_AGENT_END,
++  PROGRESS_AGENT_IMAGE,
+   PROGRESS_AGENT_START,
+   PROGRESS_PLAN_ANNOUNCE,
+   PROGRESS_RUN_END,
+@@ -217,6 +218,7 @@ type ProgressMember = {
+   startedAt?: number
+   endedAt?: number
+   outcome?: string
++  images?: Array<{ attachmentId: string, mediaType: string, bytes: number, width: number, height: number, name?: string }>
+ }
+ 
+ type ProgressRun = {
+@@ -3001,6 +3003,26 @@ describe('client progress tab: the flowchart (three screens)', () => {
+         .toEqual(['第 1 稿全被退回', '卡在复核', '最后不过：the answer omits incomplete task b'])
+     })
+ 
++    it('keeps foreign-child images when later progress events rebuild the run', () => {
++      const picture = { attachmentId: 'att-preserve', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'after.png' }
++      const tab = shell()
++      expect(tab.feed(rec(PROGRESS_RUN_START, { runId: 'r-pic-replay', name: '外部' }, 1))).toBe('start')
++      expect(tab.feed(rec(PROGRESS_AGENT_START, {
++        runId: 'r-pic-replay', seq: 1_000_000, label: '外部子代理', phase: '外部子代理', childId: 'kid',
++      }, 2))).toBe('update')
++      expect(tab.feed(rec(PROGRESS_AGENT_IMAGE, {
++        runId: 'r-pic-replay', seq: 1_000_000, images: [picture],
++      }, 3))).toBe('update')
++      expect(tab.run().members[0]?.images).toEqual([picture])
++
++      // Any later update re-folds the row. Both a settlement and the run close must
++      // preserve the attachment reference that the earlier event added.
++      expect(tab.feed(rec(PROGRESS_AGENT_END, { runId: 'r-pic-replay', seq: 1_000_000, outcome: 'completed' }, 4))).toBe('update')
++      expect(tab.run().members[0]?.images).toEqual([picture])
++      expect(tab.feed(rec(PROGRESS_RUN_END, { runId: 'r-pic-replay', stopReason: 'completed' }, 5))).toBe('update')
++      expect(tab.run().members[0]?.images).toEqual([picture])
++    })
++
+     it('keeps every recorder event type on the tab\'s own update list', () => {
+       // `match` reads exactly this list: a type missing from it reaches no tab at all.
+       // The new plugin-record names; the bundle accepts the retired
+@@ -3010,6 +3032,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
+         'plugin:grok-workflow/progress/run-start',
+         'plugin:grok-workflow/progress/agent-start',
+         'plugin:grok-workflow/progress/agent-end',
++        PROGRESS_AGENT_IMAGE,
+         'plugin:grok-workflow/progress/summary-final',
+         'plugin:grok-workflow/progress/summary-rejected',
+         'plugin:grok-workflow/progress/guardian-start',

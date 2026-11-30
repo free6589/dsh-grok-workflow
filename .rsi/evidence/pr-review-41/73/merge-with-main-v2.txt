@@ -1,0 +1,8 @@
+git merge --no-edit origin/main
+Merge made by the 'ort' strategy.
+MERGE_EXIT=0
+52bbc82f parents=[49bd8d5f 30490ef4]
+0
+merge origin/main (26dc661a)
+MERGE_EXIT=2
+52bbc82f parents=[49bd8d5f 30490ef4]

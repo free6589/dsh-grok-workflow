@@ -1,0 +1,49 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/iso-pr-d
+
+ ❯ test/panel-links.spec.ts (17 tests | 1 failed) 18ms
+     ✓ renders the planner row as a link when it is still running (parity with the stock panel) 3ms
+     × gives every keyboard-operated session panel control a visible focus ring 5ms
+     ✓ keeps the link on a completed subtask (the reported regression) 1ms
+     ✓ keeps the link on a failed, cancelled or interrupted subtask 1ms
+     ✓ preserves the link reference across the running → completed → failed transitions 1ms
+     ✓ opens the completed subtask with its own child session and mode 1ms
+     ✓ leaves a row inert when its child cannot be opened 1ms
+     ✓ never opens a child that belongs to a different run session 0ms
+     ✓ words every status in both shipped languages 1ms
+     ✓ colours every status through a --dsw-alias token, never a frozen hex 1ms
+     ✓ renders a status it does not know as neutral copy on the idle token 1ms
+     ✓ summarises a phase the way the stock panel does 0ms
+     ✓ folds run status into a disclosure mode 0ms
+     ✓ renders the run header with its member count and status 0ms
+     ✓ re-registers the workflow-run key of the chat node slot 1ms
+     ✓ omits the locale namespace when the composition has no locale face 0ms
+     ✓ keeps the plugin alive when the registration is refused 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/panel-links.spec.ts > chat task list: a finished subtask stays clickable > gives every keyboard-operated session panel control a visible focus ring
+AssertionError: expected undefined to be 'style' // Object.is equality
+
+- Expected:
+"style"
+
++ Received:
+undefined
+
+ ❯ test/panel-links.spec.ts:212:25
+    210|     const { element } = render(runData('running', 'running'))
+    211|     const style = walk(element).find(node => node.props['data-gw-workf…
+    212|     expect(style?.type).toBe('style')
+       |                         ^
+    213|     expect(style?.children.join('')).toContain('[data-grok-workflow-pa…
+    214|     expect(style?.children.join('')).toContain('outline-offset: 2px')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  06:26:37
+   Duration  209ms (transform 33ms, setup 0ms, import 60ms, tests 18ms, environment 0ms)
+
