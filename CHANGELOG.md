@@ -5,6 +5,72 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [0.13.70] - 2026-12-01
+
+### Fixed / 修复
+
+- **后台受理回执不再让首次响应崩掉 / A background-run admission receipt no longer breaks the first response** —
+  主工具现在一接到后台运行申请就先回一张「受理回执」，渲染器却还按旧格式等一份完整报告，读到回执里没有的字段就当场失败。
+  现在回执按运行状态渲染；运行落定没有报告时给安全兜底，带报告时照常渲染已验证报告。
+  / The primary tool now answers a background admission with an immediate receipt, but its renderer still expected a full
+  workflow report and crashed on fields the receipt does not have. The receipt now renders as a run status; a run that
+  settles without a report shows a safe fallback, and a validated report still renders when the view carries one.
+- **/grok status 不再看错检查点 / /grok status no longer reads the wrong checkpoint** —
+  状态读法以前先按目录顺序切出前 24 条再按修改时间排，新写的检查点可能刚好被切在外面，于是报出旧状态；
+  会话过滤时还可能接受没有会话号的旧检查点，把别的会话的状态算进当前会话；两个运行同时写时，
+  状态行还可能把运行 A 的检查点配到运行 B 的名字和任务上。现在检查点查找按最新修改时间扫描，
+  会话过滤拒绝无会话号的旧检查点，并且绑定到日志里最新运行的运行号。
+  / The status reader used to slice the first 24 directory entries before sorting by time, so a fresh checkpoint could
+  fall outside the slice and stale state got reported; a session filter could also accept a legacy checkpoint with no
+  session id and count another chat's state; and with two runs writing at once, a status line could pair run A's
+  checkpoint with run B's name and tasks. Checkpoint lookup now scans newest-first by mtime, rejects session-less legacy
+  checkpoints under a session filter, and binds to the journal's latest run id.
+- **已装版本读不出来时，更新失败关闭 / Update fails closed when the installed version cannot be read** —
+  更新接口以前把「读不出已装清单」当成「没装」，于是还会继续去装，可能顶掉一个版本其实查不出来的旧安装。
+  现在读不出时直接回 503 update/current，不再调安装；清单能读且确实为空时照常允许首装。
+  / The update route used to treat an unreadable installed-bundle list as "not installed" and still reach install,
+  racing or replacing an install whose current version could not be verified. It now fails closed with 503
+  update/current when the list cannot be read; a readable empty list still allows a genuine first install.
+- **超过 Node 计时上限的期限照样到点执行 / Deadlines past Node's timer ceiling still fire on time** —
+  运行期限是任意非负安全整数，但只要比 Node 的一次性计时上限（2^31−1 毫秒）大一点点，代码就把它当成不限时，
+  于是配置的期限被悄悄违反。现在期限拆成合法计时片照常执行；0 仍然明确表示不限时。
+  / A run deadline is any non-negative safe integer, but the runner only armed it up to Node's 2^31−1 timer ceiling;
+  just above that it silently treated the deadline as unlimited. The deadline is now split into legal timer slices and
+  still enforced at the requested time; 0 remains explicitly unlimited.
+- **恢复检查点经过一次存档不再自己变坏 / A resume checkpoint no longer fails its own check after a save** —
+  检查点摘要以前把值为 undefined 的字段也计入，这些字段落盘时会消失，于是没改过的检查点经过一次 JSON 往返
+  就可能过不了自检，被报成损坏。规范化器现在按 JSON 语义跳过 undefined 字段，与任务板和实际存档表示一致。
+  / The checkpoint digest used to include object fields whose value was undefined, which vanish when the file is written,
+  so an unchanged checkpoint could fail its own integrity check after a JSON round-trip and be reported corrupted.
+  The canonicalizer now follows JSON semantics and omits undefined fields, matching the taskboard canonicalizer and
+  the stored form.
+- **引擎登记窗口里完成的外来子代理不再从进度里消失 / A foreign child finishing inside the engine-claim window no longer vanishes** —
+  外部子代理桥以前在父运行有引擎登记进行中时，把未知子代理的每个事件都丢弃，以免和引擎自己的认领撞车；
+  可要是某个真正外来的子代理整个生命周期（开始→图片/工具结果→结束）都落在这个窗口里，它就从父进度视图里彻底消失。
+  现在窗口开着时只缓冲必要的生命周期和图片事件，窗口一关：被引擎认领的照常丢弃，真正外来的按正常桥路径回放，
+  已销毁的缓冲子代理退役不再冒成幽灵行；缓冲区按单个子代理和总数量都有上限，不是转写缓存。
+  / The foreign-child bridge used to drop every event from an unknown child while the parent had an engine claim in
+  flight, to avoid racing the engine's own claim; but a genuinely foreign child whose whole lifecycle
+  (start → image/tool result → end) happened inside that window vanished from the parent progress view. The bridge now
+  buffers only the essential lifecycle and image events while the window is open; when it closes, engine-claimed
+  children are dropped safely, genuinely foreign children are replayed through the normal path, and disposed buffered
+  children are retired so they cannot reappear as ghost rows. The buffer is bounded per child and by child count, so it
+  is not a transcript cache.
+- **任务板不再抢走还活着的写者锁 / The taskboard no longer steals a live writer's lock** —
+  任务板锁以前只看 mtime 年龄就认定写者已崩；一次合法的「读→改→写」若超过 lockStaleMs，就可能被另一进程当成被抛弃，
+  删掉活锁去抢写，和第一个进程的整体重写赛跑，造成丢失更新。锁文件本来就带属主 PID，现在过时判定先查这个 PID
+  是否还活着，活着就保留锁，哪怕 mtime 很旧。
+  / The taskboard lock used mtime age alone to declare a writer crashed; a legitimate read→mutate→persist longer than
+  lockStaleMs could be treated as abandoned, and another process would delete the live lock and race the first writer's
+  whole-file rewrite, losing updates. The lock already stores the owner PID, and the stale check now verifies that PID
+  is still alive before reclaiming; a live PID keeps the lock even with an old mtime.
+- **重载后旧循环不再偷听会话事件 / A stale loop no longer listens after reload** —
+  循环启动时直接在宿主上挂 session-stop 和 session-archived 两个监听，却丢掉了返回的取消器；插件重载后旧循环实例
+  可能还订阅着，于是会话停止/归档时新实例之外又跑一遍过期清理。现在两个监听装进 effect，effect 释放时两个取消器都会被调用。
+  / installLoop attached session-stop and session-archived listeners straight to the host but discarded the disposers;
+  after a reload the old loop instance could stay subscribed and run stale cleanup alongside the new one. Both listeners
+  now install inside an effect, and both disposers are called when it is disposed.
+
 ## [0.13.69] - 2026-11-30
 
 ### Fixed / 修复
