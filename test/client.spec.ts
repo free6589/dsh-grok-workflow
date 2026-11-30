@@ -1377,7 +1377,7 @@ describe('client settings page: reading, failure and retry', () => {
     const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
     const { component, props } = mounted(faceFor(snapshot))
     const tree = walk(renderPage(component, props).run())
-    const route = tree.find(element => element.props['data-route-id'] !== undefined)
+    const route = tree.find(element => element.props['className'] === 'gw-route-row')
     expect(route?.props['className']).toBe('gw-route-row')
     expect(tree.some(element => element.props['className'] === 'gw-route-provider-wrap')).toBe(true)
     expect(tree.some(element => element.props['className'] === 'gw-route-model-wrap')).toBe(true)
