@@ -2559,8 +2559,9 @@ window.__ModuleLoader__.load({
           key: 'label',
           style: mode === undefined ? panelStyles.memberLabel : panelStyles.memberLabelLink,
           'data-member-label': true,
+          title: name,
         }, name),
-        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
+        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true, title: statusText }, statusText),
       ]
       if (mode === undefined) {
         return h('div', {
@@ -2624,11 +2625,12 @@ window.__ModuleLoader__.load({
             onClick: () => togglePhase(phase.key),
           },
           h('span', { style: panelStyles.chevron }, phaseOpen ? '▾' : '▸'),
-          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true }, title),
+          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true, title }, title),
           h('span', { style: panelStyles.separator }),
-          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true },
+          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true,
+            title: t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length }) },
             t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length })),
-          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true }, panelPhaseSummary(phase.members, t))),
+          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true, title: panelPhaseSummary(phase.members, t) }, panelPhaseSummary(phase.members, t))),
           phaseOpen
             ? h('div', { style: panelStyles.members },
               phase.members.map((member) => PanelMemberRow(member, navigable.get(member.childId), props.sessionId, props.openSession, t)))
@@ -2648,11 +2650,12 @@ window.__ModuleLoader__.load({
         onClick: () => setOpen(!open),
       },
       h('span', { style: panelStyles.chevron }, open ? '▾' : '▸'),
-      h('span', { style: panelStyles.runTitle, 'data-run-title': true }, data.name),
+      h('span', { style: panelStyles.runTitle, 'data-run-title': true, title: data.name }, data.name),
       h('span', { style: panelStyles.separator }),
-      h('span', { style: panelStyles.runSummary, 'data-run-summary': true },
+      h('span', { style: panelStyles.runSummary, 'data-run-summary': true,
+        title: t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total }) },
         t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total })),
-      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true },
+      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true, title: panelStatusText(data.status, t) },
         h('span', { style: { ...panelStyles.dot, background: panelStatusColor(data.status) } }),
         h('span', { style: { marginLeft: '4px' } },
           panelStatusText(data.status, t)))),
