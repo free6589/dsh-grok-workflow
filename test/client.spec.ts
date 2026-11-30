@@ -1371,6 +1371,47 @@ describe('client settings page: reading, failure and retry', () => {
     }
   })
 
+  it('associates field labels with their primary controls and names numeric steppers', () => {
+    const { component, props } = mounted(faceFor(READY))
+    const tree = walk(renderPage(component, props).run())
+    const fieldKeys = ['grokDefault', 'switchOnRateLimit', 'loopEnabled', 'replan', 'maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin', 'iterateIntervalMin', 'iterateTemplate']
+    for (const key of fieldKeys) {
+      const id = 'gw-field-' + key
+      expect(tree.some(element => element.type === 'label' && element.props['htmlFor'] === id), key).toBe(true)
+      expect(tree.some(element => element.props['id'] === id), key + ' control id').toBe(true)
+    }
+    for (const key of ['maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs']) {
+      const label = zh('field.' + key)
+      const down = tree.find(element => element.props['data-step'] === key + '-down')
+      const up = tree.find(element => element.props['data-step'] === key + '-up')
+      expect(down?.props['aria-label']).toBe(label + ' · ' + zh('action.decrease'))
+      expect(up?.props['aria-label']).toBe(label + ' · ' + zh('action.increase'))
+    }
+  })
+
+  it('gives route controls contextual names and preserves row identity after a middle removal', async () => {
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value: {
+      roles: { planner: [{ provider: 'p1', model: 'm1' }, { provider: 'p2', model: 'm2' }, { provider: 'p3', model: 'm3' }], worker: [{ provider: 'p4', model: 'm4' }] },
+    } }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const view = renderPage(component, props)
+    const beforeTree = walk(view.run())
+    const routeIds = beforeTree.filter(element => element.props['data-route-id'] !== undefined).map(element => element.props['data-route-id'])
+    expect(routeIds).toHaveLength(4)
+    const routeControls = beforeTree.filter(element => element.props['data-route-provider'] !== undefined || element.props['data-route-model'] !== undefined)
+    expect(routeControls.length).toBeGreaterThanOrEqual(8)
+    for (const control of routeControls) { expect(typeof control.props['aria-label']).toBe('string'); expect((control.props['aria-label'] as string).length).toBeGreaterThan(4) }
+    const removeButtons = beforeTree.filter(element => element.props['data-remove-route'] !== undefined)
+    const removeNames = removeButtons.map(element => element.props['aria-label'])
+    expect(new Set(removeNames).size).toBe(removeNames.length)
+    const addButtons = beforeTree.filter(element => element.props['data-add-route'] !== undefined)
+    expect(addButtons.find(element => element.props['data-add-route'] === 'planner')?.props['aria-label']).toContain(zh('role.planner'))
+    const middle = removeButtons.find(element => element.props['data-remove-route'] === 'planner-1')
+    expect(middle).toBeDefined()
+    await view.click(middle!)
+    const afterIds = walk(view.run()).filter(element => element.props['data-route-id'] !== undefined).map(element => element.props['data-route-id'])
+    expect(afterIds).toEqual([routeIds[0], routeIds[2], routeIds[3]])
+  })
   it('saves the 429 switch as exactly one set op through the face', async () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const { component, props } = mounted(faceFor({
@@ -4641,7 +4682,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     expect(toggle.props['aria-checked']).toBe(false)
     expect(noteText(tree)).toBe(zhDict['mode.switch.off'])
     expect(lampIn(tree)).toBe('off')
-    expect((toggle.props['style'] as Record<string, unknown>)['background']).toBe('#d1d5db')
+    expect((toggle.props['style'] as Record<string, unknown>)['background']).toBe('var(--dsw-alias-state-idle-primary, #d1d5db)')
     // The state line, not the whole row: the label carries 开 as part of its own word.
     const note = walk(tree).find((element) => element.props['data-mode-note'] !== undefined)
     expect(note, 'the switch renders its state line').toBeDefined()
@@ -5067,7 +5108,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     // Word, lamp and pill agree, and all three say the same thing: nothing was decided yet.
     // A green pill next to "not set yet" would be the same lie in a different colour.
     expect(toggleIn(tree).props['aria-checked']).toBe(false)
-    expect((toggleIn(tree).props['style'] as Record<string, unknown>)['background']).toBe('#d1d5db')
+    expect((toggleIn(tree).props['style'] as Record<string, unknown>)['background']).toBe('var(--dsw-alias-state-idle-primary, #d1d5db)')
     expect(lampIn(tree)).toBe('off')
     expect(noteText(tree)).toBe(zhDict['mode.switch.notOn'])
 

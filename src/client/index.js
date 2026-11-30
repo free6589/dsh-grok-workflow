@@ -303,6 +303,8 @@ window.__ModuleLoader__.load({
       'roles.empty': 'Empty = follows this chat, no backup set',
       'roles.providerPlaceholder': 'Pick a channel…',
       'roles.modelPlaceholder': 'Pick a model…',
+      'roles.providerLabel': 'Channel',
+      'roles.modelLabel': 'Model',
       'roles.manualProvider': 'or type a channel…',
       'roles.manualModel': 'or type a model id…',
       'roles.noModels': 'This channel lists no models',
@@ -332,6 +334,8 @@ window.__ModuleLoader__.load({
       'unit.minutes': "min · 0 = the loop's floor",
       // One retry of the mirror read: the only recovery a failed `describe()` has.
       'action.retry': 'Try again',
+      'action.decrease': 'Decrease',
+      'action.increase': 'Increase',
 
       'status.saved': 'Saved — takes effect on the next message.',
       'status.refused': 'Not saved: fix the highlighted rows, then save again.',
@@ -595,6 +599,8 @@ window.__ModuleLoader__.load({
       'roles.empty': '空着 = 跟这次对话用同一个，没加备选',
       'roles.providerPlaceholder': '选哪家…',
       'roles.modelPlaceholder': '选用哪个…',
+      'roles.providerLabel': '通道',
+      'roles.modelLabel': '模型',
       'roles.manualProvider': '或手填通道…',
       'roles.manualModel': '或手填模型 id…',
       'roles.noModels': '这家没列出模型',
@@ -621,6 +627,8 @@ window.__ModuleLoader__.load({
       'unit.minutes': '分钟 · 0 = 用循环自己的下限',
       // Same key as `en`: re-reading is the only recovery a failed `describe()` has.
       'action.retry': '重试',
+      'action.decrease': '减少',
+      'action.increase': '增加',
 
       'status.saved': '已保存，下一条消息生效。',
       'status.refused': '没存上：有标红的地方，改完再点保存。',
@@ -1240,11 +1248,11 @@ window.__ModuleLoader__.load({
       return ops
     }
 
-    const HAIRLINE = 'rgba(128,128,128,0.14)'
+    const HAIRLINE = 'var(--dsw-alias-border-l2, rgba(128,128,128,0.14))'
     const styles = {
       page: { display: 'flex', flexDirection: 'column', gap: '24px', padding: '4px 2px 32px', fontSize: '13px', lineHeight: 1.55 },
       section: { display: 'flex', flexDirection: 'column', gap: '10px' },
-      card: { display: 'flex', flexDirection: 'column', gap: '0', border: '1px solid rgba(128,128,128,0.22)', borderRadius: '12px', padding: '18px 20px 10px', background: 'rgba(128,128,128,0.03)' },
+      card: { display: 'flex', flexDirection: 'column', gap: '0', border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.22))', borderRadius: '12px', padding: '18px 20px 10px', background: 'var(--dsw-alias-bg-l1, rgba(128,128,128,0.03))' },
       heading: { fontSize: '15px', fontWeight: 650, margin: '0 0 4px', letterSpacing: '-0.01em' },
       title: { fontSize: '17px', fontWeight: 650, margin: '0 0 6px', letterSpacing: '-0.01em' },
       sub: { fontSize: '12px', fontWeight: 600, margin: 0 },
@@ -1255,37 +1263,37 @@ window.__ModuleLoader__.load({
       /** A whole-page state (reading / failed / not served): a column, never a squeezed line. */
       state: { display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-start', padding: '4px 2px' },
       control: { minWidth: 0, paddingTop: '6px' },
-      input: { width: '100%', minWidth: 0, boxSizing: 'border-box', height: '32px', padding: '0 10px', borderRadius: '8px', border: '1px solid rgba(128,128,128,0.4)', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: '13px' },
+      input: { width: '100%', minWidth: 0, boxSizing: 'border-box', height: '32px', padding: '0 10px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.4))', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: '13px' },
       narrow: { maxWidth: '220px' },
       statusOn: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: '4px', border: `1px solid ${STATUS_COLOR.done}`, background: 'var(--dsw-alias-state-success-tertiary, rgba(26,157,90,0.10))', borderRadius: '10px', padding: '10px 14px', fontSize: '13px' },
-      statusOff: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: '4px', border: `1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.28))`, background: 'var(--dsw-alias-fill-l2, rgba(128,128,128,0.08))', borderRadius: '10px', padding: '10px 14px', fontSize: '13px' },
+      statusOff: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: '4px', border: `1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l2, rgba(128,128,128,0.28)))`, background: 'var(--dsw-alias-fill-l2, var(--dsw-alias-fill-l2, rgba(128,128,128,0.08)))', borderRadius: '10px', padding: '10px 14px', fontSize: '13px' },
       statusDot: { display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', marginRight: '8px', flex: 'none' },
       /**
        * A heads-up box. Both colours are tokens: the previous pair was a literal
-       * `#f5c542` on `#fff7e6`, which reads as a bright light-mode block in a dark
+       * `#f5c542` on `var(--dsw-alias-label-inverse, #fff)7e6`, which reads as a bright light-mode block in a dark
        * composition and ignores a contrast pass. The `currentColor`/translucent fallbacks
        * keep the box visible on a theme that does not define the warn tokens.
        */
       warn: { border: '1px solid var(--dsw-alias-state-warn-primary, currentColor)', background: 'var(--dsw-alias-state-warn-tertiary, rgba(183,121,31,0.12))', borderRadius: '10px', padding: '9px 13px', fontSize: '12px', lineHeight: 1.6 },
       /** The same box when it wraps a whole section (a refused write): same tokens, roomier. */
       danger: { display: 'flex', flexDirection: 'column', gap: '0', border: '1px solid var(--dsw-alias-state-warn-primary, currentColor)', background: 'var(--dsw-alias-state-warn-tertiary, rgba(183,121,31,0.12))', borderRadius: '12px', padding: '16px 20px 8px' },
-      chain: { display: 'flex', flexDirection: 'column', gap: '8px', borderLeft: '2px solid rgba(128,128,128,0.25)', paddingLeft: '12px', maxHeight: '340px', overflowY: 'auto', paddingRight: '4px', paddingTop: '2px', paddingBottom: '2px' },
-      roleCard: { display: 'flex', flexDirection: 'column', gap: '10px', background: 'rgba(128,128,128,0.05)', border: '1px solid rgba(128,128,128,0.16)', borderRadius: '10px', padding: '12px 14px' },
+      chain: { display: 'flex', flexDirection: 'column', gap: '8px', borderLeft: '2px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.25))', paddingLeft: '12px', maxHeight: '340px', overflowY: 'auto', paddingRight: '4px', paddingTop: '2px', paddingBottom: '2px' },
+      roleCard: { display: 'flex', flexDirection: 'column', gap: '10px', background: 'var(--dsw-alias-bg-l1, rgba(128,128,128,0.05))', border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.16))', borderRadius: '10px', padding: '12px 14px' },
       roleHead: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' },
-      roleIndex: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(59,110,246,0.12)', color: '#3b6ef6', fontSize: '12px', fontWeight: 700, flex: 'none' },
+      roleIndex: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: 'var(--dsw-alias-fill-l2, rgba(59,110,246,0.12))', color: 'var(--dsw-alias-link, #3b6ef6)', fontSize: '12px', fontWeight: 700, flex: 'none' },
       route: { display: 'flex', gap: '8px', alignItems: 'center' },
-      switch: { position: 'relative', width: '38px', height: '21px', borderRadius: '999px', border: 0, cursor: 'pointer', flex: 'none', background: '#d1d5db', display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-start', padding: '2px' },
-      switchOn: { position: 'relative', width: '38px', height: '21px', borderRadius: '999px', border: 0, cursor: 'pointer', flex: 'none', background: '#2f9e44', display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', padding: '2px' },
+      switch: { position: 'relative', width: '38px', height: '21px', borderRadius: '999px', border: 0, cursor: 'pointer', flex: 'none', background: 'var(--dsw-alias-state-idle-primary, #d1d5db)', display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-start', padding: '2px' },
+      switchOn: { position: 'relative', width: '38px', height: '21px', borderRadius: '999px', border: 0, cursor: 'pointer', flex: 'none', background: 'var(--dsw-alias-state-success-primary, #2f9e44)', display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', padding: '2px' },
       /** The moving part. Without it the pill reads as a flat block, not a switch. */
-      switchThumb: { width: '17px', height: '17px', borderRadius: '50%', background: 'var(--dsw-alias-label-inverse, #fff)', boxShadow: '0 1px 2px rgba(0,0,0,0.3)', transition: 'transform 120ms ease' },
-      button: { minHeight: '32px', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(128,128,128,0.45)', background: 'transparent', color: 'inherit', cursor: 'pointer', font: 'inherit' },
-      primary: { minHeight: '32px', padding: '5px 18px', borderRadius: '8px', border: '1px solid transparent', background: '#3b6ef6', color: '#fff', cursor: 'pointer', font: 'inherit', fontWeight: 600 },
-      footer: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', position: 'sticky', bottom: 0, padding: '12px 0', marginTop: '4px', borderTop: `1px solid ${HAIRLINE}`, background: 'var(--dsh-settings-footer-bg, rgba(128,128,128,0.12))', backdropFilter: 'blur(8px)' },
-      step: { minWidth: '32px', minHeight: '32px', padding: '0 8px', borderRadius: '8px', border: '1px solid rgba(128,128,128,0.45)', background: 'transparent', color: 'inherit', cursor: 'pointer', font: 'inherit', fontSize: '15px', lineHeight: 1 },
+      switchThumb: { width: '17px', height: '17px', borderRadius: '50%', background: 'var(--dsw-alias-label-inverse, var(--dsw-alias-label-inverse, #fff))', boxShadow: '0 1px 2px rgba(0,0,0,0.3)', transition: 'transform 120ms ease' },
+      button: { minHeight: '32px', padding: '5px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.45))', background: 'transparent', color: 'inherit', cursor: 'pointer', font: 'inherit' },
+      primary: { minHeight: '32px', padding: '5px 18px', borderRadius: '8px', border: '1px solid transparent', background: 'var(--dsw-alias-link, #3b6ef6)', color: 'var(--dsw-alias-label-inverse, #fff)', cursor: 'pointer', font: 'inherit', fontWeight: 600 },
+      footer: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', position: 'sticky', bottom: 0, padding: '12px 0', marginTop: '4px', borderTop: `1px solid ${HAIRLINE}`, background: 'var(--dsh-settings-footer-bg, var(--dsw-alias-fill-l2, rgba(128,128,128,0.12)))', backdropFilter: 'blur(8px)' },
+      step: { minWidth: '32px', minHeight: '32px', padding: '0 8px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.45))', background: 'transparent', color: 'inherit', cursor: 'pointer', font: 'inherit', fontSize: '15px', lineHeight: 1 },
       groupTitle: { fontSize: '15px', fontWeight: 650, margin: '0 0 4px', letterSpacing: '-0.01em' },
       error: { color: STATUS_COLOR.failed },
-      errorBox: { background: 'rgba(229,72,77,0.07)', border: '1px solid rgba(229,72,77,0.35)', borderRadius: '10px', padding: '10px 14px' },
-      empty: { display: 'block', border: '1px dashed rgba(128,128,128,0.4)', borderRadius: '8px', padding: '10px 12px', background: 'transparent' },
+      errorBox: { background: 'color-mix(in srgb, var(--dsw-alias-state-error-primary, #d33b3b) 7%, transparent)', border: '1px solid var(--dsw-alias-state-error-primary, rgba(229,72,77,0.35))', borderRadius: '10px', padding: '10px 14px' },
+      empty: { display: 'block', border: '1px dashed var(--dsw-alias-border-l2, rgba(128,128,128,0.4))', borderRadius: '8px', padding: '10px 12px', background: 'transparent' },
       ok: { color: STATUS_COLOR.done },
       mono: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '12px' },
       /**
@@ -1302,7 +1310,7 @@ window.__ModuleLoader__.load({
        * no page-level rule and nothing that touches a neighbour in the row.
        */
       dockDot: { display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', flex: 'none', background: STATUS_COLOR.done },
-      dockDotOff: { display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', flex: 'none', boxSizing: 'border-box', border: '2px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.7))', background: 'transparent' },
+      dockDotOff: { display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', flex: 'none', boxSizing: 'border-box', border: '2px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l2, rgba(128,128,128,0.7)))', background: 'transparent' },
     }
 
     // One injected rule set for what inline styles cannot express: hairline
@@ -1317,18 +1325,18 @@ window.__ModuleLoader__.load({
     // only an `!important` rule in a stylesheet can override.
     function PageStyle() {
       return h('style', null, [
-        '.gw-row + .gw-row { border-top: 1px solid rgba(128,128,128,0.14); }',
+        '.gw-row + .gw-row { border-top: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.14)); }',
         '.gw-adv > summary { list-style: none; }',
         '.gw-adv > summary::-webkit-details-marker { display: none; }',
-        '.gw-adv > summary::before { content: "▸"; display: inline-block; width: 1.2em; color: rgba(128,128,128,0.9); }',
+        '.gw-adv > summary::before { content: "▸"; display: inline-block; width: 1.2em; color: var(--dsw-alias-label-secondary, rgba(128,128,128,0.9)); }',
         '.gw-adv[open] > summary::before { content: "▾"; }',
         '.gw-adv-body { padding-left: 2px; }',
-        'input[data-field]:hover, select[data-field]:hover { border-color: rgba(59,110,246,0.55); }',
-        'input[data-field]:focus, select[data-field]:focus { outline: 2px solid rgba(59,110,246,0.35); outline-offset: 0; border-color: #3b6ef6; }',
-        'button[data-action]:hover:not(:disabled), button[data-add-route]:hover:not(:disabled), button[data-remove-route]:hover:not(:disabled) { border-color: rgba(59,110,246,0.6); }',
-        'button[data-action]:focus-visible, button[data-add-route]:focus-visible, button[data-remove-route]:focus-visible, summary:focus-visible { outline: 2px solid rgba(59,110,246,0.5); outline-offset: 2px; }',
-        'button:disabled, input:disabled, select:disabled { opacity: 0.55; cursor: not-allowed; }',
-        'input[data-field]:disabled, select[data-field]:disabled { background: rgba(128,128,128,0.08); }',
+        'input[data-field]:hover, select[data-field]:hover, textarea[data-field]:hover, input[data-route-provider]:hover, select[data-route-provider]:hover, input[data-route-model]:hover, input[data-route-cap]:hover, select[data-route-model]:hover { border-color: var(--dsw-alias-link, rgba(59,110,246,0.55)); }',
+        'input[data-field]:focus-visible, select[data-field]:focus-visible, textarea[data-field]:focus-visible, input[data-route-provider]:focus-visible, select[data-route-provider]:focus-visible, input[data-route-model]:focus-visible, input[data-route-cap]:focus-visible, select[data-route-model]:focus-visible { outline: 2px solid var(--dsw-alias-link, rgba(59,110,246,0.35)); outline-offset: 2px; border-color: var(--dsw-alias-link, #3b6ef6); }',
+        'button[data-action]:hover:not(:disabled), button[data-add-route]:hover:not(:disabled), button[data-remove-route]:hover:not(:disabled) { border-color: var(--dsw-alias-link, rgba(59,110,246,0.6)); }',
+        'button[data-action]:focus-visible, button[data-add-route]:focus-visible, button[data-remove-route]:focus-visible, button[data-step]:focus-visible, summary:focus-visible { outline: 2px solid var(--dsw-alias-link, rgba(59,110,246,0.5)); outline-offset: 2px; }',
+        'button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }',
+        'input[data-field]:disabled, select[data-field]:disabled, textarea[data-field]:disabled, input[data-route-provider]:disabled, select[data-route-provider]:disabled, input[data-route-model]:disabled, input[data-route-cap]:disabled, select[data-route-model]:disabled { background: var(--dsw-alias-fill-l2, rgba(128,128,128,0.08)); }',
         '@media (max-width: 560px) { .gw-row { grid-template-columns: minmax(0, 1fr) !important; gap: 4px !important; } }',
         // The route chain is an inner scroll box; on a narrow window its own left rule
         // and padding are what push the card out, so they shrink first.
@@ -1459,17 +1467,18 @@ window.__ModuleLoader__.load({
      */
     function FieldRow(props) {
       const { fieldKey, title, control } = props
+      const controlId = 'gw-field-' + fieldKey
       return h('div', { style: styles.row, className: 'gw-row', 'data-field': fieldKey },
-        h('span', { style: styles.label },
+        h('label', { style: styles.label, htmlFor: controlId },
           h('span', { style: styles.labelTitle }, title)),
         h('div', { style: styles.control }, control))
     }
 
     function Toggle(props) {
-      const { on, disabled, onFlip, label } = props
+      const { on, disabled, onFlip, label, id, ariaLabel } = props
       return h('span', { style: { display: 'inline-flex', gap: '8px', alignItems: 'center' } },
         h('button', {
-          type: 'button', role: 'switch', 'aria-checked': on === true,
+          type: 'button', id, role: 'switch', 'aria-label': ariaLabel, 'aria-checked': on === true,
           style: on === true ? styles.switchOn : styles.switch, disabled,
           onClick: () => onFlip(!on),
         },
@@ -1479,7 +1488,7 @@ window.__ModuleLoader__.load({
     }
 
     function EnumField(props) {
-      const { field, value, disabled, onChange, t } = props
+      const { field, value, disabled, onChange, t, id, ariaLabel } = props
       const optionKey = (option) => `option.${field.key}.${option}`
       const known = new Set(field.options.map((option) => String(option)))
       const current = String(value)
@@ -1489,6 +1498,7 @@ window.__ModuleLoader__.load({
       const rows = known.has(current) ? field.options : [current, ...field.options]
       return h('select', {
         style: { ...styles.input, ...styles.narrow, width: 'auto' }, value: current, disabled,
+        id: id || ('gw-field-' + field.key), 'aria-label': ariaLabel || t(['field', field.key].join('.')),
         onChange: (event) => onChange(field.key, event.target.value),
         'data-field': field.key,
       }, rows.map((option) => {
@@ -1507,7 +1517,7 @@ window.__ModuleLoader__.load({
      * degrade to text inputs so the page never depends on a hard-coded list.
      */
     function RouteRow(props) {
-      const { role, index, route, disabled, onUpdate, onRemove, catalog, t, invalid } = props
+      const { role, index, route, identity, disabled, onUpdate, onRemove, catalog, t, invalid } = props
       const provider = String((route && route.provider) || '')
       const model = String((route && route.model) || '')
       const capRaw = route === undefined || route === null ? undefined : route.maxInFlight
@@ -1525,11 +1535,15 @@ window.__ModuleLoader__.load({
         ? h('input', {
           type: 'text', placeholder: t('roles.manualProvider'), value: provider, disabled,
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-provider': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-provider',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onUpdate({ provider: event.target.value }),
         })
         : h('select', {
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: provider, disabled,
           'data-route-provider': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-provider',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onUpdate({ provider: event.target.value, model: '' }),
         },
         h('option', { key: '', value: '' }, t('roles.providerPlaceholder')),
@@ -1538,16 +1552,20 @@ window.__ModuleLoader__.load({
         ? h('input', {
           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-model',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onUpdate({ model: event.target.value }),
         })
         : h('select', {
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: model, disabled,
           'data-route-model': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-model',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onUpdate({ model: event.target.value }),
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
         models.map((name) => h('option', { key: name, value: name }, name)))
-      return h('div', { key: `${role}-${index}`, style: styles.route },
+      return h('div', { key: identity, style: styles.route, 'data-route-id': identity },
         h('span', { style: { ...styles.hint, minWidth: '18px', textAlign: 'center' } }, `${index + 1}`),
         h('span', { style: { flex: '1 1 0', minWidth: 0 } }, providerControl),
         h('span', { style: { flex: '1 1 0', minWidth: 0 } }, modelControl),
@@ -1556,17 +1574,31 @@ window.__ModuleLoader__.load({
             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
             'data-route-cap': `${role}-${index}`,
-            'aria-label': t('roles.capLabel'),
+            id: 'gw-route-' + identity + '-cap',
+            'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.capLabel'),
             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
           })),
         h('button', {
           type: 'button', style: { ...styles.button, flex: 'none' }, disabled,
           onClick: onRemove,
           'data-remove-route': `${role}-${index}`,
+          'aria-label': t('roles.remove') + ' · ' + t(['role', role].join('.')) + ' · ' + (index + 1),
         }, t('roles.remove')))
     }
 
     const ROLE_ORDER = { planner: 1, worker: 2, verifier: 3, supervisor: 4, synthesizer: 5 }
+    // Keep React route identity outside persisted configuration; edited rows inherit it.
+    const ROUTE_IDENTITIES = new WeakMap()
+    let ROUTE_ID_SEQUENCE = 0
+    function routeIdentity(role, route) {
+      if (route === null || typeof route !== 'object') return role + '-route-' + (++ROUTE_ID_SEQUENCE)
+      let identity = ROUTE_IDENTITIES.get(route)
+      if (identity === undefined) {
+        identity = role + '-route-' + (++ROUTE_ID_SEQUENCE)
+        ROUTE_IDENTITIES.set(route, identity)
+      }
+      return identity
+    }
 
     /**
      * The guardian model row (Q8): one route, not a chain, first in the roles
@@ -1591,10 +1623,12 @@ window.__ModuleLoader__.load({
         ? h('input', {
           type: 'text', placeholder: t('roles.manualProvider'), value: provider, disabled,
           style: styles.input, 'data-route-provider': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onChangeRoute({ provider: event.target.value, model }),
         })
         : h('select', {
           style: styles.input, value: provider, disabled, 'data-route-provider': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onChangeRoute({ provider: event.target.value, model: '' }),
         },
         h('option', { key: '', value: '' }, t('roles.providerPlaceholder')),
@@ -1603,10 +1637,12 @@ window.__ModuleLoader__.load({
         ? h('input', {
           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
           style: styles.input, 'data-route-model': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onChangeRoute({ provider, model: event.target.value }),
         })
         : h('select', {
           style: styles.input, value: model, disabled, 'data-route-model': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onChangeRoute({ provider, model: event.target.value }),
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
@@ -1624,7 +1660,12 @@ window.__ModuleLoader__.load({
     function RoleChain(props) {
       const { role, chain, disabled, onChange, catalog, t, badRows } = props
       const update = (index, patch) => {
-        const next = chain.map((route, position) => (position === index ? { ...route, ...patch } : route))
+        const next = chain.map((route, position) => {
+          if (position !== index) return route
+          const updated = { ...route, ...patch }
+          ROUTE_IDENTITIES.set(updated, routeIdentity(role, route))
+          return updated
+        })
         onChange(next)
       }
       return h('div', { style: styles.roleCard },
@@ -1637,16 +1678,20 @@ window.__ModuleLoader__.load({
             type: 'button', style: styles.button, disabled: disabled || chain.length >= CHAIN_LIMIT,
             onClick: () => onChange([...chain, { provider: '', model: '' }]),
             'data-add-route': role,
+            'aria-label': t('roles.add') + ' · ' + t(['role', role].join('.')),
           }, t('roles.add'))),
         h('div', { style: styles.chain, className: 'gw-chain' },
           chain.length === 0
             ? h('span', { style: { ...styles.hint, ...styles.empty } }, t('roles.empty'))
-            : chain.map((route, index) => h(RouteRow, {
-              key: `${role}-${index}`, role, index, route, disabled, catalog, t,
-              invalid: badRows !== undefined && badRows.has(`${role}-${index}`),
-              onUpdate: (patch) => update(index, patch),
-              onRemove: () => onChange(chain.filter((_route, position) => position !== index)),
-            }))))
+            : chain.map((route, index) => {
+              const identity = routeIdentity(role, route)
+              return h(RouteRow, {
+                key: identity, identity, role, index, route, disabled, catalog, t,
+                invalid: badRows !== undefined && badRows.has(`${role}-${index}`),
+                onUpdate: (patch) => update(index, patch),
+                onRemove: () => onChange(chain.filter((_route, position) => position !== index)),
+              })
+            })))
     }
 
     /**
@@ -2059,17 +2104,17 @@ window.__ModuleLoader__.load({
             h('span', { style: { display: 'inline-flex', gap: '8px', alignItems: 'center' } },
               h('button', {
                 type: 'button', style: styles.step, disabled: disabled || raw === '' || Number(raw) / scale <= shownMin,
-                onClick: () => step(-1), 'aria-label': '−', 'data-step': `${key}-down`,
+                onClick: () => step(-1), 'aria-label': t(['field', key].join('.')) + ' · ' + t('action.decrease'), 'data-step': `${key}-down`,
               }, '−'),
               h('input', {
                 type: 'number', style: { ...styles.input, ...styles.narrow, textAlign: 'center' }, value: shown, disabled,
                 min: shownMin, max: shownMax, step: 1,
                 onChange: (event) => onChange(key, event.target.value === '' ? '' : Math.round(Number(event.target.value) * scale)),
-                'data-field': key,
+                id: 'gw-field-' + key, 'aria-label': t(['field', key].join('.')), 'data-field': key,
               }),
               h('button', {
                 type: 'button', style: styles.step, disabled: disabled || raw === '' || Number(raw) / scale >= shownMax,
-                onClick: () => step(1), 'aria-label': '＋', 'data-step': `${key}-up`,
+                onClick: () => step(1), 'aria-label': t(['field', key].join('.')) + ' · ' + t('action.increase'), 'data-step': `${key}-up`,
               }, '＋'),
               unitKey === undefined ? null : h('span', { style: styles.hint }, t(unitKey)))),
         })
@@ -2090,6 +2135,7 @@ window.__ModuleLoader__.load({
             title: t('field.grokDefault'),
             control: h(Toggle, {
               on: draft.grokDefault === 'on', disabled,
+              id: 'gw-field-grokDefault', ariaLabel: t('field.grokDefault'),
               onFlip: (next) => onChange('grokDefault', next ? 'on' : 'off'),
               label: t(draft.grokDefault === 'on' ? 'option.grokDefault.on' : 'option.grokDefault.off'),
             }),
@@ -2115,6 +2161,7 @@ window.__ModuleLoader__.load({
               title: t('field.switchOnRateLimit'),
               control: h(Toggle, {
                 on: draft.switchOnRateLimit === true, disabled,
+              id: 'gw-field-switchOnRateLimit', ariaLabel: t('field.switchOnRateLimit'),
                 onFlip: (next) => onChange('switchOnRateLimit', next),
                 label: t(draft.switchOnRateLimit === true ? 'option.replan.on' : 'option.replan.off'),
               }),
@@ -2144,6 +2191,7 @@ window.__ModuleLoader__.load({
             title: t('field.loopEnabled'),
             control: h(Toggle, {
               on: draft.loopEnabled === true, disabled,
+              id: 'gw-field-loopEnabled', ariaLabel: t('field.loopEnabled'),
               onFlip: (next) => onChange('loopEnabled', next),
               label: t(draft.loopEnabled === true ? 'option.loopEnabled.on' : 'option.loopEnabled.off'),
             }),
@@ -2153,6 +2201,7 @@ window.__ModuleLoader__.load({
             title: t('field.replan'),
             control: h(Toggle, {
               on: draft.replan === true, disabled,
+              id: 'gw-field-replan', ariaLabel: t('field.replan'),
               onFlip: (next) => onChange('replan', next),
               label: t(draft.replan === true ? 'option.replan.on' : 'option.replan.off'),
             }),
@@ -2170,6 +2219,7 @@ window.__ModuleLoader__.load({
             title: t('field.iterateTemplate'),
             control: h('textarea', {
               style: { ...styles.input, width: '100%', minHeight: '160px', resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.5 },
+              id: 'gw-field-iterateTemplate', 'aria-label': t('field.iterateTemplate'),
               value: String(draft.iterateTemplate === undefined || draft.iterateTemplate === null ? '' : draft.iterateTemplate),
               disabled, rows: 8, spellCheck: false,
               onChange: (event) => onChange('iterateTemplate', event.target.value),
