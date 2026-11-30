@@ -425,10 +425,12 @@
           name: typeof data.name === 'string' ? data.name : '',
           anchorSeq: seq,
           members: [],
+          memberBySeq: new Map(),
           settlements: new Map(),
           details: [],
           plan: undefined,
           violations: undefined,
+          violationChildIds: new Set(),
           startedAt: record.time,
         })
       }
@@ -530,7 +532,7 @@
         if (type === 'plugin:grok-workflow/progress/agent-image') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
-          const member = draft.members.find((candidate) => candidate.seq === memberSeq)
+          const member = draft.memberBySeq.get(memberSeq)
           if (member === undefined) continue
           const images = progressReadImages(data.images)
           if (images.length === 0) continue
@@ -548,7 +550,8 @@
           if (childId === '') continue
           const violations = draft.violations || (draft.violations = [])
           // One mark per child: a repeated record is a replay, not a second bypass.
-          if (violations.some((known) => known.childId === childId)) continue
+          if (draft.violationChildIds.has(childId)) continue
+          draft.violationChildIds.add(childId)
           violations.push({
             childId,
             label: typeof data.label === 'string' ? data.label : '',
@@ -560,15 +563,17 @@
         if (type === 'plugin:grok-workflow/progress/agent-start') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
-          if (draft.members.some((member) => member.seq === memberSeq)) continue
-          draft.members.push({
+          if (draft.memberBySeq.has(memberSeq)) continue
+          const member = {
             seq: memberSeq,
             label: typeof data.label === 'string' ? data.label : '',
             phase: typeof data.phase === 'string' ? data.phase : undefined,
             childId: typeof data.childId === 'string' ? data.childId : '',
             order: draft.members.length,
             startedAt: record.time,
-          })
+          }
+          draft.members.push(member)
+          draft.memberBySeq.set(memberSeq, member)
           continue
         }
         if (type === 'plugin:grok-workflow/progress/agent-end') {
@@ -576,7 +581,7 @@
           if (!Number.isFinite(memberSeq)) continue
           // Last settlement wins; repeating one event cannot change it twice.
           draft.settlements.set(memberSeq, typeof data.outcome === 'string' ? data.outcome : 'failed')
-          const member = draft.members.find((candidate) => candidate.seq === memberSeq)
+          const member = draft.memberBySeq.get(memberSeq)
           if (member !== undefined) member.endedAt = record.time
           continue
         }
@@ -588,8 +593,9 @@
       }
       const runs = []
       for (const draft of drafts.values()) {
-        for (const member of draft.members) {
-          if (member.outcome === undefined && draft.settlements.has(member.seq)) member.outcome = draft.settlements.get(member.seq)
+        for (const [memberSeq, outcome] of draft.settlements) {
+          const member = draft.memberBySeq.get(memberSeq)
+          if (member !== undefined && member.outcome === undefined) member.outcome = outcome
         }
         if (draft.summaryFinalDraft !== undefined) progressMarkFinalDraft(draft.members, draft.summaryFinalDraft)
         runs.push({
@@ -2780,6 +2786,7 @@
       // The run is left to right at every width, so the figure scrolls sideways rather than
       // folding into a column: a stacked column would destroy the fork the page is.
       '.gw-progress-figure { box-sizing: border-box; width: 100%; min-width: 0; margin: 14px 0 0; overflow-x: auto; overflow-y: hidden; }',
+      '.gw-progress-figure:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 3px; border-radius: 6px; }',
       // The sheet under the figure owns the scrolled space now; the figure keeps no room for a float.
       '.gw-progress-graph { position: relative; box-sizing: border-box; flex: none; margin: 0 auto; }',
       '.gw-progress-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }',
@@ -3609,6 +3616,7 @@
       const t = props.t
       const badge = progressPanelBadge(node, props.shippedDraft, t)
       const stateWord = t(PROGRESS_PLAN_KEY[node.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[node.state])
+      const spokenName = [node.label, badge, stateWord].filter((part) => part !== '').join(' ')
       const open = props.opened.indexOf(node.id) !== -1
       const traced = props.tracedNodes.has(node.id)
       const onClick = () => props.onNodeClick(node.id)
@@ -3646,6 +3654,7 @@
         'data-level': String(box.column),
         'data-state': node.state,
         'data-current': node.current ? 'true' : 'false',
+        ...node.current ? { 'aria-current': 'step' } : {},
         ...subtask === undefined ? {} : {
           // A branch without a plan number still belongs to a card: `taskId` is `u1`
           // then, so the marker carries the owner instead of vanishing. Without it the
@@ -3657,7 +3666,7 @@
         // Position and width come from the layout; the height is left to the box, so what
         // the page measures next is what a reader is really looking at.
         style: { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px` },
-        'aria-label': [node.label, badge, stateWord].filter((part) => part !== '').join(' '),
+        'aria-label': spokenName,
         // A card that carries a button answers the click on that button; a card that does
         // not is still the thing a reader points at, so the trace lives on the mark itself.
         ...node.openable ? {} : { onClick },
@@ -3668,6 +3677,7 @@
           type: 'button',
           className: 'gw-progress-pnode-body',
           'data-gw-progress-pnode-open': node.id,
+          'aria-label': spokenName,
           'aria-expanded': open,
           'aria-controls': progressPanelCallsId(node.id),
           // The affordance is discoverable only where there is a line to read.
@@ -3766,6 +3776,9 @@
       return h('div', {
         className: 'gw-progress-figure',
         'data-gw-progress-figure': true,
+        role: 'region',
+        tabIndex: 0,
+        'aria-label': props.t('progress.panel.viewport', { run: runName }),
       },
       h('div', {
         className: 'gw-progress-graph',
@@ -4270,16 +4283,168 @@
     }
 
     /**
-     * The event definition: one node per run, folded from the four recorded events.
+     * Apply one routed progress event without rebuilding or replaying the run history.
+     * The member array preserves display order; the maps and set serve point lookups.
+     */
+    /** Move the final mark if a later same-draft resubmit arrives. */
+    function progressRetagFinalDraft(members, draft) {
+      for (const language of ['zh', 'en']) {
+        const base = progressSummaryDraftName(draft, language, false)
+        const final = progressSummaryDraftName(draft, language, true)
+        for (const member of members) if (member.label === final) member.label = base
+      }
+      progressMarkFinalDraft(members, draft)
+    }
+    function updateProgressState(state, event) {
+      const type = normalizeProgressRecordType(event.type)
+      const data = progressRecord(event.data) || {}
+      const changed = (patch) => ({ ...state, ...patch, revision: state.revision + 1 })
+
+      if (type === PROGRESS_SUMMARY_FINAL_EVENT_TYPE) {
+        const draft = Number(data.draft)
+        if (!Number.isFinite(draft) || Math.trunc(draft) < 1 || state.summaryFinalDraft !== undefined) return state
+        const number = Math.trunc(draft)
+        const members = state.members.map((member) => ({ ...member }))
+        progressMarkFinalDraft(members, number)
+        const memberBySeq = new Map()
+        for (const member of members) memberBySeq.set(member.seq, member)
+        return changed({ summaryFinalDraft: number, members, memberBySeq })
+      }
+      if (type === PROGRESS_SUMMARY_REJECTED_EVENT_TYPE) {
+        const drafts = Number(data.drafts)
+        if (!Number.isFinite(drafts) || Math.trunc(drafts) < 1 || state.summaryRejected !== undefined) return state
+        if (data.stage !== 'check' && data.stage !== 'verify') return state
+        const reason = typeof data.reason === 'string' ? data.reason.trim() : ''
+        if (reason === '') return state
+        return changed({ summaryRejected: { drafts: Math.trunc(drafts), stage: data.stage, reason } })
+      }
+      if (type === PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE) {
+        const plan = progressReadPlan(data.tasks)
+        if (plan === undefined) return state
+        const previous = state.plan || []
+        if (previous.length === plan.length && previous.every((task, index) => task.id === plan[index].id && task.phase === plan[index].phase)) return state
+        return changed({ plan })
+      }
+      if (type === 'plugin:grok-workflow/progress/guardian-start') {
+        const previous = state.guardian
+        const budget = Number(data.budgetMs)
+        const armed = data.armed === true
+        const budgetMs = Number.isFinite(budget) && budget > 0 ? Math.trunc(budget) : 0
+        if (previous !== undefined && previous.started && previous.armed === armed && previous.budgetMs === budgetMs) return state
+        return changed({ guardian: {
+          started: true, armed, budgetMs,
+          ended: previous === undefined ? false : previous.ended,
+          cancelled: previous === undefined ? false : previous.cancelled,
+          findings: previous === undefined ? [] : previous.findings,
+        } })
+      }
+      if (type === 'plugin:grok-workflow/progress/guardian-finding') {
+        const seq = Number(data.seq)
+        if (!Number.isFinite(seq)) return state
+        const previous = state.guardian || { started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [] }
+        const finding = {
+          seq,
+          label: typeof data.label === 'string' ? data.label : '',
+          signal: data.signal === 'heartbeat-loss' ? 'heartbeat-loss' : 'timeout',
+          action: data.action === 'rescue' ? 'rescue' : data.action === 'cancel-run' ? 'cancel-run' : 'observe',
+          reason: typeof data.reason === 'string' ? data.reason : '',
+          atMs: Number.isFinite(data.atMs) ? data.atMs : undefined,
+        }
+        return changed({ guardian: { ...previous, findings: [...previous.findings, finding] } })
+      }
+      if (type === 'plugin:grok-workflow/progress/guardian-end') {
+        const previous = state.guardian || { started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [] }
+        const cancelled = data.cancelled === true
+        if (previous.ended && previous.cancelled === cancelled) return state
+        return changed({ guardian: { ...previous, ended: true, cancelled } })
+      }
+      if (type === 'plugin:grok-workflow/progress/agent-image') {
+        const seq = Number(data.seq)
+        if (!Number.isFinite(seq)) return state
+        const member = state.memberBySeq.get(seq)
+        if (member === undefined) return state
+        const images = progressReadImages(data.images)
+        if (images.length === 0) return state
+        const existing = member.images === undefined ? [] : member.images.slice()
+        let added = false
+        for (const image of images) {
+          if (existing.length >= PROGRESS_IMAGE_LIMIT) break
+          if (existing.some((known) => known.attachmentId === image.attachmentId)) continue
+          existing.push(image)
+          added = true
+        }
+        if (!added) return state
+        const updated = { ...member, images: existing }
+        const members = state.members.slice()
+        members[member.order] = updated
+        const memberBySeq = new Map(state.memberBySeq)
+        memberBySeq.set(seq, updated)
+        return changed({ members, memberBySeq })
+      }
+      if (type === 'plugin:grok-workflow/progress/violation') {
+        const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
+        if (childId === '' || state.violationChildIds.has(childId)) return state
+        const violationChildIds = new Set(state.violationChildIds)
+        violationChildIds.add(childId)
+        const violations = [...(state.violations || []), {
+          childId, label: typeof data.label === 'string' ? data.label : '',
+          ...typeof event.time === 'number' ? { atMs: event.time } : {},
+        }]
+        return changed({ violations, violationChildIds })
+      }
+      if (type === 'plugin:grok-workflow/progress/agent-start') {
+        const seq = Number(data.seq)
+        if (!Number.isFinite(seq) || state.memberBySeq.has(seq)) return state
+        const member = {
+          seq,
+          label: typeof data.label === 'string' ? data.label : '',
+          phase: typeof data.phase === 'string' ? data.phase : undefined,
+          childId: typeof data.childId === 'string' ? data.childId : '',
+          order: state.members.length,
+          startedAt: event.time,
+          ...state.settlements.has(seq) ? { outcome: state.settlements.get(seq) } : {},
+        }
+        const members = state.summaryFinalDraft === undefined
+          ? [...state.members, member]
+          : [...state.members.map((previous) => ({ ...previous })), member]
+        if (state.summaryFinalDraft !== undefined) progressRetagFinalDraft(members, state.summaryFinalDraft)
+        const memberBySeq = new Map()
+        for (const row of members) memberBySeq.set(row.seq, row)
+        return changed({ members, memberBySeq })
+      }
+      if (type === 'plugin:grok-workflow/progress/agent-end') {
+        const seq = Number(data.seq)
+        if (!Number.isFinite(seq)) return state
+        const outcome = typeof data.outcome === 'string' ? data.outcome : 'failed'
+        const previous = state.settlements.get(seq)
+        const member = state.memberBySeq.get(seq)
+        if (previous === outcome && (member === undefined || (member.outcome === outcome && member.endedAt === event.time))) return state
+        const settlements = new Map(state.settlements)
+        settlements.set(seq, outcome)
+        if (member === undefined) return { ...state, settlements }
+        const updated = { ...member, endedAt: event.time, outcome }
+        const members = state.members.slice()
+        members[member.order] = updated
+        const memberBySeq = new Map(state.memberBySeq)
+        memberBySeq.set(seq, updated)
+        return changed({ settlements, members, memberBySeq })
+      }
+      if (type === 'plugin:grok-workflow/progress/run-end') {
+        if (state.stopReason !== undefined) return state
+        return changed({ stopReason: typeof data.stopReason === 'string' ? data.stopReason : 'error', endedAt: event.time })
+      }
+      return state
+    }
+    /**
+     * The event definition: one node per run, updated directly from each recorded event.
      *
      * `kind` and `target` are registry identities, and they carry this plugin's own
      * prefix on purpose: a second registration of either name collides loudly instead of
      * silently displacing another bundle's view.
      *
-     * The fold is a pure replay of the state so far plus the arriving event, so the update
-     * path and `foldProgressEvents` cannot disagree about idempotency or order. The state
-     * is treated as immutable: a repeated `agent-start` returns the same object, which is
-     * what keeps an unrelated session event from producing a new snapshot.
+     * The initial state owns an ordered member list and private indexes. Each update
+     * changes only the affected row or field; a repeated event returns the same state
+     * object, keeping unrelated session events out of the render path.
      */
     const progressEventDefinition = {
       kind: PROGRESS_KIND,
@@ -4298,92 +4463,34 @@
           runId: typeof data.runId === 'string' ? data.runId : '',
           name: typeof data.name === 'string' ? data.name : '',
           members: [],
+          memberBySeq: new Map(),
+          settlements: new Map(),
+          violationChildIds: new Set(),
+          revision: 0,
           startedAt: match.event.time,
         }
       },
-      update: (context, match) => {
-        const state = context.state
-        const records = [
-          { type: 'plugin:grok-workflow/progress/run-start', data: { runId: state.runId, name: state.name }, time: state.startedAt },
-          ...state.members.map((member) => ({
-            type: 'plugin:grok-workflow/progress/agent-start',
-            data: { runId: state.runId, seq: member.seq, label: member.label, phase: member.phase, childId: member.childId },
-            time: member.startedAt,
-          })),
-          ...state.members.filter((member) => member.outcome !== undefined).map((member) => ({
-            type: 'plugin:grok-workflow/progress/agent-end',
-            data: { runId: state.runId, seq: member.seq, outcome: member.outcome },
-            time: member.endedAt,
-          })),
-          ...(state.guardian?.started === true ? [{
-            type: 'plugin:grok-workflow/progress/guardian-start',
-            data: { runId: state.runId, armed: state.guardian.armed, budgetMs: state.guardian.budgetMs },
-          }] : []),
-          ...(state.guardian?.findings ?? []).map((finding) => ({
-            type: 'plugin:grok-workflow/progress/guardian-finding',
-            data: { runId: state.runId, ...finding },
-          })),
-          ...(state.guardian?.ended === true ? [{
-            type: 'plugin:grok-workflow/progress/guardian-end',
-            data: { runId: state.runId, cancelled: state.guardian.cancelled },
-          }] : []),
-          // Violations are replayed like the guardian's own events: re-folded from its
-          // members alone, a run would forget the bypass the next event settled.
-          ...(state.violations ?? []).map(function (violation){ 
-            return{ 
-              type: 'plugin:grok-workflow/progress/violation',
-              data:{  runId: state.runId, childId: violation.childId, label: violation.label },
-              ...violation.atMs === undefined ? {} :{  time: violation.atMs },
-            }
-          }),
-
-          // The shipped mark is replayed like the guardian's own events: without this line
-          // the re-fold below rebuilds the run from its members and the claim evaporates on
-          // the very next event — which is the `run-end` that always follows it.
-          ...(state.summaryFinalDraft === undefined ? [] : [{
-            type: 'plugin:grok-workflow/progress/summary-final',
-            data: { runId: state.runId, draft: state.summaryFinalDraft },
-          }]),
-          // The announced plan is replayed for the same reason: re-folded from its members
-          // alone, a run loses the cards it announced before its first call.
-          ...(state.plan === undefined ? [] : [{
-            type: 'plugin:grok-workflow/progress/plan-announce',
-            data: { runId: state.runId, tasks: state.plan },
-          }]),
-          // The rejected verdict is replayed for the same reason the shipped mark is:
-          // without this line the next event's re-fold drops the only fact that says why
-          // this run handed in nothing.
-          ...(state.summaryRejected === undefined ? [] : [{
-            type: 'plugin:grok-workflow/progress/summary-rejected',
-            data: { runId: state.runId, drafts: state.summaryRejected.drafts, stage: state.summaryRejected.stage, reason: state.summaryRejected.reason },
-          }]),
-          ...(state.stopReason === undefined ? [] : [{ type: 'plugin:grok-workflow/progress/run-end', data: { runId: state.runId, stopReason: state.stopReason }, time: state.endedAt }]),
-          { type: match.event.type, data: match.event.data, time: match.event.time },
-        ]
-        const run = foldProgressEvents(records)[0]
-        if (run === undefined) return state
-        return {
-          runId: run.runId,
-          name: run.name,
-          members: run.members,
-          ...run.guardian === undefined ? {} : { guardian: run.guardian },
-          ...run.violations === undefined ? {} :{  violations: run.violations },
-          startedAt: run.startedAt,
-          endedAt: run.endedAt,
-          stopReason: run.stopReason,
-          // Carried like the members and the stop reason: the state is re-folded from
-          // itself on every later event, so a field left here is a field the next
-          // `run-end` erases — which is what turned a shipped draft back into 「没有交稿」.
-          ...run.plan === undefined ? {} : { plan: run.plan },
-          ...run.summaryFinalDraft === undefined ? {} : { summaryFinalDraft: run.summaryFinalDraft },
-          ...run.summaryRejected === undefined ? {} : { summaryRejected: run.summaryRejected },
-        }
-      },
+      update: (context, match) => updateProgressState(context.state, match.event),
       buildViewNode: (context) => {
         const state = context.state
         if (state === undefined) return null
         const start = context.start
         const anchorSeq = start === undefined ? 0 : start.event.seq
+        const data = {
+          runId: state.runId,
+          name: state.name,
+          anchorSeq,
+          members: state.members,
+          plan: state.plan,
+          guardian: state.guardian,
+          violations: state.violations,
+          startedAt: state.startedAt,
+          endedAt: state.endedAt,
+          stopReason: state.stopReason,
+          summaryFinalDraft: state.summaryFinalDraft,
+          summaryRejected: state.summaryRejected,
+        }
+        PROGRESS_DATA_REVISIONS.set(data, state.revision)
         return {
           key: context.key,
           kind: context.kind,
@@ -4391,20 +4498,7 @@
           target: PROGRESS_TARGET,
           anchorSeq,
           location: start === undefined ? { kind: 'unresolved' } : start.location,
-          data: {
-            runId: state.runId,
-            name: state.name,
-            anchorSeq,
-            members: state.members,
-            plan: state.plan,
-            guardian: state.guardian,
-            violations: state.violations,
-            startedAt: state.startedAt,
-            endedAt: state.endedAt,
-            stopReason: state.stopReason,
-            summaryFinalDraft: state.summaryFinalDraft,
-            summaryRejected: state.summaryRejected,
-          },
+          data,
         }
       },
     }
@@ -4429,7 +4523,7 @@
         this.signatures.clear()
         for (const node of input.nodes) {
           this.nodes.set(node.key, node)
-          this.signatures.set(node.key, JSON.stringify(node.data))
+          this.signatures.set(node.key, progressDataSignature(node.data))
         }
         return this.snapshot()
       }
@@ -4438,7 +4532,7 @@
         if (input.upserts.length === 0) return this.current
         let changed = false
         for (const node of input.upserts) {
-          const signature = JSON.stringify(node.data)
+          const signature = progressDataSignature(node.data)
           if (this.signatures.get(node.key) !== signature) {
             changed = true
             this.signatures.set(node.key, signature)
@@ -4457,6 +4551,14 @@
         this.current = activeRun === undefined ? EMPTY_PROGRESS_SNAPSHOT : { runs, activeRun }
         return this.current
       }
+    }
+
+    // Progress nodes carry a private revision token so snapshot comparison is O(1).
+    // Generic Builder clients keep the JSON fallback and its value-equality contract.
+    const PROGRESS_DATA_REVISIONS = new WeakMap()
+    function progressDataSignature(data) {
+      const revision = PROGRESS_DATA_REVISIONS.get(data)
+      return revision === undefined ? JSON.stringify(data) : revision
     }
 
     /** The view definition; `target` is the identity a duplicate registration collides on. */
