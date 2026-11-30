@@ -715,14 +715,13 @@ export async function handleUpdateRoute(
           const message = failure === undefined
             ? `the installation did not land on ${target}${installed.version === null ? '' : ` (the profile reads ${installed.version})`}`
             : redactError(failure)
-      
-    })
-    sendJson(res, statusForUpdateCode(code), {
-      ok: false,
-      code,
-      error: message,
-      rolledBack: restored.rolledBack,
-      ...restored.restored === undefined ? {} : { restored: restored.restored },
+          sendJson(res, statusForUpdateCode(code), {
+            ok: false,
+            code,
+            error: message,
+            rolledBack: restored.rolledBack,
+            ...restored.restored === undefined ? {} : { restored: restored.restored },
+          })
     })
   } catch (error) {
     if (error instanceof BodyTooLarge) {
