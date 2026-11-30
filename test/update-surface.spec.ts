@@ -426,6 +426,24 @@ describe('install: one POST, one spec the route builds itself', () => {
     })
   })
 
+  it('refuses an upgrade when the installed bundle list itself cannot be read', async () => {
+    const { manager, state } = fakeManager({
+      onList: () => { throw new Error('profile is unreadable') },
+    })
+    const refused = await call(
+      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32'] }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(refused.status).toBe(503)
+    expect(refused.json).toMatchObject({
+      ok: false,
+      code: 'update/current',
+      rolledBack: false,
+    })
+    expect(state.installs).toHaveLength(0)
+  })
+
   it('refuses to install at all when the Host has no plugin manager', async () => {
     const result = await call(deps(), 'POST', { action: 'install', tag: 'v0.13.32' })
     expect(result.status).toBe(503)
