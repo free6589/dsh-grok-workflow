@@ -2965,6 +2965,66 @@ describe('client progress tab: the flowchart (three screens)', () => {
       }
     }
 
+    it('matches the batch fold while applying each live event incrementally', () => {
+      const runId = 'incremental-parity'
+      const record = (type: string, data: Record<string, unknown>, seq: number, time: number) => ({ type, data: { runId, ...data }, seq, time })
+      const image = { attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 4, name: 'shot.png' }
+      const events = [
+        record('plugin:grok-workflow/progress/run-start', { name: '增量运行' }, 10, 10_000),
+        record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'heartbeat-loss', action: 'rescue', reason: 'late heartbeat', atMs: 10_100 }, 11, 10_100),
+        record('plugin:grok-workflow/progress/agent-end', { seq: 2, outcome: 'failed' }, 12, 10_200),
+        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'old', phase: '旧计划' }] }, 13, 10_300),
+        record('plugin:grok-workflow/progress/guardian-start', { armed: true, budgetMs: 300_000 }, 14, 10_400),
+        record('plugin:grok-workflow/progress/violation', { childId: 'foreign-1', label: '外部子代理' }, 15, 10_500),
+        record('plugin:grok-workflow/progress/violation', { childId: 'foreign-1', label: '重复记录' }, 16, 10_600),
+        record('plugin:grok-workflow/progress/guardian-end', { cancelled: false }, 17, 10_700),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 2, label: '执行', phase: '任务 1 · 修复', childId: 'child-2' }, 18, 10_800),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 2, label: '不应覆盖', phase: '其他', childId: 'duplicate' }, 19, 10_900),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 3, label: '汇总·第1稿', phase: '汇总', childId: 'summary-1' }, 20, 11_000),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 4, label: '汇总·第1稿', phase: '汇总', childId: 'summary-2' }, 21, 11_100),
+        record('plugin:grok-workflow/progress/agent-image', { seq: 2, images: [image] }, 22, 11_200),
+        record('plugin:grok-workflow/progress/agent-image', { seq: 2, images: [image] }, 23, 11_300),
+        record('plugin:grok-workflow/progress/agent-end', { seq: 2, outcome: 'completed' }, 24, 11_400),
+        record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'timeout', action: 'observe', reason: 'still running' }, 25, 11_500),
+        record('plugin:grok-workflow/progress/summary-final', { draft: 1 }, 26, 11_600),
+        record('plugin:grok-workflow/progress/summary-final', { draft: 2 }, 27, 11_700),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 5, label: '汇总·第1稿', phase: '汇总', childId: 'summary-3' }, 28, 11_750),
+        record('plugin:grok-workflow/progress/summary-rejected', { drafts: 1, stage: 'verify', reason: 'stale rejection' }, 29, 11_800),
+        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'new', phase: '新计划' }] }, 30, 11_900),
+        record('plugin:grok-workflow/progress/run-end', { stopReason: 'completed' }, 31, 12_000),
+        record('plugin:grok-workflow/progress/run-end', { stopReason: 'error' }, 32, 12_100),
+      ]
+      const publicFields = (run: Record<string, unknown>) => ({
+        runId: run.runId, name: run.name, anchorSeq: run.anchorSeq, members: run.members,
+        plan: run.plan, guardian: run.guardian, violations: run.violations,
+        startedAt: run.startedAt, endedAt: run.endedAt, stopReason: run.stopReason,
+        summaryFinalDraft: run.summaryFinalDraft, summaryRejected: run.summaryRejected,
+      })
+      const tab = shell()
+      for (let index = 0; index < events.length; index += 1) {
+        expect(tab.feed(events[index]!)).not.toBe('dropped')
+        const actual = tab.run() as unknown as Record<string, unknown>
+        const expected = progress.fold(events.slice(0, index + 1) as unknown as Array<Record<string, unknown>>)[0] as unknown as Record<string, unknown>
+        expect(publicFields(actual)).toEqual(publicFields(expected))
+      }
+      const final = tab.run() as unknown as Record<string, unknown>
+      expect(Object.keys(final)).not.toContain('memberBySeq')
+      expect(Object.keys(final)).not.toContain('settlements')
+      expect(Object.keys(final)).not.toContain('violationChildIds')
+    })
+
+    it('does not replay or rebuild run history inside the live update handler', () => {
+      const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
+      const start = source.indexOf('const progressEventDefinition =')
+      const update = source.indexOf('update: (context, match) => updateProgressState', start)
+      const build = source.indexOf('buildViewNode: (context) =>', update)
+      expect(start).toBeGreaterThanOrEqual(0)
+      expect(update).toBeGreaterThan(start)
+      expect(build).toBeGreaterThan(update)
+      const liveUpdate = source.slice(update, build)
+      expect(liveUpdate).not.toContain('foldProgressEvents')
+      expect(liveUpdate).not.toContain('const records =')
+    })
     it('indexes members across a large live event stream', () => {
       const tab = shell()
       const runId = 'large-live-run'
