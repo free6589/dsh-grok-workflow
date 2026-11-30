@@ -328,6 +328,7 @@
     function PanelMemberRow(member, mode, sessionId, openSession, t) {
       const name = member.label === '' || member.label === undefined ? t('member.empty') : member.label
       const statusText = panelStatusText(member.status, t)
+      const statusId = 'gw-workflow-member-status-' + String(member.childId || member.seq).replace(/[^A-Za-z0-9_-]/g, '-')
       const content = [
         h('span', { key: 'dot', style: panelStyles.dotSlot },
           h('span', { style: { ...panelStyles.dot, background: panelStatusColor(member.status) } })),
@@ -336,7 +337,7 @@
           style: mode === undefined ? panelStyles.memberLabel : panelStyles.memberLabelLink,
           'data-member-label': true,
         }, name),
-        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
+        h('span', { key: 'status', id: statusId, style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
       ]
       if (mode === undefined) {
         return h('div', {
@@ -353,6 +354,7 @@
         'data-member-status': member.status,
         'data-member-openable': 'true',
         'aria-label': t('member.open', { name }),
+        'aria-describedby': statusId,
         onClick: () => openSession({ parentSessionId: sessionId, childSessionId: member.childId, mode }),
       }, content)
     }
