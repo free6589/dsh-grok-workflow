@@ -280,7 +280,8 @@ describe('dead routes: call order', () => {
       agent,
     )
     expect(run.report.status).toBe('completed')
-    expect(modelsCalled(run)).toEqual(['w1', 'w2', 'inherit', 'w1', 'w2', 'inherit', 'w2', 'inherit'])
+    // Worker calls for the entire wave precede its verifier calls.
+    expect(modelsCalled(run)).toEqual(['w1', 'w2', 'w1', 'w2', 'w2', 'inherit', 'inherit', 'inherit'])
     expect(run.calls.filter(call => call.model === 'w1')).toHaveLength(2)
   })
 
