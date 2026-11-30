@@ -146,12 +146,11 @@ export declare function checkpointFile(runId: string, options?: CheckpointDirect
  *
  * `/grok status` is a command handler: it settles a string in the same tick, so it
  * cannot await the async reader. The read is the same file, the same schema check
- * and the same integrity check the async path uses, just synchronous, and every
- * failure (unreadable directory, half-written file, checksum mismatch) returns
- * `undefined` instead of throwing into the command. The scan is bounded to
- * {@link CHECKPOINT_WIRING_LIMITS.statusFiles} files, newest first, so a directory
- * full of history cannot make a status call walk all of it.
- * @param options - directory override plus an optional session filter.
+ * and the same integrity check the async path uses, just synchronous. Directory
+ * entries are statted to establish true mtime order, but only the bounded newest
+ * window is parsed; every failure (unreadable directory, half-written file,
+ * checksum mismatch) returns `undefined` instead of throwing into the command.
+ * @param options - directory override plus optional session/run filters.
  * @returns The newest whole checkpoint, or undefined when none is readable.
  */
 export declare function readLatestCheckpointSync(options?: StatusReadOptions): {
