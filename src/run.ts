@@ -1103,10 +1103,6 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
   // waiting, so a deadline always produces a report on time whether or not the
   // engine honours the abort.
   //
-  // The deadline is user-configurable (0 = unlimited). With 0 — or with a value
-  // above MAX_TIMER_DELAY_MS, which Node would fire immediately instead of after
-  // the delay — no timer is armed at all: `deadline` never resolves and the
-  // startup race omits the deadline branch below.
   // The deadline is user-configurable (0 = unlimited). Long deadlines are split
   // into legal timer slices so a value above Node's timer ceiling is still enforced.
   const deadlineMs = config.timeoutMs
