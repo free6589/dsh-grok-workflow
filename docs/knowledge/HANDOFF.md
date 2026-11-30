@@ -7232,3 +7232,12 @@ Issue #1 状态评论 issuecomment-6927842856。
 - **边界**：实时 update 目前仍从当前状态重建记录并重新折叠，本 PR 没有移除这层全量重放；因此没有证据声称整体速度达到 2 倍。总代码量也没有减少 50%。这只是已识别热点的第一阶段修复。
 - **验证**：GitHub API 读取源码并校验九段拼装结果与两个浏览器包原字节一致；本地 typecheck/lint/test、性能基准、隔离 DSH soak 均未执行（NOT_RUN）。以 PR 远端 CI 为下一道验证。
 - **下一步**：看 PR CI；若测试通过，建立可重复的 1/16/64/256/512 成员基准，再单独评估把 update 改成增量 reducer 的风险与收益。不要把本 PR 当作整体重构完成或发布许可。
+
+
+## 2026-12-01 — 进度实时更新改为增量 reducer（perf/progress-incremental-reducer-2026-12-01，PR 待审，叠在 #67 上）
+
+- **已做**：移除 live update 每次重建 records 数组并调用 foldProgressEvents 的路径。每个事件直接更新自己的 run state；成员行通过 Map 定位，乱序到达的 settlement 先暂存在 Map，成员后到时补上 outcome；违规 childId 用 Set 去重。Guardian、计划、图片、汇总结论和 run-end 都有各自的增量分支。
+- **快照**：进度节点用私有 revision token 标记可见变化，ProgressSnapshotBuilder 不再对整份 members 做 JSON.stringify；普通 Builder 输入仍保留 JSON 比较，维持原有值相等语义。
+- **回归**：新增逐事件 parity 测试，把每一步增量状态与批量 fold 结果对比，覆盖乱序 settlement、重复事件、Guardian、plan、violation、图片、summary 及 run-end；另有源码钉防止全量 replay 回流。
+- **边界**：视图仍然需要把成员数组交给 UI，复杂节点渲染本身仍会遍历内容；未跑运行时 benchmark，因此不能声称达到 2 倍。50% 代码缩减仍未实现。PR #67 必须先合并，随后将本 PR base 改回 main。
+- **验证**：本地运行未执行，等待 Node 22/24 GitHub Actions；未碰 live DSH、未发布版本。
