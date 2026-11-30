@@ -53,6 +53,7 @@ import {
   hasPendingEngineSpawn,
   isOwnedChild,
   normalizeProgressRecord,
+  onPendingEngineSpawnReleased,
 } from './records.js'
 import type { ProgressImageRef } from './records.js'
 import { readModeRecord } from './mode.js'
@@ -79,6 +80,11 @@ export const EXTERNAL_SESSION_LIMIT = 64
 
 /** Runs remembered as open per conversation; a deeper stack is a producer defect. */
 const EXTERNAL_OPEN_RUN_LIMIT = 8
+
+/** Foreign child events buffered while the parent may still claim the child as an engine child. */
+const EXTERNAL_PENDING_CHILD_LIMIT = EXTERNAL_CHILD_LIMIT
+/** Essential events retained for one buffered child until the spawn window closes. */
+const EXTERNAL_PENDING_EVENT_LIMIT = 32
 
 /** The event types one child session is translated from. */
 const TRANSLATED_EVENTS: ReadonlySet<string> = new Set([
@@ -302,6 +308,12 @@ interface TrackedChild {
   closed: boolean
 }
 
+/** Events from an unknown child that arrived during an engine spawn race window. */
+interface BufferedChild {
+  parentId: string
+  events: ObservedEvent[]
+}
+
 /** A settled child can be retired; an in-flight child must keep its slot until it ends. */
 function childCanBeRetired(child: TrackedChild): boolean {
   return child.closed || (child.settled && !child.synthetic)
@@ -325,6 +337,13 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
   /** Recently retired ids stop late events from reopening an already recorded row. */
   const retiredChildren = new Set<string>()
   const retiredChildOrder: string[] = []
+  /**
+   * Unknown foreign children are held briefly while the parent may still claim them as engine
+   * children. Only essential lifecycle/image events are kept, so an active model conversation
+   * cannot turn this race buffer into an unbounded transcript cache.
+   */
+  const pendingChildren = new Map<string, BufferedChild>()
+  const pendingChildOrder: string[] = []
   /** Child ids this layer saw claimed by an engine row (belt and braces beside the registry). */
   const claimed = new Set<string>()
   const claimedOrder: string[] = []
@@ -397,6 +416,35 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
       return true
     }
     return false
+  }
+
+  /** Buffer one race-window event without retaining an unbounded transcript. */
+  const bufferPendingEvent = (childId: string, parentId: string, event: ObservedEvent): void => {
+    const existing = pendingChildren.get(childId)
+    const eventType = typeof event.type === 'string' ? event.type : ''
+    const isLifecycle = eventType === 'turn/start' || eventType === 'turn/end'
+    const hasImage = externalImagesOf(event.data).length > 0
+    if (!isLifecycle && !hasImage) return
+    if (existing === undefined) {
+      if (pendingChildren.size >= EXTERNAL_PENDING_CHILD_LIMIT) {
+        warnOnce('external-pending-capacity', `foreign-child spawn-race buffer reached its ${EXTERNAL_PENDING_CHILD_LIMIT}-child limit; dropping another race-window row`)
+        return
+      }
+      const fresh: BufferedChild = { parentId, events: [] }
+      pendingChildren.set(childId, fresh)
+      pendingChildOrder.push(childId)
+    }
+    const target = pendingChildren.get(childId)
+    if (target === undefined || target.events.length >= EXTERNAL_PENDING_EVENT_LIMIT) return
+    target.events.push(event)
+  }
+
+  /** Forget one buffered child and keep its id from reopening after disposal. */
+  const forgetPendingChild = (childId: string): void => {
+    if (!pendingChildren.has(childId)) return
+    pendingChildren.delete(childId)
+    const at = pendingChildOrder.indexOf(childId)
+    if (at !== -1) pendingChildOrder.splice(at, 1)
   }
 
   /** The run state of one conversation, created on first use. */
@@ -557,6 +605,61 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     for (const image of fresh) child.images.add(image.attachmentId)
   }
 
+  /**
+   * Translate one buffered/live child event after the engine-claim race is resolved.
+   *
+   * While the race window is open, an unknown child is buffered rather than dropped. When the
+   * window closes, the exact buffered lifecycle/image events are replayed; if the engine claimed
+   * the child meanwhile, the replay is discarded by the claim check.
+   */
+  const translateForeignEvent = (
+    childId: string,
+    parentId: string,
+    type: string,
+    data: Record<string, unknown> | undefined,
+    bufferIfPending: boolean,
+  ): void => {
+    let child = children.get(childId)
+    if (child === undefined) {
+      if (isClaimed(childId) || retiredChildren.has(childId)) {
+        forgetPendingChild(childId)
+        return
+      }
+      if (bufferIfPending && hasPendingEngineSpawn(parentId)) {
+        bufferPendingEvent(childId, parentId, { type, data })
+        return
+      }
+      child = openChild(childId, parentId)
+      if (child === undefined) return
+    }
+    if (child.closed) return
+    if (type === 'turn/end') {
+      settle(child, { type, data })
+      return
+    }
+    takeImages(child, { type, data })
+  }
+
+  /** Replay children whose parent has just finished all pending engine spawns. */
+  const replayPendingChildren = (parentId: string): void => {
+    const ready = pendingChildOrder
+      .filter((childId) => pendingChildren.get(childId)?.parentId === parentId)
+    for (const childId of ready) {
+      const pending = pendingChildren.get(childId)
+      forgetPendingChild(childId)
+      if (pending === undefined || isClaimed(childId) || retiredChildren.has(childId)) continue
+      try {
+        for (const event of pending.events) {
+          const type = typeof event.type === 'string' ? event.type : ''
+          if (type === '') continue
+          translateForeignEvent(childId, parentId, type, asRecord(event.data), false)
+        }
+      } catch (error) {
+        warnOnce(childId, `foreign-child buffered replay failed for session "${childId}": ${redactError(error)}`)
+      }
+    }
+  }
+
   /** Close a standalone run this layer opened, with the word it earned. */
   const closeRun = (child: TrackedChild, stopReason: WorkflowStopReason): void => {
     const parent = sessionOf(child.parentId)
@@ -602,24 +705,7 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
     if (parentId === undefined) return
     if (isClaimed(sessionId) || retiredChildren.has(sessionId)) return
     try {
-      let child = children.get(sessionId)
-      if (child === undefined) {
-        // A workflow-engine child's row opens from the engine side, and its first event can
-        // beat every claim — the race that wrote one 外部子代理 row beside every engine row
-        // (the panel-fixes-37 sample). While one of this parent's engine spawns is still in
-        // flight, this child may yet be that child: hold the row instead of racing it. The
-        // window is the spawn seam's own span (receipt or failure), so a truly foreign child
-        // only loses the row-opportunity of the events inside it and speaks again right after.
-        if (hasPendingEngineSpawn(parentId)) return
-        child = openChild(sessionId, parentId)
-        if (child === undefined) return
-      }
-      if (child.closed) return
-      if (type === 'turn/end') {
-        settle(child, { type, data })
-        return
-      }
-      takeImages(child, { type, data })
+      translateForeignEvent(sessionId, parentId, type, data, true)
     } catch (error) {
       warnOnce(sessionId, `foreign-child translation failed for session "${sessionId}": ${redactError(error)}`)
     }
@@ -629,8 +715,14 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
   const disposed = (session: unknown): void => {
     const childId = typeof (session as { id?: unknown })?.id === 'string' ? (session as { id: string }).id : ''
     if (childId === '') return
+    // A child that disappears before the spawn window closes must never be replayed later as
+    // a ghost row after disposal.
+    forgetPendingChild(childId)
     const child = children.get(childId)
-    if (child === undefined) return
+    if (child === undefined) {
+      rememberRetiredChild(childId)
+      return
+    }
     children.delete(childId)
     rememberRetiredChild(childId)
     if (child.closed) return
@@ -647,6 +739,7 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
   }
 
   const stops: Array<() => void> = []
+  stops.push(onPendingEngineSpawnReleased((parentId) => replayPendingChildren(parentId)))
   const stopEvent = host.on('session/event', (session, event) => { observe(session, event) })
   if (typeof stopEvent === 'function') stops.push(stopEvent as () => void)
   const stopDisposed = host.on('session/disposed', (session) => { disposed(session) })
@@ -661,6 +754,8 @@ export function installExternalBridge(input: ExternalBridgeInput): () => void {
       }
     }
     children.clear()
+    pendingChildren.clear()
+    pendingChildOrder.length = 0
     runs.clear()
     retiredChildren.clear()
     retiredChildOrder.length = 0
