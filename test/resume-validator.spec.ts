@@ -216,6 +216,25 @@ describe('resume checkpoint validator', () => {
     expect(result.detail).toContain('some-other-run')
   })
 
+  it('drops explicit undefined optional fields from the digest like JSON serialization does', () => {
+    const body = {
+      ...BODY,
+      workflowId: undefined,
+      tasks: [{
+        id: 'task-undefined',
+        seq: 1,
+        status: 'completed' as const,
+        title: undefined,
+        outputs: undefined,
+        evidence: undefined,
+      }],
+    }
+
+    const sealed = sealResumeCheckpoint(body as unknown as Omit<ResumeCheckpoint, 'digest'>)
+    const roundTripped = JSON.parse(JSON.stringify(sealed))
+    expect(validateResumeCheckpoint(roundTripped).ok).toBe(true)
+  })
+
   it('produces a stable digest and survives a JSON round-trip', () => {
     expect(resumeDigest(BODY)).toBe(SEALED.digest)
     const mutated = sealResumeCheckpoint({ ...BODY, runId: 'run-resume-sem-2' })
