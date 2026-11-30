@@ -1302,6 +1302,10 @@ describe('a click opens the calls a card made', () => {
     expect(bodyOf(page, 'plan').props['onClick']).toBeTypeOf('function')
     for (const element of walk(page)) {
       if (element.type === 'button') continue
+      if (element.props['data-gw-progress-figure'] === true) {
+        expect(element.props['tabIndex']).toBe(0)
+        continue
+      }
       expect(element.props['tabIndex'], 'an inert mark must not be tabbable').toBeUndefined()
     }
   })

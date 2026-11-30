@@ -335,8 +335,9 @@
           key: 'label',
           style: mode === undefined ? panelStyles.memberLabel : panelStyles.memberLabelLink,
           'data-member-label': true,
+          title: name,
         }, name),
-        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
+        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true, title: statusText }, statusText),
       ]
       if (mode === undefined) {
         return h('div', {
@@ -382,13 +383,15 @@
       const [open, setOpen] = useState(() => panelRunMode(data) !== 'clean')
       const [collapsed, setCollapsed] = useState(() => new Set())
       const total = data.phases.reduce((count, phase) => count + phase.members.length, 0)
+      const runPanelId = 'gw-workflow-run-' + String(props.node.id ?? props.node.key ?? data.runId ?? props.sessionId ?? 'current').replace(/[^A-Za-z0-9_-]/g, '-')
       const togglePhase = (key) => setCollapsed((current) => {
         const next = new Set(current)
         if (next.has(key)) next.delete(key)
         else next.add(key)
         return next
       })
-      const phaseSection = (phase) => {
+      const phaseSection = (phase, phaseIndex) => {
+        const phasePanelId = runPanelId + '-phase-' + phaseIndex
         const phaseOpen = !collapsed.has(phase.key)
         const title = phase.phase === null ? t('phase.unassigned') : (phase.phase === '' ? t('phase.empty') : phase.phase)
         return h('div', { key: phase.key, style: panelStyles.phase },
@@ -397,18 +400,18 @@
             style: panelStyles.phaseHeader,
             'data-phase-toggle': true,
             'aria-expanded': phaseOpen,
+            'aria-controls': phasePanelId,
             onClick: () => togglePhase(phase.key),
           },
           h('span', { style: panelStyles.chevron }, phaseOpen ? '▾' : '▸'),
-          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true }, title),
+          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true, title }, title),
           h('span', { style: panelStyles.separator }),
-          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true },
+          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true,
+            title: t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length }) },
             t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length })),
-          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true }, panelPhaseSummary(phase.members, t))),
-          phaseOpen
-            ? h('div', { style: panelStyles.members },
-              phase.members.map((member) => PanelMemberRow(member, navigable.get(member.childId), props.sessionId, props.openSession, t)))
-            : null)
+          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true, title: panelPhaseSummary(phase.members, t) }, panelPhaseSummary(phase.members, t))),
+          h('div', { style: panelStyles.members, id: phasePanelId, hidden: !phaseOpen },
+            phase.members.map((member) => PanelMemberRow(member, navigable.get(member.childId), props.sessionId, props.openSession, t))))
       }
       return h('section', {
         style: panelStyles.root,
@@ -421,23 +424,23 @@
         style: panelStyles.header,
         'data-run-toggle': true,
         'aria-expanded': open,
+        'aria-controls': runPanelId,
         onClick: () => setOpen(!open),
       },
       h('span', { style: panelStyles.chevron }, open ? '▾' : '▸'),
-      h('span', { style: panelStyles.runTitle, 'data-run-title': true }, data.name),
+      h('span', { style: panelStyles.runTitle, 'data-run-title': true, title: data.name }, data.name),
       h('span', { style: panelStyles.separator }),
-      h('span', { style: panelStyles.runSummary, 'data-run-summary': true },
+      h('span', { style: panelStyles.runSummary, 'data-run-summary': true,
+        title: t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total }) },
         t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total })),
-      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true },
+      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true, title: panelStatusText(data.status, t) },
         h('span', { style: { ...panelStyles.dot, background: panelStatusColor(data.status) } }),
         h('span', { style: { marginLeft: '4px' } },
           panelStatusText(data.status, t)))),
-      open
-        ? h('div', { style: panelStyles.phaseList },
-          data.phases.length === 0
-            ? h('span', { style: panelStyles.empty }, t('run.empty'))
-            : data.phases.map(phaseSection))
-        : null)
+      h('div', { style: panelStyles.phaseList, id: runPanelId, hidden: !open },
+        data.phases.length === 0
+          ? h('span', { style: panelStyles.empty }, t('run.empty'))
+          : data.phases.map(phaseSection)))
     }
 
     /**
