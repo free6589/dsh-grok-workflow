@@ -1912,7 +1912,12 @@ window.__ModuleLoader__.load({
       const progressState = useSyncExternalStore(progressStore.subscribe, progressStore.getSnapshot)
       const progressNote = progressState === 'unknown' || progressState === 'mounted'
         ? null
-        : h('p', { style: styles.warn, 'data-progress-note': progressState },
+        : h('p', {
+          style: styles.warn, 'data-progress-note': progressState,
+          role: progressState === 'failed' ? 'alert' : 'status',
+          'aria-live': progressState === 'failed' ? 'assertive' : 'polite',
+          'aria-atomic': 'true',
+        },
           progressState === 'failed'
             ? t('status.progressFailed', { message: String(progressStore.getMessage === undefined ? '' : progressStore.getMessage() || '') })
             : t('status.progressMissing'))
