@@ -740,7 +740,7 @@ try {
     return {
       task: task,
       status: 'failed',
-      attempts: [abortedAttempt(failure, text)],
+      attempts: [{ attempt: 1, execution: null, verification: null, passed: false, failure: { class: failure.class, reason: failure.reason, category: failure.category }, error: text }],
       error: text,
       failure: failure
     };
