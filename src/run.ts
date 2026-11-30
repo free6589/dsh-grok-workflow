@@ -85,7 +85,7 @@ export function armRunDeadline(deadlineMs: number, onDeadline: () => void): (() 
   schedule()
   return () => {
     cancelled = true
-    cancelDeadline?.()
+    if (timer !== undefined) clearTimeout(timer)
     timer = undefined
   }
 }
@@ -1803,7 +1803,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
         )
       }
     }
-    if (timer !== undefined) clearTimeout(timer)
+    cancelDeadline?.()
     if (cancelOnAbort !== undefined) signal.removeEventListener('abort', cancelOnAbort)
     // Settle the resident guardian first. Its findings are diagnostic
     // supervision events, not task failures, so they remain in the progress
