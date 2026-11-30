@@ -272,7 +272,7 @@ describe('task-level safety nets', () => {
     expect(run.report.incomplete).toHaveLength(1)
     expect(run.report.incomplete[0]?.reason).toContain('worker failed')
     expect(run.report.incomplete[0]?.reason).toContain('sabotage-in-runner')
-    expect(run.report.tasks[0]?.attempts).toHaveLength(1)
+    expect(run.report.tasks[0]?.attempts).toHaveLength(2)
     expect(() => assertWorkflowReport(run.report, 'Ship the verified result', config())).not.toThrow()
   })
 
