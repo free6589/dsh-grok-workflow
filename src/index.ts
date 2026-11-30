@@ -294,11 +294,17 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
         // completed run's text stays exactly what it is today — the audit tail
         // is an addition for the reader who has something to investigate, not
         // a new shape for every answer.
-        const report = value as unknown as WorkflowReport
-        return [{
-          type: 'text' as const,
-          text: renderReport(report, { auditTrail: report.status !== 'completed' }),
-        }]
+        const view = value as unknown as BackgroundRunView
+        if (view.report !== undefined) {
+          return [{
+            type: 'text' as const,
+            text: renderReport(view.report, { auditTrail: view.report.status !== 'completed' }),
+          }]
+        }
+        const text = view.status === 'running'
+          ? `Workflow run ${view.runId} is still running (${formatElapsed(view.elapsedMs)}). Check its result with ${statusToolName} using run_id=${view.runId}.`
+          : `Workflow run ${view.runId} ended without a report: ${view.error ?? 'unknown cause'}`
+        return [{ type: 'text' as const, text }]
       },
     },
     isConcurrencySafe: () => false,

@@ -588,7 +588,17 @@ describe('audit trail: the entry — off by default, attached at the tail on dem
     const render = (report: WorkflowReport): string => {
       const tool = tools[0]
       expect(tool, 'the plugin must register its tool on the real registry').toBeDefined()
-      return tool!.output.render({}, report).map(block => block.text).join('\n')
+      // The tool now returns a background admission/query view; the report is
+      // nested under `report`, never passed as the top-level renderer value.
+      const view = {
+        runId: 'wfg-audit',
+        status: report.status,
+        startedAt: '2026-11-29T00:00:00.000Z',
+        elapsedMs: 1,
+        objective: 'audit test',
+        report,
+      }
+      return tool!.output.render({}, view).map(block => block.text).join('\n')
     }
     // A run that did not complete comes back with the complete record attached.
     expect(render(validatedRich())).toContain('Technical audit trail')
