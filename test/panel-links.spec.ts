@@ -206,6 +206,13 @@ describe('chat task list: a finished subtask stays clickable', () => {
     }
   })
 
+  it('gives every keyboard-operated session panel control a visible focus ring', () => {
+    const { element } = render(runData('running', 'running'))
+    const style = walk(element).find(node => node.props['data-gw-workflow-panel-focus'] === true)
+    expect(style?.type).toBe('style')
+    expect(style?.children.join('')).toContain('[data-grok-workflow-panel] button:focus-visible')
+    expect(style?.children.join('')).toContain('outline-offset: 2px')
+  })
   it('keeps the link on a completed subtask (the reported regression)', () => {
     const { rows } = render(runData('completed', 'completed'))
     expect(rows).toHaveLength(2)
