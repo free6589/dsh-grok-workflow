@@ -2972,13 +2972,14 @@ describe('client progress tab: the flowchart (three screens)', () => {
     })
 
     it('does not replay or rebuild run history inside the live update handler', () => {
-      const start = SOURCE.indexOf('const progressEventDefinition =')
-      const update = SOURCE.indexOf('update: (context, match) => updateProgressState', start)
-      const build = SOURCE.indexOf('buildViewNode: (context) =>', update)
+      const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
+      const start = source.indexOf('const progressEventDefinition =')
+      const update = source.indexOf('update: (context, match) => updateProgressState', start)
+      const build = source.indexOf('buildViewNode: (context) =>', update)
       expect(start).toBeGreaterThanOrEqual(0)
       expect(update).toBeGreaterThan(start)
       expect(build).toBeGreaterThan(update)
-      const liveUpdate = SOURCE.slice(update, build)
+      const liveUpdate = source.slice(update, build)
       expect(liveUpdate).not.toContain('foldProgressEvents')
       expect(liveUpdate).not.toContain('const records =')
     })
