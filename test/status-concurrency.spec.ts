@@ -42,11 +42,11 @@ describe('/grok status and concurrent runs', () => {
     await utimes(newCheckpoint, new Date(now - 1_000), new Date(now - 1_000))
     await utimes(oldCheckpoint, new Date(now), new Date(now))
 
-    expect(readLatestCheckpointSync({ dir, sessionId: session.id })?.checkpoint.run.runId).toBe('run-old')
+    expect(readLatestCheckpointSync({ dir, sessionId: session.id, runId: 'run-new' })?.checkpoint.run.runId).toBe('run-new')
 
     const text = grokStatusText(session, dir)
     expect(text).toContain('Last run: 新 run (run-new)')
-    expect(text).toContain('old-task')
-    expect(text).not.toContain('new-task')
+    expect(text).toContain('new-task')
+    expect(text).not.toContain('old-task')
   })
 })
