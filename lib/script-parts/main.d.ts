@@ -141,6 +141,6 @@ export declare function routeBudgetFor(config: ResolvedConfig): RouteBudget;
  * real children, so a cap that counted one walk would abort the run with AGENT_CAP
  * exactly when the resubmit was recovering the merge.
  */
-export declare function maxTotalAgentsFor(tasks: number, retries: number, budget?: RouteBudget, replans?: number): number;
-export declare function buildWorkflowRequest(objective: string, tasks: NormalizedTask[] | undefined, config: ResolvedConfig, namingLanguage?: NamingLanguage, carryover?: string, busyRoutes?: string[], inheritance?: string, replanToken?: string, captainBrief?: string): WorkflowRequestPayload;
+export declare function maxTotalAgentsFor(tasks: number, retries: number, budget?: RouteBudget, replans?: number, engineMaxTotalAgents?: number): number;
+export declare function buildWorkflowRequest(objective: string, tasks: NormalizedTask[] | undefined, config: ResolvedConfig, namingLanguage?: NamingLanguage, carryover?: string, busyRoutes?: string[], inheritance?: string, replanToken?: string, captainBrief?: string, engineMaxTotalAgents?: number): WorkflowRequestPayload;
 //# sourceMappingURL=main.d.ts.map
