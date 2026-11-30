@@ -91,6 +91,11 @@
         // The route chain is an inner scroll box; on a narrow window its own left rule
         // and padding are what push the card out, so they shrink first.
         '@media (max-width: 560px) { .gw-chain { padding-left: 8px !important; } }',
+'@media (max-width: 560px) { .gw-route-row { flex-wrap: wrap; gap: 6px; }',
+'  .gw-route-row > .gw-route-provider-wrap, .gw-route-row > .gw-route-model-wrap { flex: 1 1 calc(50% - 22px) !important; }',
+'  .gw-route-row > .gw-route-cap-wrap { flex: 0 0 64px !important; margin-left: 24px; }',
+'  .gw-route-row > button[data-remove-route] { margin-left: auto; }',
+'}',
       ].join('\n'))
     }
 
