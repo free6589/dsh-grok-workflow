@@ -61,7 +61,7 @@ import type { FailureCategory, FinalStatus, IncompleteItem, NormalizedTask, Reso
  * deadlines are split into legal timer slices instead of silently becoming
  * unlimited. Returns a disposer that cancels the current slice and all future slices.
  */
-function armRunDeadline(deadlineMs: number, onDeadline: () => void): (() => void) | undefined {
+export function armRunDeadline(deadlineMs: number, onDeadline: () => void): (() => void) | undefined {
   if (!Number.isFinite(deadlineMs) || deadlineMs <= 0) return undefined
   let remaining = Math.floor(deadlineMs)
   let cancelled = false
