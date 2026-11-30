@@ -416,6 +416,8 @@
         'data-run-status': data.status,
         'data-grok-workflow-panel': true,
       },
+      h('style', { 'data-gw-workflow-panel-focus': true },
+        '[data-grok-workflow-panel] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 2px; border-radius: 6px; }'),
       h('button', {
         type: 'button',
         style: panelStyles.header,
