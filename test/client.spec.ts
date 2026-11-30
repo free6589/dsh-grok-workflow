@@ -2395,6 +2395,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.stuck.rejected',
       'progress.panel.tasks',
       'progress.panel.trace',
+      'progress.panel.viewport',
     ])
     for (const key of Object.keys(zh).filter((entry) => entry.startsWith('progress.panel.'))) {
       expect(key in en, `en ${key}`).toBe(true)
@@ -3585,6 +3586,10 @@ describe('client progress tab: the button fills the box instead of sending', () 
     // handler, and no tab stop it did not claim.
     for (const element of tree) {
       if (element.props['onClick'] !== undefined) continue
+      if (element.props['data-gw-progress-figure'] === true) {
+        expect(element.props['tabIndex']).toBe(0)
+        continue
+      }
       expect(element.props['tabIndex']).toBeUndefined()
     }
     // …and no click on any of them wrote anything: this page has no side effect but the dock.

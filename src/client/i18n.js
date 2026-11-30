@@ -166,6 +166,7 @@
       'progress.panel.durationHour': '{h}h {m}m',
       'progress.panel.trace': 'Trace its wires',
       'progress.panel.graph': 'Task graph of {run}',
+      'progress.panel.viewport': 'Scrollable workflow diagram for {run}',
       'progress.panel.list': 'Calls of {node}',
       // The folded page manual once a node is opened: the question mark that opens it, and
       // what a lit wire, a dimmed wire, the little blocks and the three dots each say.
@@ -457,6 +458,7 @@
       'progress.panel.durationHour': '{h} 小时 {m} 分',
       'progress.panel.trace': '看线',
       'progress.panel.graph': '{run} 的任务图',
+      'progress.panel.viewport': '{run} 的可横向滚动工作流图',
       'progress.panel.list': '{node} 的调用',
       // 点开节点后收进问号的说明书：那颗问号，以及亮线、暗线、小方块、三点各说什么。
       'progress.panel.legend.traced': '亮线：走过的线',

@@ -200,6 +200,15 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
     expect(attr(button!, 'aria-label')).toBe(attr(node!, 'aria-label'))
     expect(attr(button!, 'aria-label')).toContain('在做')
   })
+
+  it('makes the horizontally scrolling figure a named keyboard stop', () => {
+    const page = pageOf(runningRun())
+    const figure = hookOf(page, 'data-gw-progress-figure')
+    expect(figure.props['role']).toBe('region')
+    expect(figure.props['tabIndex']).toBe(0)
+    expect(figure.props['aria-label']).toContain('可横向滚动工作流图')
+    expect(progress.css).toContain('.gw-progress-figure:focus-visible')
+  })
   it('announces the figure as one labelled group on entry', () => {
     for (const run of [waitingRun(), runningRun(), doneRun()]) {
       const graph = hookOf(pageOf(run), 'data-gw-progress-graph')
