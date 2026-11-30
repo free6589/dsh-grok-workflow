@@ -1343,6 +1343,11 @@ window.__ModuleLoader__.load({
         // The route chain is an inner scroll box; on a narrow window its own left rule
         // and padding are what push the card out, so they shrink first.
         '@media (max-width: 560px) { .gw-chain { padding-left: 8px !important; } }',
+'@media (max-width: 560px) { .gw-route-row { flex-wrap: wrap; gap: 6px; }',
+'  .gw-route-row > .gw-route-provider-wrap, .gw-route-row > .gw-route-model-wrap { flex: 1 1 calc(50% - 22px) !important; }',
+'  .gw-route-row > .gw-route-cap-wrap { flex: 0 0 64px !important; margin-left: 24px; }',
+'  .gw-route-row > button[data-remove-route] { margin-left: auto; }',
+'}',
       ].join('\n'))
     }
 
@@ -1567,11 +1572,11 @@ window.__ModuleLoader__.load({
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
         models.map((name) => h('option', { key: name, value: name }, name)))
-      return h('div', { key: identity, style: styles.route, 'data-route-id': identity },
+      return h('div', { key: identity, style: styles.route, 'data-route-id': identity, className: 'gw-route-row' },
         h('span', { style: { ...styles.hint, minWidth: '18px', textAlign: 'center' } }, `${index + 1}`),
-        h('span', { style: { flex: '1 1 0', minWidth: 0 } }, providerControl),
-        h('span', { style: { flex: '1 1 0', minWidth: 0 } }, modelControl),
-        h('span', { style: { flex: '0 0 64px', minWidth: 0 }, title: t('roles.capLabel') },
+        h('span', { className: 'gw-route-provider-wrap', style: { flex: '1 1 0', minWidth: 0 } }, providerControl),
+        h('span', { className: 'gw-route-model-wrap', style: { flex: '1 1 0', minWidth: 0 } }, modelControl),
+        h('span', { className: 'gw-route-cap-wrap', style: { flex: '0 0 64px', minWidth: 0 }, title: t('roles.capLabel') },
           h('input', {
             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
