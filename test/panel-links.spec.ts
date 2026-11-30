@@ -206,6 +206,23 @@ describe('chat task list: a finished subtask stays clickable', () => {
     }
   })
 
+  it('connects run and phase disclosure buttons to their controlled panels', () => {
+    const { element } = render(runData('running', 'running'))
+    const nodes = walk(element)
+    const runToggle = nodes.find(node => node.props['data-run-toggle'] === true)
+    expect(runToggle?.props['aria-expanded']).toBe(true)
+    const runPanelId = runToggle?.props['aria-controls']
+    expect(typeof runPanelId).toBe('string')
+    const runPanel = nodes.find(node => node.props['id'] === runPanelId)
+    expect(runPanel?.type).toBe('div')
+    const phaseToggles = nodes.filter(node => node.props['data-phase-toggle'] === true)
+    expect(phaseToggles.length).toBeGreaterThan(0)
+    for (const toggle of phaseToggles) {
+      const target = nodes.find(node => node.props['id'] === toggle.props['aria-controls'])
+      expect(typeof toggle.props['aria-controls']).toBe('string')
+      expect(target?.type).toBe('div')
+    }
+  })
   it('keeps the link on a completed subtask (the reported regression)', () => {
     const { rows } = render(runData('completed', 'completed'))
     expect(rows).toHaveLength(2)
