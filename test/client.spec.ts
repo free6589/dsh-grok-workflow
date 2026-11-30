@@ -1383,6 +1383,20 @@ describe('client settings page: reading, failure and retry', () => {
     expect(cap?.props['aria-invalid']).toBe(true)
   })
 
+  it('wraps provider/model route controls before they overflow a narrow settings panel', () => {
+    const value = { ...(READY.view as { namespaces: Array<{ value: Record<string, unknown> }> }).namespaces[0]!.value,
+      roles: { planner: [{ provider: '', model: 'model-a' }] } }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const tree = walk(renderPage(component, props).run())
+    const route = tree.find(element => element.props['className'] === 'gw-route-row')
+    expect(route?.props['className']).toBe('gw-route-row')
+    expect(tree.some(element => element.props['className'] === 'gw-route-provider-wrap')).toBe(true)
+    expect(tree.some(element => element.props['className'] === 'gw-route-model-wrap')).toBe(true)
+    const stylesheet = tree.find(element => element.type === 'style')
+    expect(stylesheet?.children.join('')).toContain('.gw-route-row { flex-wrap: wrap;')
+  })
+
   it('announces progress-service failures immediately and missing services politely', () => {
     const { component, props } = mounted(faceFor(READY))
     props.progressStatus = {
