@@ -230,7 +230,7 @@ describe('resume checkpoint validator', () => {
       }],
     }
 
-    const sealed = sealResumeCheckpoint(body)
+    const sealed = sealResumeCheckpoint(body as unknown as Omit<ResumeCheckpoint, 'digest'>)
     const roundTripped = JSON.parse(JSON.stringify(sealed))
     expect(validateResumeCheckpoint(roundTripped).ok).toBe(true)
   })
