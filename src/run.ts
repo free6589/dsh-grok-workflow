@@ -53,6 +53,43 @@ import { redactDeep, redactError, redactSecrets } from './redact.js'
 import { closeSteering, mintSteeringToken, openSteering } from './steering.js'
 import type { FailureCategory, FinalStatus, IncompleteItem, NormalizedTask, ResolvedConfig, StopCause, WorkflowReport } from './types.js'
 
+/**
+ * Arm a run deadline without passing an overflowing delay to Node's timer API.
+ *
+ * Node clamps delays above {@link MAX_TIMER_DELAY_MS} to a near-immediate timer.
+ * The config contract intentionally permits any safe non-negative integer, so long
+ * deadlines are split into legal timer slices instead of silently becoming
+ * unlimited. Returns a disposer that cancels the current slice and all future slices.
+ */
+function armRunDeadline(deadlineMs: number, onDeadline: () => void): (() => void) | undefined {
+  if (!Number.isFinite(deadlineMs) || deadlineMs <= 0) return undefined
+  let remaining = Math.floor(deadlineMs)
+  let cancelled = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const schedule = (): void => {
+    if (cancelled) return
+    const slice = Math.min(remaining, MAX_TIMER_DELAY_MS)
+    remaining -= slice
+    timer = setTimeout(() => {
+      timer = undefined
+      if (remaining <= 0) {
+        onDeadline()
+        return
+      }
+      schedule()
+    }, slice)
+    timer.unref?.()
+  }
+
+  schedule()
+  return () => {
+    cancelled = true
+    cancelDeadline?.()
+    timer = undefined
+  }
+}
+
 /** Minimal logger surface used by the runtime modules. */
 export interface WorkflowLogger {
   warn(message: string): void
@@ -1070,18 +1107,19 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
   // above MAX_TIMER_DELAY_MS, which Node would fire immediately instead of after
   // the delay — no timer is armed at all: `deadline` never resolves and the
   // startup race omits the deadline branch below.
+  // The deadline is user-configurable (0 = unlimited). Long deadlines are split
+  // into legal timer slices so a value above Node's timer ceiling is still enforced.
   const deadlineMs = config.timeoutMs
-  const deadlineArmed = deadlineMs > 0 && deadlineMs <= MAX_TIMER_DELAY_MS
+  const deadlineArmed = deadlineMs > 0
   let hitDeadline: (() => void) | undefined
   const deadline = new Promise<'deadline'>(resolve => { hitDeadline = () => resolve('deadline') })
-  const timer = deadlineArmed
-    ? setTimeout(() => {
+  const cancelDeadline = deadlineArmed
+    ? armRunDeadline(deadlineMs, () => {
       timedOut = true
       timeoutController.abort()
       hitDeadline?.()
-    }, deadlineMs)
+    })
     : undefined
-  timer?.unref?.()
   const combined = anySignal([state.controller.signal, timeoutController.signal, ...options.signals ?? []])
   const signal = combined.signal
   // The category tells a reader who failed: a deadline or a broken engine is
