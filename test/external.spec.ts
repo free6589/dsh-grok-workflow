@@ -380,6 +380,32 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(recordsOf(raced.parent).some((record) => record.type === 'plugin:grok-workflow/progress/agent-end')).toBe(false)
   })
 
+  it('replays a truly foreign child whose whole turn ends during an engine spawn window', () => {
+    const mixed = setUp()
+    rememberPendingEngineSpawn('parent-1')
+    const foreign = child(mixed.host, 'child-inside-window')
+    mixed.host.emit('session/event', foreign, { type: 'turn/start', data: { turn: 1 } })
+    mixed.host.emit('session/event', foreign, {
+      type: 'tool/result',
+      data: {
+        meta: {
+          images: [{ attachment_id: 'inside-window', media_type: 'image/png', bytes: 4, width: 2, height: 2 }],
+        },
+      },
+    })
+    mixed.host.emit('session/event', foreign, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+
+    expect(recordsOf(mixed.parent).filter((record) => record.type === PROGRESS_AGENT_START)).toHaveLength(0)
+    releasePendingEngineSpawn('parent-1')
+
+    const records = recordsOf(mixed.parent)
+    const start = records.find((record) => record.type === PROGRESS_AGENT_START)
+    expect(start?.data).toMatchObject({ childId: 'child-inside-window', label: LABEL })
+    expect(records.filter((record) => record.type === PROGRESS_AGENT_IMAGE)).toHaveLength(1)
+    const end = records.find((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    expect(end?.data).toMatchObject({ outcome: 'completed' })
+  })
+
   it('still writes a truly foreign child that spoke during an engine spawn window', () => {
     const mixed = setUp()
     rememberPendingEngineSpawn('parent-1')
