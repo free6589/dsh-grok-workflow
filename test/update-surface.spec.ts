@@ -426,6 +426,58 @@ describe('install: one POST, one spec the route builds itself', () => {
     })
   })
 
+  it('serializes concurrent installs so one request cannot roll back another request', async () => {
+    let installCalls = 0
+    let firstEnteredResolve!: () => void
+    const firstEntered = new Promise<void>((resolve) => { firstEnteredResolve = resolve })
+    let releaseFirst!: () => void
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve })
+
+    const state = { version: '0.13.31' }
+    const manager: UpdatePluginManager = {
+      async listBundles() {
+        return [{ name: UPDATE_BUNDLE_NAME, version: state.version }]
+      },
+      async installBundle(_spec, options) {
+        installCalls += 1
+        if (installCalls === 1) {
+          firstEnteredResolve()
+          await firstGate
+        }
+        state.version = options?.expected?.version ?? state.version
+        return { changed: true }
+      },
+    }
+
+    const first = call(
+      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32', 'v0.13.33'] }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    await firstEntered
+
+    const second = call(
+      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32', 'v0.13.33'] }),
+      'POST',
+      { action: 'install', tag: 'v0.13.33' },
+    )
+    await Promise.resolve()
+
+    expect(installCalls).toBe(1)
+
+    releaseFirst()
+    const [firstResult, secondResult] = await Promise.all([first, second])
+    expect(firstResult.status).toBe(200)
+    expect(secondResult.status).toBe(200)
+    expect(secondResult.json).toMatchObject({
+      ok: true,
+      action: 'install',
+      installed: { from: '0.13.32', to: '0.13.33' },
+    })
+    expect(state.version).toBe('0.13.33')
+    expect(installCalls).toBe(2)
+  })
+
   it('refuses to install at all when the Host has no plugin manager', async () => {
     const result = await call(deps(), 'POST', { action: 'install', tag: 'v0.13.32' })
     expect(result.status).toBe(503)
