@@ -543,16 +543,43 @@ export class TaskBoard {
     }
   }
 
-  /** Remove a lock left by a crashed writer; false while it is still young. */
+  /** Remove a lock left by a crashed writer; a live owner is never stolen. */
   private async clearAbandonedLock(): Promise<boolean> {
     try {
       const info = await stat(this.lockFile)
+      let ownerPid: number | undefined
+      try {
+        const text = await readFile(this.lockFile, 'utf8')
+        const parsed = Number.parseInt(text.trim(), 10)
+        if (Number.isSafeInteger(parsed) && parsed > 0) ownerPid = parsed
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return true
+        throw new TaskboardError('io', `taskboard lock owner check failed: ${describe(error)}`)
+      }
+
+      // A stale mtime is only evidence that the owner stopped refreshing the file; it is
+      // not proof that the owner is dead. The lock file records the writer PID, so check
+      // liveness before reclaiming it. EPERM means the process exists but is not signalable.
+      if (ownerPid !== undefined) {
+        try {
+          process.kill(ownerPid, 0)
+          return false
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException)?.code
+          if (code === 'EPERM') return false
+          if (code !== 'ESRCH') {
+            throw new TaskboardError('io', `taskboard lock owner check failed: ${describe(error)}`)
+          }
+        }
+      }
+
       if (Date.now() - info.mtimeMs < this.lockStaleMs) return false
       await rm(this.lockFile, { force: true })
       return true
     } catch (error) {
       // Vanished between the failed open and this stat: the lock is already gone.
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return true
+      if (error instanceof TaskboardError) throw error
       throw new TaskboardError('io', `taskboard lock check failed: ${describe(error)}`)
     }
   }
