@@ -4415,7 +4415,7 @@
         const settlements = new Map(state.settlements)
         settlements.set(seq, outcome)
         if (member === undefined) return { ...state, settlements }
-        const updated = { ...member, outcome, endedAt: event.time }
+        const updated = { ...member, endedAt: event.time, outcome }
         const members = state.members.slice()
         members[member.order] = updated
         const memberBySeq = new Map(state.memberBySeq)
