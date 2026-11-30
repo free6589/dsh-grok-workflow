@@ -1371,6 +1371,18 @@ describe('client settings page: reading, failure and retry', () => {
     }
   })
 
+  it('exposes invalid model and concurrency-cap fields to assistive technology', () => {
+    const base = READY.view as { namespaces: Array<{ ns: string, revision: number, value: Record<string, unknown> }> }
+    const value = { ...base.namespaces[0]!.value, roles: { planner: [{ provider: 'provider-a', model: '', maxInFlight: 0 }] } }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const tree = walk(renderPage(component, props).run())
+    const model = tree.find(element => element.props['data-route-model'] === 'planner-0')
+    const cap = tree.find(element => element.props['data-route-cap'] === 'planner-0')
+    expect(model?.props['aria-invalid']).toBe(true)
+    expect(cap?.props['aria-invalid']).toBe(true)
+  })
+
   it('wraps provider/model route controls before they overflow a narrow settings panel', () => {
     const value = { ...(READY.view as { namespaces: Array<{ value: Record<string, unknown> }> }).namespaces[0]!.value,
       roles: { planner: [{ provider: '', model: 'model-a' }] } }

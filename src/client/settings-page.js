@@ -208,6 +208,7 @@
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
           id: 'gw-route-' + identity + '-model',
           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
+          'aria-invalid': missingModel || invalid === true,
           onChange: (event) => onUpdate({ model: event.target.value }),
         })
         : h('select', {
@@ -215,6 +216,7 @@
           'data-route-model': `${role}-${index}`,
           id: 'gw-route-' + identity + '-model',
           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
+          'aria-invalid': missingModel || invalid === true,
           onChange: (event) => onUpdate({ model: event.target.value }),
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
@@ -230,6 +232,7 @@
             'data-route-cap': `${role}-${index}`,
             id: 'gw-route-' + identity + '-cap',
             'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.capLabel'),
+            'aria-invalid': badCap || invalid === true,
             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
           })),
         h('button', {
