@@ -1371,6 +1371,19 @@ describe('client settings page: reading, failure and retry', () => {
     }
   })
 
+  it('wraps provider/model route controls before they overflow a narrow settings panel', () => {
+    const value = { ...(READY.view as { namespaces: Array<{ value: Record<string, unknown> }> }).namespaces[0]!.value,
+      roles: { planner: [{ provider: '', model: 'model-a' }] } }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const tree = walk(renderPage(component, props).run())
+    const route = tree.find(element => element.props['data-route-id'] !== undefined)
+    expect(route?.props['className']).toBe('gw-route-row')
+    expect(tree.some(element => element.props['className'] === 'gw-route-provider-wrap')).toBe(true)
+    expect(tree.some(element => element.props['className'] === 'gw-route-model-wrap')).toBe(true)
+    const stylesheet = tree.find(element => element.type === 'style')
+    expect(stylesheet?.children.join('')).toContain('.gw-route-row { flex-wrap: wrap;')
+  })
   it('saves the 429 switch as exactly one set op through the face', async () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const { component, props } = mounted(faceFor({
