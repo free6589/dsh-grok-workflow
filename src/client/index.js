@@ -1931,7 +1931,11 @@ window.__ModuleLoader__.load({
       const key = on ? 'status.on' : 'status.off'
       const detailKey = `${key}.detail`
       const dot = on ? STATUS_COLOR.done : STATUS_COLOR.pending
-      return h('div', { style: on ? styles.statusOn : styles.statusOff },
+      return h('div', {
+        style: on ? styles.statusOn : styles.statusOff,
+        role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true',
+        'data-settings-status': true,
+      },
         h('span', { style: { ...styles.statusDot, background: dot } }),
         h('strong', null, t(key)),
         h('span', { style: { marginLeft: '8px', opacity: 0.75, fontSize: '12px' } }, t(detailKey)))
@@ -1959,7 +1963,12 @@ window.__ModuleLoader__.load({
       const progressState = useSyncExternalStore(progressStore.subscribe, progressStore.getSnapshot)
       const progressNote = progressState === 'unknown' || progressState === 'mounted'
         ? null
-        : h('p', { style: styles.warn, 'data-progress-note': progressState },
+        : h('p', {
+          style: styles.warn, 'data-progress-note': progressState,
+          role: progressState === 'failed' ? 'alert' : 'status',
+          'aria-live': progressState === 'failed' ? 'assertive' : 'polite',
+          'aria-atomic': 'true',
+        },
           progressState === 'failed'
             ? t('status.progressFailed', { message: String(progressStore.getMessage === undefined ? '' : progressStore.getMessage() || '') })
             : t('status.progressMissing'))
