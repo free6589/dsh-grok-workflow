@@ -18,12 +18,11 @@ import { callerTask, task } from './fixtures.js'
  * Committed contract (85541ad, updated for the 0-default change): default
  * 0 = unlimited (no timer is armed, never the opt-in it used to be); any non-negative integer up
  * to MAX_SAFE_INTEGER is accepted; negatives, fractions, NaN and non-numbers
- * fail the load with a reason naming `timeoutMs`; a value above
- * MAX_TIMER_DELAY_MS (the setTimeout ceiling Node fires immediately) runs
- * unlimited internally while report and checkpoint record the configured
- * number; `defineTool({timeoutMs})` omits the field when 0 or overflow
- * (DSH requires a positive finite number) and otherwise carries the run
- * deadline plus 60 s of headroom, never past the ceiling.
+ * fail the load with a reason naming `timeoutMs`; values above
+ * MAX_TIMER_DELAY_MS are split into legal host timer slices and still enforce
+ * the configured run deadline. `defineTool({timeoutMs})` omits the field when
+ * 0 or above the host timer ceiling (DSH requires a positive finite number),
+ * while the plugin runtime enforces the stored run deadline itself.
  *
  * Harness: the hanging-engine FakeEngine from test/plugin-lifecycle.spec.ts
  * (a started run that never settles unless cancelled), driven with fake
@@ -203,6 +202,27 @@ describe('timeoutMs deadline behaviour (fake timers, hanging engine)', () => {
     expect(view.report?.errors[0]!.category).toBe('infrastructure')
     expect(view.report?.errors[0]!.message).toContain('workflow exceeded the 120000 ms deadline')
     expect(view.report?.limits.timeoutMs).toBe(120_000)
+    expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
+    await ctx.dispose()
+  })
+
+  it('enforces a run deadline above Node timer ceiling without firing early', async () => {
+    vi.useFakeTimers()
+    const ctx = new FakeContext()
+    const deadline = MAX_TIMER_DELAY_MS + 1_000
+    apply(ctx as never, { timeoutMs: deadline })
+    const started = await ctx.tool!.execute({ objective: 'hangs past the Node timer ceiling' }, exec()) as { runId: string }
+    await vi.waitFor(() => expect(ctx.engine.startCalls).toHaveLength(1))
+
+    await vi.advanceTimersByTimeAsync(MAX_TIMER_DELAY_MS)
+    expect((await readRun(ctx, started.runId)).status).toBe('running')
+    expect(ctx.engine.runs[0]!.cancel).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    const view = await settledRun(ctx, started.runId)
+    expect(view.status).toBe('failed')
+    expect(view.report?.errors[0]!.phase).toBe('Timeout')
+    expect(view.report?.errors[0]!.message).toContain(`workflow exceeded the ${deadline} ms deadline`)
     expect(ctx.engine.runs[0]!.cancel).toHaveBeenCalled()
     await ctx.dispose()
   })
