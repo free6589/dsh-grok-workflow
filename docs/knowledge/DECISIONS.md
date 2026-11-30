@@ -5665,3 +5665,22 @@ spine 为空，pre-fix 形状会进脊柱。
 - **Evidence:** `test/external.spec.ts` 两条新增用例（抢跑引擎子代理只出一行且无翻译层结束行；窗口内外来子代理在关闭后仍成行并正常收尾）。隔离树先红 `1 failed / 16 skipped`（`expected 2 to be 1`），修复后 `17 passed`，提交上复跑同绿；`tsc` 0、lint 0err/15warn、相关 7 文件 210 例、`verify:lib` 353 文件逐字节一致。证据 `.rsi/evidence/bg-only-38/dedup/`。
 - **Alternatives rejected:** 只在翻译层加 id 黑名单（到达早于认领，堵不住）；按时间窗延迟所有子代理（引入固定延迟且仍会漏）；让引擎给翻译层发内部通知（越出公开扩展点）。
 - **Consequences:** 窗口内只发过一次事件、此后沉默的外来子代理不会成行——它说的话在窗口期内不被翻译。这是有意的取舍：宁可漏一行，也不能把引擎的活重复画成一条失败的外来调用。`src/team-engine.ts` 的 `specParentId` 对 `ActivationSpecView` 要经 `unknown` 再断言，否则 `TS2352`。
+
+
+## D-186 · 浏览器进度折叠器按成员编号索引，保留公开数组输出（2026-12-01，perf/progress-fold-indexing-2026-12-01，PR 待审）
+
+- **Decision:** 内部折叠时保留有序 members 数组作为 UI 输出，同时新增 memberBySeq Map 供重复判断、图片查找、settlement 回填；违规 childId 用 Set 去重。不要把 Map 本身暴露到节点 data。
+- **Reason:** 类型化折叠器本来就使用 Map，而浏览器镜像的数组查找在大 run 上重复扫描。这个变化缩小了两份实现的结构差距，也不改变成员展示顺序和公开数据形状。
+- **Alternatives rejected:** 只删成员数组（会失去顺序）；把 Map 暴露给宿主节点（改变公开数据形状）；立即重写整个 update 为原地可变 reducer（会改变状态更新契约，且尚未测量其实际收益与宿主约束）。
+- **Consequences:** 只优化单次折叠的成员查找，不消除 update 当前的全量重放；没有性能基准前不能声称 2x。全仓代码量减少 50% 也不在此变更范围内。512 成员回放测试与远端 CI 用于守住行为；性能基准与增量 reducer 留作后续独立工作。
+
+
+## D-187 · 实时进度事件直接增量更新，不再重放完整记录流（2026-12-01，perf/progress-incremental-reducer-2026-12-01，叠在 #67 上，PR 待审）
+
+- **Decision:** live event update 直接写入 run state；状态保留有序 members 数组、memberBySeq Map、pending settlements Map、violationChildIds Set。先到的 agent-end 先记 settlement，agent-start 到来时补 outcome；公开节点 data 不暴露内部索引。
+- **Snapshot rule:** 每个可见变更提升 run revision。私有 WeakMap 将 revision 关联到节点 data，ProgressSnapshotBuilder 对插件节点用 revision 比较；通用 builder 数据没有 revision 时继续 JSON 比较。隐藏的 pending settlement 不提升 revision，因为当前页面没有可见变化。
+- **Reason:** 旧 update 每条事件都重新创建历史 records，并从头 fold；成员数越大，重复分配、扫描和序列化越多。Map/Set 优化（D-186）只减少 fold 内部的查找，不能消除整段重放。
+- **Consequences:** 单次更新不再回放已有成员历史，常见成员/Guardian/违规事件只处理当前 payload；仍需生成含全部成员的 view data，UI 本身仍可能按成员数渲染。未完成基准前不声称端到端 2x。
+
+
+- **D-187 修订：** reducer 的可见状态更新采用 copy-on-write。不能原地修改已经被上一版 view node / builder snapshot 引用的 members 数组、member 对象、images、violations、Map 或 Set；否则先前发出的 snapshot 会在下一条事件后被追溯性改写。汇总定稿后的同稿重交要复制旧成员、撤掉旧定稿标记，再在最新一行标记定稿。

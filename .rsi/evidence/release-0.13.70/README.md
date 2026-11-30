@@ -63,3 +63,21 @@ open PR #51/#56/#57/#64 保持 OPEN，分支未动。
 未 force-push、未挪已发 tag、未动 open PR 分支、未改 profile 其他行（钉版失败前
 未发生任何写）、未写密钥。`dsh plugin add` 失败发生在原子写锁文件上（EROFS），
 profile 未被修改，无回滚需求。
+
+## 尝试 2（2026-12-01 +08:00）
+
+复核确认：tag v0.13.70 annotated（f3ed3037 → 820229da）在 origin/main；远端
+Release run 46462910844 conclusion=success；gh release view 非 draft/非 prerelease、
+资产 1 个 tgz；8 个已合并分支全删（open PR #51/#56/#57/#64 未动）；CHANGELOG
+`[0.13.70]` 段 8 条中英双语；六处版本 0.13.70（package.json、preamble.js
+PLUGIN_VERSION/UPDATE_LATEST、README、README.zh-CN、LOCAL-TESTING、package-lock 2 处）。
+
+本尝试将前批任务遗留的未跟踪证据 `.rsi/evidence/pr-review-40/`（45 文件，判定书/门禁/CI
+记录）提交为 `docs(evidence): pr-batch verdicts + gates`（0591d299）并推 origin/main，
+树现干净（HEAD=origin/main=0591d299，git status 无未跟踪/未提交残留）。
+
+**仍为唯一未完成项**：线上 profile 钉版。`/home/fish/.dsh` 对本子代理沙箱只读
+（`test -w /home/fish/.dsh/profiles/web/package.json.lock` → 非可写），`dsh plugin
+--profile web add github:free6589/dsh-grok-workflow#v0.13.70` 不可在本会话执行（不重试
+被拒操作）。profile 未改，仍钉 `#v0.13.69`，读回 0.13.69。需主代理或有 `~/.dsh` 写
+权限的会话补钉并读回 0.13.70；写前失败，无回滚需求。
