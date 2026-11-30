@@ -143,9 +143,9 @@ export const FIXED_TIMEOUT_MS = DEFAULT_TIMEOUT_MS
 /**
  * Largest delay `setTimeout` accepts without overflowing (2^31 - 1).
  *
- * A larger configured deadline must NOT be passed to setTimeout (Node clamps
- * it to 1 ms and the timer fires immediately); the run treats it as unlimited
- * internally while the report records the configured value honestly.
+ * A larger configured deadline must not be passed to setTimeout in one
+ * piece (Node clamps it to 1 ms); the run splits it into legal timer slices
+ * and still enforces the configured deadline exactly.
  */
 export const MAX_TIMER_DELAY_MS = 2_147_483_647
 
