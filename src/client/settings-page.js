@@ -209,11 +209,11 @@
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
         models.map((name) => h('option', { key: name, value: name }, name)))
-      return h('div', { key: `${role}-${index}`, style: styles.route },
+      return h('div', { key: `${role}-${index}`, style: styles.route, className: 'gw-route-row' },
         h('span', { style: { ...styles.hint, minWidth: '18px', textAlign: 'center' } }, `${index + 1}`),
-        h('span', { style: { flex: '1 1 0', minWidth: 0 } }, providerControl),
-        h('span', { style: { flex: '1 1 0', minWidth: 0 } }, modelControl),
-        h('span', { style: { flex: '0 0 64px', minWidth: 0 }, title: t('roles.capLabel') },
+        h('span', { className: 'gw-route-provider-wrap', style: { flex: '1 1 0', minWidth: 0 } }, providerControl),
+        h('span', { className: 'gw-route-model-wrap', style: { flex: '1 1 0', minWidth: 0 } }, modelControl),
+        h('span', { className: 'gw-route-cap-wrap', style: { flex: '0 0 64px', minWidth: 0 }, title: t('roles.capLabel') },
           h('input', {
             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
