@@ -143,6 +143,29 @@ export interface UpdatePluginManager {
   installBundle(spec: string, options?: UpdateInstallOptions): Promise<unknown>
 }
 
+/**
+ * One install at a time per plugin-manager instance. The update route performs a read → install
+ * → read-back → optional rollback transaction; allowing two requests to interleave lets one
+ * request mistake the other's target version for its own read-back and roll it back.
+ */
+const updateInstallLocks = new WeakMap<object, Promise<void>>()
+
+async function withUpdateInstallLock<T>(manager: UpdatePluginManager, work: () => Promise<T>): Promise<T> {
+  const key = manager as object
+  const previous = updateInstallLocks.get(key)
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  const queued = previous === undefined ? gate : previous.then(() => gate)
+  updateInstallLocks.set(key, queued)
+  try {
+    await previous
+    return await work()
+  } finally {
+    release()
+    if (updateInstallLocks.get(key) === queued) updateInstallLocks.delete(key)
+  }
+}
+
 /** The connection trust fence slice this module asks for a rejection. */
 export interface UpdateConnection {
   requestRejection(request: unknown): number | undefined
@@ -657,40 +680,43 @@ export async function handleUpdateRoute(
     if (!tags.includes(tag)) {
       throw new UpdateError('update/unknown-tag', `${tag} is not a published release of ${UPDATE_REPO}`)
     }
-    const previous = await readInstalledRow(manager, deps.logger)
-    if (previous.version !== null && !isNewer(target, previous.version)) {
-      throw new UpdateError(
-        'update/not-newer',
-        `${target} is not newer than the installed ${previous.version}`,
-      )
-    }
-    const spec = releaseSpec(target)
-    let failure: unknown
-    try {
-      await manager.installBundle(spec, {
-        saveExact: true,
-        expected: { name: UPDATE_BUNDLE_NAME, version: target },
-      })
-    } catch (error) {
-      // A throw is not yet a verdict: the profile may or may not have changed, and only
-      // the read-back below can say which.
-      failure = error
-    }
-    const installed = await readInstalledRow(manager, deps.logger)
-    // Success is a read-back, never the request and never a resolved promise.
-    if (installed.version === target) {
-      sendJson(res, 200, {
-        ok: true,
-        action: 'install',
-        installed: { from: previous.version, to: installed.version, spec, saveExact: true },
-      })
-      return
-    }
-    const restored = await rollBack(manager, previous, installed.version, deps.logger)
-    const code: UpdateErrorCode = failure === undefined ? 'update/readback' : 'update/install'
-    const message = failure === undefined
-      ? `the installation did not land on ${target}${installed.version === null ? '' : ` (the profile reads ${installed.version})`}`
-      : redactError(failure)
+    await withUpdateInstallLock(manager, async () => {
+          const previous = await readInstalledRow(manager, deps.logger)
+          if (previous.version !== null && !isNewer(target, previous.version)) {
+            throw new UpdateError(
+              'update/not-newer',
+              `${target} is not newer than the installed ${previous.version}`,
+            )
+          }
+          const spec = releaseSpec(target)
+          let failure: unknown
+          try {
+            await manager.installBundle(spec, {
+              saveExact: true,
+              expected: { name: UPDATE_BUNDLE_NAME, version: target },
+            })
+          } catch (error) {
+            // A throw is not yet a verdict: the profile may or may not have changed, and only
+            // the read-back below can say which.
+            failure = error
+          }
+          const installed = await readInstalledRow(manager, deps.logger)
+          // Success is a read-back, never the request and never a resolved promise.
+          if (installed.version === target) {
+            sendJson(res, 200, {
+              ok: true,
+              action: 'install',
+              installed: { from: previous.version, to: installed.version, spec, saveExact: true },
+            })
+            return
+          }
+          const restored = await rollBack(manager, previous, installed.version, deps.logger)
+          const code: UpdateErrorCode = failure === undefined ? 'update/readback' : 'update/install'
+          const message = failure === undefined
+            ? `the installation did not land on ${target}${installed.version === null ? '' : ` (the profile reads ${installed.version})`}`
+            : redactError(failure)
+      
+    })
     sendJson(res, statusForUpdateCode(code), {
       ok: false,
       code,
