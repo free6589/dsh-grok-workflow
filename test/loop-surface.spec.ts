@@ -214,7 +214,7 @@ function wiring(schedule: LoopScheduleLike | undefined, rejection?: number) {
     inject: (_deps: readonly string[], callback: (child: LoopHostContext) => void) => { callback(child) },
     on: (event: string, listener: (request: { sessionId?: unknown }) => unknown) => {
       listeners.set(event, listener)
-      return () => {}
+      return () => { listeners.delete(event) }
     },
     effect: ((installer: () => unknown) => {
       const disposer = installer()
@@ -374,6 +374,17 @@ describe('lifecycle wiring', () => {
     await wired.loop.open({ sessionId: OTHER })
     for (const dispose of wired.effects) await dispose()
     expect(schedule.tasks.size).toBe(0)
+  })
+
+  it('removes session cleanup listeners when the plugin unloads', async () => {
+    const wired = wiring(new FakeSchedule())
+    expect(wired.listeners.has('workspace/session-stop')).toBe(true)
+    expect(wired.listeners.has('workspace/session-archived')).toBe(true)
+
+    for (const dispose of wired.effects) await dispose()
+
+    expect(wired.listeners.has('workspace/session-stop')).toBe(false)
+    expect(wired.listeners.has('workspace/session-archived')).toBe(false)
   })
 
   it('deletes one heartbeat when its session is stopped or archived', async () => {
