@@ -190,6 +190,17 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
     }
   })
 
+  it('speaks the progress state on the actual node button, not only its list item', () => {
+    const page = pageOf(runningRun())
+    const candidates = hooksOf(page, 'data-gw-progress-pnode')
+    const node = candidates.find(item => walk(item).some(child => child.props['data-gw-progress-pnode-open'] !== undefined))
+    expect(node).toBeDefined()
+    const button = walk(node!).find(child => child.props['data-gw-progress-pnode-open'] !== undefined)
+    expect(button?.type).toBe('button')
+    expect(attr(button!, 'aria-label')).toBe(attr(node!, 'aria-label'))
+    expect(attr(button!, 'aria-label')).toContain('在做')
+  })
+
   it('makes the horizontally scrolling figure a named keyboard stop', () => {
     const page = pageOf(runningRun())
     const figure = hookOf(page, 'data-gw-progress-figure')
