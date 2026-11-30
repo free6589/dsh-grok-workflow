@@ -240,6 +240,8 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
 export interface StatusReadOptions extends CheckpointDirectoryOptions {
   /** Keep only a checkpoint written for this session. */
   sessionId?: string
+  /** When present, locate only this run instead of another concurrent run's checkpoint. */
+  runId?: string
 }
 
 /* ------------------------------------------------------------------ *
