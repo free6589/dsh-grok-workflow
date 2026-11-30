@@ -1845,3 +1845,11 @@ boot 日志的原文（`docs/knowledge/evidence/m3-3-2026-11-25/soak-all.txt`）
   `src/records.ts`）：判据只能是「没有 `chainIndex > 0` 的行」+「子会话 `request/context` 两次同路由」+「整轮跑完」。
 - **checkpoint 不带 `judgeRetried`**：`attempts` 是**尝试**计数，判腿重打**不涨**它（绿跑两行都读 `verified (1 attempt)`）。
   想从记录里区分「重试」与「重打」，只能数子腿。
+
+
+## 2026-12-01 · 浏览器进度折叠器成员索引（性能热点，源码审查）
+
+- src/progress-tab.ts 的类型化折叠器以成员 Map 按 seq 定位；浏览器镜像 src/client/progress-tab.js 原先仍在成员数组上使用 find/some，图片行定位、完成事件定位和重复成员检查均可能随成员数线性增长，违规 childId 去重也逐条扫描。
+- 第一阶段让浏览器镜像与类型化实现采用相同的成员索引结构，并给违规 childId 增加 Set。可确认的收益范围是单次折叠中的这些查找由重复线性扫描变为 Map/Set 查询；实时 update 仍构建记录并全量折叠当前状态，不能据此推断整条更新路径已经线性或达到 2 倍。
+- 客户端 JS 不能 import 类型化 TS，因为宿主直接加载打包的 ModuleLoader 文件；来源仍需镜像并由测试钉住。九个 fragment 的拼装顺序固定，src/client/index.js 与 lib/client.js 必须同步为相同字节。
+- 后续应先做稳定负载下的前后性能基准，再另案研究 update 的增量 reducer；该 reducer 必须保留重复事件幂等、先到的 settlement、Guardian、违规、plan、summary verdict、图片引用和旧事件名兼容等行为。

@@ -7224,3 +7224,11 @@ Issue #1 状态评论 issuecomment-6927842856。
 - 证据：真实 Chromium（1440×900，滚动列 + 底部输入框卡，注入真产物 + 真样式，React 用最小替身）：改前点任务 `scrollTop 0→206`、流程图 `top 110→-96`、抽屉 inline `771px`、记录一次 `scrollTop=`；改后点规划/点任务 `scrollTop` 恒 0、流程图 `top` 恒 110、抽屉 h=193/335 无 inline 高、程序滚动 0 次、`consoleErrors: []`。新增 `test/progress-no-jump.spec.ts`（源码钉 + 真点击钉，红先绿后）。证据 `.rsi/evidence/panel-fixes-37/no-jump/`（README、harness、readings.before/after、shots、gate）。
 - 门禁：`tsc` EXIT 0、`lint` 14w0e（222 文件）、八份相关 spec 281 绿、`npm test` 127 文件 / 2237 全绿；`cmp src/client/index.js lib/client.js` 相同。
 - 留给下一手：① 调用栏不再贴输入框上沿（D-182 那条作废，两者不可同时成立，操作者要「不滚」）；抽屉是内容高，内容多时抽屉内滚。② 合流只在主代理做；本块没合、没推、没打 tag、没抬版本，也没碰 live。③ `NOT_RUN`：Firefox/Safari、读屏软件、live 档案升级（红线）。
+
+
+## 2026-12-01 — 进度页折叠器索引优化（perf/progress-fold-indexing-2026-12-01，PR 待审）
+
+- **已做**：浏览器进度记录折叠器以 Map 按成员编号定位，替代重复的数组 find/some；以 Set 去重违规子代理；结算回填也走编号索引。更新了九段客户端拼装源中的对应片段，并同步重建两个浏览器包；新增 512 成员逐事件回放测试。
+- **边界**：实时 update 目前仍从当前状态重建记录并重新折叠，本 PR 没有移除这层全量重放；因此没有证据声称整体速度达到 2 倍。总代码量也没有减少 50%。这只是已识别热点的第一阶段修复。
+- **验证**：GitHub API 读取源码并校验九段拼装结果与两个浏览器包原字节一致；本地 typecheck/lint/test、性能基准、隔离 DSH soak 均未执行（NOT_RUN）。以 PR 远端 CI 为下一道验证。
+- **下一步**：看 PR CI；若测试通过，建立可重复的 1/16/64/256/512 成员基准，再单独评估把 update 改成增量 reducer 的风险与收益。不要把本 PR 当作整体重构完成或发布许可。
