@@ -428,14 +428,25 @@ describe('install: one POST, one spec the route builds itself', () => {
 
   it('serializes concurrent installs so one request cannot roll back another request', async () => {
     let installCalls = 0
+    let listCalls = 0
+    let discoverCalls = 0
     let firstEnteredResolve!: () => void
     const firstEntered = new Promise<void>((resolve) => { firstEnteredResolve = resolve })
+    let secondDiscoveryResolve!: () => void
+    const secondDiscovery = new Promise<void>((resolve) => { secondDiscoveryResolve = resolve })
     let releaseFirst!: () => void
     const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve })
+    const tags = ['v0.13.31', 'v0.13.32', 'v0.13.33']
+    const discover = async () => {
+      discoverCalls += 1
+      if (discoverCalls === 2) secondDiscoveryResolve()
+      return tags
+    }
 
     const state = { version: '0.13.31' }
     const manager: UpdatePluginManager = {
       async listBundles() {
+        listCalls += 1
         return [{ name: UPDATE_BUNDLE_NAME, version: state.version }]
       },
       async installBundle(_spec, options) {
@@ -450,19 +461,25 @@ describe('install: one POST, one spec the route builds itself', () => {
     }
 
     const first = call(
-      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32', 'v0.13.33'] }),
+      deps({ manager, discover }),
       'POST',
       { action: 'install', tag: 'v0.13.32' },
     )
     await firstEntered
 
     const second = call(
-      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32', 'v0.13.33'] }),
+      deps({ manager, discover }),
       'POST',
       { action: 'install', tag: 'v0.13.33' },
     )
-    await Promise.resolve()
+    // Readable.from() emits the body asynchronously. Wait until the second request has
+    // completed release discovery, then let its continuation reach the install lock.
+    await secondDiscovery
+    await new Promise<void>((resolve) => setImmediate(resolve))
 
+    // The first request has read the current row once and is paused inside install.
+    // The second request must still be waiting outside the read/install transaction.
+    expect(listCalls).toBe(1)
     expect(installCalls).toBe(1)
 
     releaseFirst()
@@ -476,6 +493,7 @@ describe('install: one POST, one spec the route builds itself', () => {
     })
     expect(state.version).toBe('0.13.33')
     expect(installCalls).toBe(2)
+    expect(listCalls).toBe(4)
   })
 
   it('refuses to install at all when the Host has no plugin manager', async () => {
