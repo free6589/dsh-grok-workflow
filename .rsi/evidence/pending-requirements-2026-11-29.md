@@ -85,3 +85,10 @@
 - 已定：汇总后验收拆三格——账面验（齐不齐）+ 真机验（装机跑一遍）+ 用户视角验（认不认得）；真机不过不发版。
 - 真机做法：每次 fork 用户当前 profile（只读拷一份），装新版、跑一遍、删干净；线上不动不重启。
 - 权限要求：工作区内修改模式下真机验收不弹权限验证；能 fork profile 且用 dsh key 登录 dsh 页面；密钥只读存在性、不打印值。
+
+## 14. 名额预算没封顶到引擎上限（2026-12-01 发现，待修）
+- 现象：grok_workflow 规划器把 6 个 PR 拆成很多任务时，算出的 maxTotalAgents=1388 超过引擎硬上限 1000，运行被引擎直接拒绝（连规划都没跑）。
+- 根因：src/script-parts/main.ts 的 maxTotalAgentsFor 按最坏情况累加（planLeg*waitFactor + synthesizer*waitFactor + 每任务 attemptBlock*...），没有 clamp 到 team-engine.ts:159 的 TWIN_ENGINE_DEFAULTS.maxTotalAgents=1000。
+- 影响：任务拆得越细越容易触发；11 个 PR 拆 4 个任务时能跑，拆 17 个任务时爆。
+- 修法：maxTotalAgentsFor 的结果与引擎上限取小；或在 buildWorkflowRequest 里 clamp。补回归测试：任务数很大时算出的名额必须 ≤1000。
+- 短期绕过：派活时在 objective 里限定"最多拆 N 个任务"，控制粒度。
