@@ -437,7 +437,7 @@
       h('div', { style: panelStyles.phaseList, id: runPanelId, hidden: !open },
         data.phases.length === 0
           ? h('span', { style: panelStyles.empty }, t('run.empty'))
-          : data.phases.map(phaseSection))
+          : data.phases.map(phaseSection)))
     }
 
     /**
