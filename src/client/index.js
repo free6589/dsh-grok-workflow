@@ -3178,10 +3178,12 @@ window.__ModuleLoader__.load({
           name: typeof data.name === 'string' ? data.name : '',
           anchorSeq: seq,
           members: [],
+          memberBySeq: new Map(),
           settlements: new Map(),
           details: [],
           plan: undefined,
           violations: undefined,
+          violationChildIds: new Set(),
           startedAt: record.time,
         })
       }
@@ -3283,7 +3285,7 @@ window.__ModuleLoader__.load({
         if (type === 'plugin:grok-workflow/progress/agent-image') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
-          const member = draft.members.find((candidate) => candidate.seq === memberSeq)
+          const member = draft.memberBySeq.get(memberSeq)
           if (member === undefined) continue
           const images = progressReadImages(data.images)
           if (images.length === 0) continue
@@ -3301,7 +3303,8 @@ window.__ModuleLoader__.load({
           if (childId === '') continue
           const violations = draft.violations || (draft.violations = [])
           // One mark per child: a repeated record is a replay, not a second bypass.
-          if (violations.some((known) => known.childId === childId)) continue
+          if (draft.violationChildIds.has(childId)) continue
+          draft.violationChildIds.add(childId)
           violations.push({
             childId,
             label: typeof data.label === 'string' ? data.label : '',
@@ -3313,15 +3316,17 @@ window.__ModuleLoader__.load({
         if (type === 'plugin:grok-workflow/progress/agent-start') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
-          if (draft.members.some((member) => member.seq === memberSeq)) continue
-          draft.members.push({
+          if (draft.memberBySeq.has(memberSeq)) continue
+          const member = {
             seq: memberSeq,
             label: typeof data.label === 'string' ? data.label : '',
             phase: typeof data.phase === 'string' ? data.phase : undefined,
             childId: typeof data.childId === 'string' ? data.childId : '',
             order: draft.members.length,
             startedAt: record.time,
-          })
+          }
+          draft.members.push(member)
+          draft.memberBySeq.set(memberSeq, member)
           continue
         }
         if (type === 'plugin:grok-workflow/progress/agent-end') {
@@ -3329,7 +3334,7 @@ window.__ModuleLoader__.load({
           if (!Number.isFinite(memberSeq)) continue
           // Last settlement wins; repeating one event cannot change it twice.
           draft.settlements.set(memberSeq, typeof data.outcome === 'string' ? data.outcome : 'failed')
-          const member = draft.members.find((candidate) => candidate.seq === memberSeq)
+          const member = draft.memberBySeq.get(memberSeq)
           if (member !== undefined) member.endedAt = record.time
           continue
         }
@@ -3341,8 +3346,9 @@ window.__ModuleLoader__.load({
       }
       const runs = []
       for (const draft of drafts.values()) {
-        for (const member of draft.members) {
-          if (member.outcome === undefined && draft.settlements.has(member.seq)) member.outcome = draft.settlements.get(member.seq)
+        for (const [memberSeq, outcome] of draft.settlements) {
+          const member = draft.memberBySeq.get(memberSeq)
+          if (member !== undefined && member.outcome === undefined) member.outcome = outcome
         }
         if (draft.summaryFinalDraft !== undefined) progressMarkFinalDraft(draft.members, draft.summaryFinalDraft)
         runs.push({

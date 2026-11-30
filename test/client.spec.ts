@@ -2965,6 +2965,38 @@ describe('client progress tab: the flowchart (three screens)', () => {
       }
     }
 
+    it('indexes members across a large live event stream', () => {
+      const tab = shell()
+      const runId = 'large-live-run'
+      expect(tab.feed({
+        type: 'plugin:grok-workflow/progress/run-start',
+        data: { runId, name: 'large live run' },
+        seq: 1,
+        time: 1_000,
+      })).toBe('start')
+
+      const count = 512
+      for (let index = 1; index <= count; index += 1) {
+        expect(tab.feed({
+          type: 'plugin:grok-workflow/progress/agent-start',
+          data: { runId, seq: index, label: 'worker ' + index, childId: 'child-' + index },
+          seq: index + 1,
+          time: 1_000 + index,
+        })).toBe('update')
+        expect(tab.feed({
+          type: 'plugin:grok-workflow/progress/agent-end',
+          data: { runId, seq: index, outcome: 'completed' },
+          seq: count + index + 1,
+          time: 2_000 + index,
+        })).toBe('update')
+      }
+
+      const run = tab.run()
+      expect(run.members).toHaveLength(count)
+      expect(run.members[0]).toMatchObject({ seq: 1, outcome: 'completed' })
+      expect(run.members[count - 1]).toMatchObject({ seq: count, outcome: 'completed' })
+      expect(run.members.every((member) => member.outcome === 'completed')).toBe(true)
+    })
     it('carries the shipped draft from summary-final through the run-end that follows it', () => {
       // The real order: the gate names a draft, then the run ends. `run-end` is the event
       // that used to erase the mark, because the re-fold it triggers rebuilt the run from
