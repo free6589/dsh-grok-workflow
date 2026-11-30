@@ -7241,3 +7241,6 @@ Issue #1 状态评论 issuecomment-6927842856。
 - **回归**：新增逐事件 parity 测试，把每一步增量状态与批量 fold 结果对比，覆盖乱序 settlement、重复事件、Guardian、plan、violation、图片、summary 及 run-end；另有源码钉防止全量 replay 回流。
 - **边界**：视图仍然需要把成员数组交给 UI，复杂节点渲染本身仍会遍历内容；未跑运行时 benchmark，因此不能声称达到 2 倍。50% 代码缩减仍未实现。PR #67 必须先合并，随后将本 PR base 改回 main。
 - **验证**：本地运行未执行，等待 Node 22/24 GitHub Actions；未碰 live DSH、未发布版本。
+
+
+- **快照不可变性补充（本轮 #70 修正）**：实时更新采用 copy-on-write 替换成员数组、受影响成员对象、索引 Map、settlement Map、违规 Set 和违规列表；之前发布的 Builder snapshot 不会被后续事件原地改写。另补了「定稿后又收到同稿重交」的对照事件，保证只有最新一行保留定稿标记。

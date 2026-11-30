@@ -2947,10 +2947,11 @@ describe('client progress tab: the flowchart (three screens)', () => {
         record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'timeout', action: 'observe', reason: 'still running' }, 25, 11_500),
         record('plugin:grok-workflow/progress/summary-final', { draft: 1 }, 26, 11_600),
         record('plugin:grok-workflow/progress/summary-final', { draft: 2 }, 27, 11_700),
-        record('plugin:grok-workflow/progress/summary-rejected', { drafts: 1, stage: 'verify', reason: 'stale rejection' }, 28, 11_800),
-        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'new', phase: '新计划' }] }, 29, 11_900),
-        record('plugin:grok-workflow/progress/run-end', { stopReason: 'completed' }, 30, 12_000),
-        record('plugin:grok-workflow/progress/run-end', { stopReason: 'error' }, 31, 12_100),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 5, label: '汇总·第1稿', phase: '汇总', childId: 'summary-3' }, 28, 11_750),
+        record('plugin:grok-workflow/progress/summary-rejected', { drafts: 1, stage: 'verify', reason: 'stale rejection' }, 29, 11_800),
+        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'new', phase: '新计划' }] }, 30, 11_900),
+        record('plugin:grok-workflow/progress/run-end', { stopReason: 'completed' }, 31, 12_000),
+        record('plugin:grok-workflow/progress/run-end', { stopReason: 'error' }, 32, 12_100),
       ]
       const publicFields = (run: Record<string, unknown>) => ({
         runId: run.runId, name: run.name, anchorSeq: run.anchorSeq, members: run.members,

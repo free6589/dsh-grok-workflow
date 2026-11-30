@@ -6982,6 +6982,15 @@ window.__ModuleLoader__.load({
      * Apply one routed progress event without rebuilding or replaying the run history.
      * The member array preserves display order; the maps and set serve point lookups.
      */
+    /** Move the final mark if a later same-draft resubmit arrives. */
+    function progressRetagFinalDraft(members, draft) {
+      for (const language of ['zh', 'en']) {
+        const base = progressSummaryDraftName(draft, language, false)
+        const final = progressSummaryDraftName(draft, language, true)
+        for (const member of members) if (member.label === final) member.label = base
+      }
+      progressMarkFinalDraft(members, draft)
+    }
     function updateProgressState(state, event) {
       const type = normalizeProgressRecordType(event.type)
       const data = progressRecord(event.data) || {}
@@ -6991,8 +7000,11 @@ window.__ModuleLoader__.load({
         const draft = Number(data.draft)
         if (!Number.isFinite(draft) || Math.trunc(draft) < 1 || state.summaryFinalDraft !== undefined) return state
         const number = Math.trunc(draft)
-        progressMarkFinalDraft(state.members, number)
-        return changed({ summaryFinalDraft: number })
+        const members = state.members.map((member) => ({ ...member }))
+        progressMarkFinalDraft(members, number)
+        const memberBySeq = new Map()
+        for (const member of members) memberBySeq.set(member.seq, member)
+        return changed({ summaryFinalDraft: number, members, memberBySeq })
       }
       if (type === PROGRESS_SUMMARY_REJECTED_EVENT_TYPE) {
         const drafts = Number(data.drafts)
@@ -7049,7 +7061,7 @@ window.__ModuleLoader__.load({
         if (member === undefined) return state
         const images = progressReadImages(data.images)
         if (images.length === 0) return state
-        const existing = member.images === undefined ? [] : member.images
+        const existing = member.images === undefined ? [] : member.images.slice()
         let added = false
         for (const image of images) {
           if (existing.length >= PROGRESS_IMAGE_LIMIT) break
@@ -7058,16 +7070,23 @@ window.__ModuleLoader__.load({
           added = true
         }
         if (!added) return state
-        member.images = existing
-        return changed({})
+        const updated = { ...member, images: existing }
+        const members = state.members.slice()
+        members[member.order] = updated
+        const memberBySeq = new Map(state.memberBySeq)
+        memberBySeq.set(seq, updated)
+        return changed({ members, memberBySeq })
       }
       if (type === 'plugin:grok-workflow/progress/violation') {
         const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
         if (childId === '' || state.violationChildIds.has(childId)) return state
-        state.violationChildIds.add(childId)
-        const violations = state.violations || (state.violations = [])
-        violations.push({ childId, label: typeof data.label === 'string' ? data.label : '', ...typeof event.time === 'number' ? { atMs: event.time } : {} })
-        return changed({})
+        const violationChildIds = new Set(state.violationChildIds)
+        violationChildIds.add(childId)
+        const violations = [...(state.violations || []), {
+          childId, label: typeof data.label === 'string' ? data.label : '',
+          ...typeof event.time === 'number' ? { atMs: event.time } : {},
+        }]
+        return changed({ violations, violationChildIds })
       }
       if (type === 'plugin:grok-workflow/progress/agent-start') {
         const seq = Number(data.seq)
@@ -7081,23 +7100,30 @@ window.__ModuleLoader__.load({
           startedAt: event.time,
           ...state.settlements.has(seq) ? { outcome: state.settlements.get(seq) } : {},
         }
-        state.members.push(member)
-        state.memberBySeq.set(seq, member)
-        if (state.summaryFinalDraft !== undefined) progressMarkFinalDraft([member], state.summaryFinalDraft)
-        return changed({})
+        const members = state.summaryFinalDraft === undefined
+          ? [...state.members, member]
+          : [...state.members.map((previous) => ({ ...previous })), member]
+        if (state.summaryFinalDraft !== undefined) progressRetagFinalDraft(members, state.summaryFinalDraft)
+        const memberBySeq = new Map()
+        for (const row of members) memberBySeq.set(row.seq, row)
+        return changed({ members, memberBySeq })
       }
       if (type === 'plugin:grok-workflow/progress/agent-end') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const outcome = typeof data.outcome === 'string' ? data.outcome : 'failed'
         const previous = state.settlements.get(seq)
-        state.settlements.set(seq, outcome)
         const member = state.memberBySeq.get(seq)
-        if (member === undefined) return previous === outcome ? state : { ...state }
-        if (member.outcome === outcome && member.endedAt === event.time) return state
-        member.outcome = outcome
-        member.endedAt = event.time
-        return changed({})
+        if (previous === outcome && (member === undefined || (member.outcome === outcome && member.endedAt === event.time))) return state
+        const settlements = new Map(state.settlements)
+        settlements.set(seq, outcome)
+        if (member === undefined) return { ...state, settlements }
+        const updated = { ...member, outcome, endedAt: event.time }
+        const members = state.members.slice()
+        members[member.order] = updated
+        const memberBySeq = new Map(state.memberBySeq)
+        memberBySeq.set(seq, updated)
+        return changed({ settlements, members, memberBySeq })
       }
       if (type === 'plugin:grok-workflow/progress/run-end') {
         if (state.stopReason !== undefined) return state
