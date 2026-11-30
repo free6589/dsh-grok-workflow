@@ -2780,6 +2780,7 @@
       // The run is left to right at every width, so the figure scrolls sideways rather than
       // folding into a column: a stacked column would destroy the fork the page is.
       '.gw-progress-figure { box-sizing: border-box; width: 100%; min-width: 0; margin: 14px 0 0; overflow-x: auto; overflow-y: hidden; }',
+      '.gw-progress-figure:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 3px; border-radius: 6px; }',
       // The sheet under the figure owns the scrolled space now; the figure keeps no room for a float.
       '.gw-progress-graph { position: relative; box-sizing: border-box; flex: none; margin: 0 auto; }',
       '.gw-progress-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }',
@@ -3766,6 +3767,9 @@
       return h('div', {
         className: 'gw-progress-figure',
         'data-gw-progress-figure': true,
+        role: 'region',
+        tabIndex: 0,
+        'aria-label': props.t('progress.panel.viewport', { run: runName }),
       },
       h('div', {
         className: 'gw-progress-graph',
