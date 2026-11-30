@@ -1371,6 +1371,19 @@ describe('client settings page: reading, failure and retry', () => {
     }
   })
 
+  it('announces progress-service failures immediately and missing services politely', () => {
+    const { component, props } = mounted(faceFor(READY))
+    props.progressStatus = {
+      subscribe: () => () => {},
+      getSnapshot: () => 'failed',
+      getMessage: () => 'connection lost',
+    }
+    const tree = walk(renderPage(component, props).run())
+    const note = tree.find(element => element.props['data-progress-note'] === 'failed')
+    expect(note?.props['role']).toBe('alert')
+    expect(note?.props['aria-live']).toBe('assertive')
+    expect(note?.props['aria-atomic']).toBe('true')
+  })
   it('saves the 429 switch as exactly one set op through the face', async () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const { component, props } = mounted(faceFor({
