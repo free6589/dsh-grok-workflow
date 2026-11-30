@@ -2313,6 +2313,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.eta',
       'progress.panel.etaBasis',
       'progress.panel.graph',
+      'progress.panel.viewport',
       // the result pictures a foreign child's row carries (the opened sheet draws them).
       'progress.panel.image',
       'progress.panel.imageFailed',
@@ -3429,6 +3430,10 @@ describe('client progress tab: the button fills the box instead of sending', () 
     // handler, and no tab stop it did not claim.
     for (const element of tree) {
       if (element.props['onClick'] !== undefined) continue
+      if (element.props['data-gw-progress-figure'] === true) {
+        expect(element.props['tabIndex']).toBe(0)
+        continue
+      }
       expect(element.props['tabIndex']).toBeUndefined()
     }
     // …and no click on any of them wrote anything: this page has no side effect but the dock.
