@@ -187,7 +187,7 @@ export function checkpointFile(runId: string, options: CheckpointDirectoryOption
  * entries are statted to establish true mtime order, but only the bounded newest
  * window is parsed; every failure (unreadable directory, half-written file,
  * checksum mismatch) returns `undefined` instead of throwing into the command.
- * @param options - directory override plus an optional session filter.
+ * @param options - directory override plus optional session/run filters.
  * @returns The newest whole checkpoint, or undefined when none is readable.
  */
 export function readLatestCheckpointSync(options: StatusReadOptions = {}): { path: string, checkpoint: WorkflowCheckpoint } | undefined {
@@ -213,7 +213,12 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
   ranked.sort((left, right) =>
     right.mtimeMs - left.mtimeMs || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
   )
-  const candidates = ranked.slice(0, CHECKPOINT_WIRING_LIMITS.statusScan)
+  // A run-specific status query must be exact even when another concurrent run
+  // has a newer checkpoint. It therefore scans the full ranked list; the normal
+  // "latest status" path remains bounded to the newest statusScan entries.
+  const candidates = options.runId === undefined
+    ? ranked.slice(0, CHECKPOINT_WIRING_LIMITS.statusScan)
+    : ranked
   for (const candidate of candidates) {
     const path = join(checkpointDir(options), candidate.name)
     try {
@@ -221,6 +226,7 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
       const checkpoint = assertCheckpoint(parsed)
       if (!verifyCheckpointIntegrity(checkpoint).ok) continue
       if (options.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) continue
+      if (options.runId !== undefined && checkpoint.run.runId !== options.runId) continue
       return { path, checkpoint }
     } catch {
       // Unreadable or invalid: try the next one rather than report a file the
