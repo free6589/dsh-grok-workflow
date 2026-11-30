@@ -566,7 +566,6 @@ export declare function onPendingEngineSpawnReleased(listener: (parentId: string
 export declare function rememberPendingEngineSpawn(parentId: string): void;
 /** One engine child spawn settled (receipt or failure); the window closes at zero. */
 export declare function releasePendingEngineSpawn(parentId: string): void;
-export declare function releasePendingEngineSpawn(parentId: string): void;
 /** Whether a workflow-engine child spawn is in flight under this parent. */
 export declare function hasPendingEngineSpawn(parentId: string): boolean;
 /**
