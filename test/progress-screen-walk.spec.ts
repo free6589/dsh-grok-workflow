@@ -198,7 +198,7 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
     const button = walk(node!).find(child => child.props['data-gw-progress-pnode-open'] !== undefined)
     expect(button?.type).toBe('button')
     expect(attr(button!, 'aria-label')).toBe(attr(node!, 'aria-label'))
-    expect(attr(button!, 'aria-label')).toContain('进行中')
+    expect(attr(button!, 'aria-label')).toContain('在做')
   })
   it('announces the figure as one labelled group on entry', () => {
     for (const run of [waitingRun(), runningRun(), doneRun()]) {
