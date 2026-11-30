@@ -1,0 +1,7 @@
+PR #62 — fix(external): preserve child events across engine spawn races
+head: 5e81b44e8d11472bd4a7dbdf44f7f1405f2c7214
+base: d42a9ece994939cb8e0d616c25a8fc8dd3420be7 (origin/main)
+run: 46433457064
+  Node 22: COMPLETED / SUCCESS  https://github.com/free6589/dsh-grok-workflow/actions/runs/46433457064/job/141899028679
+  Node 24: COMPLETED / SUCCESS  https://github.com/free6589/dsh-grok-workflow/actions/runs/46433457064/job/141899028120
+mergeStateStatus: CLEAN  mergeable: MERGEABLE
