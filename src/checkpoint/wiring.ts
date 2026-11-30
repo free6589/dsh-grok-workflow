@@ -191,6 +191,23 @@ export function checkpointFile(runId: string, options: CheckpointDirectoryOption
  * @returns The newest whole checkpoint, or undefined when none is readable.
  */
 export function readLatestCheckpointSync(options: StatusReadOptions = {}): { path: string, checkpoint: WorkflowCheckpoint } | undefined {
+  // /grok status already knows the journal's latest run id. Resolve that checkpoint
+  // directly so a large historical directory never becomes a synchronous status scan.
+  // The directory scan remains the fallback for callers that genuinely ask for "latest".
+  if (options.runId !== undefined) {
+    const path = checkpointFile(options.runId, options)
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
+      const checkpoint = assertCheckpoint(parsed)
+      if (!verifyCheckpointIntegrity(checkpoint).ok) return undefined
+      if (checkpoint.run.runId !== options.runId) return undefined
+      if (options.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) return undefined
+      return { path, checkpoint }
+    } catch {
+      return undefined
+    }
+  }
+
   let names: string[]
   try {
     names = readdirSync(checkpointDir(options)).filter(name => name.endsWith('.json'))
