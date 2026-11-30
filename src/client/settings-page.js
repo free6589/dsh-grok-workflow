@@ -121,17 +121,18 @@
      */
     function FieldRow(props) {
       const { fieldKey, title, control } = props
+      const controlId = 'gw-field-' + fieldKey
       return h('div', { style: styles.row, className: 'gw-row', 'data-field': fieldKey },
-        h('span', { style: styles.label },
+        h('label', { style: styles.label, htmlFor: controlId },
           h('span', { style: styles.labelTitle }, title)),
         h('div', { style: styles.control }, control))
     }
 
     function Toggle(props) {
-      const { on, disabled, onFlip, label } = props
+      const { on, disabled, onFlip, label, id, ariaLabel } = props
       return h('span', { style: { display: 'inline-flex', gap: '8px', alignItems: 'center' } },
         h('button', {
-          type: 'button', role: 'switch', 'aria-checked': on === true,
+          type: 'button', id, role: 'switch', 'aria-label': ariaLabel, 'aria-checked': on === true,
           style: on === true ? styles.switchOn : styles.switch, disabled,
           onClick: () => onFlip(!on),
         },
@@ -141,7 +142,7 @@
     }
 
     function EnumField(props) {
-      const { field, value, disabled, onChange, t } = props
+      const { field, value, disabled, onChange, t, id, ariaLabel } = props
       const optionKey = (option) => `option.${field.key}.${option}`
       const known = new Set(field.options.map((option) => String(option)))
       const current = String(value)
@@ -151,6 +152,7 @@
       const rows = known.has(current) ? field.options : [current, ...field.options]
       return h('select', {
         style: { ...styles.input, ...styles.narrow, width: 'auto' }, value: current, disabled,
+        id: id || ('gw-field-' + field.key), 'aria-label': ariaLabel || t(['field', field.key].join('.')),
         onChange: (event) => onChange(field.key, event.target.value),
         'data-field': field.key,
       }, rows.map((option) => {
@@ -169,7 +171,7 @@
      * degrade to text inputs so the page never depends on a hard-coded list.
      */
     function RouteRow(props) {
-      const { role, index, route, disabled, onUpdate, onRemove, catalog, t, invalid } = props
+      const { role, index, route, identity, disabled, onUpdate, onRemove, catalog, t, invalid } = props
       const provider = String((route && route.provider) || '')
       const model = String((route && route.model) || '')
       const capRaw = route === undefined || route === null ? undefined : route.maxInFlight
@@ -187,11 +189,15 @@
         ? h('input', {
           type: 'text', placeholder: t('roles.manualProvider'), value: provider, disabled,
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-provider': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-provider',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onUpdate({ provider: event.target.value }),
         })
         : h('select', {
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: provider, disabled,
           'data-route-provider': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-provider',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onUpdate({ provider: event.target.value, model: '' }),
         },
         h('option', { key: '', value: '' }, t('roles.providerPlaceholder')),
@@ -200,16 +206,20 @@
         ? h('input', {
           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-model',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onUpdate({ model: event.target.value }),
         })
         : h('select', {
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: model, disabled,
           'data-route-model': `${role}-${index}`,
+          id: 'gw-route-' + identity + '-model',
+          'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onUpdate({ model: event.target.value }),
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
         models.map((name) => h('option', { key: name, value: name }, name)))
-      return h('div', { key: `${role}-${index}`, style: styles.route },
+      return h('div', { key: identity, style: styles.route, 'data-route-id': identity },
         h('span', { style: { ...styles.hint, minWidth: '18px', textAlign: 'center' } }, `${index + 1}`),
         h('span', { style: { flex: '1 1 0', minWidth: 0 } }, providerControl),
         h('span', { style: { flex: '1 1 0', minWidth: 0 } }, modelControl),
@@ -218,17 +228,31 @@
             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
             'data-route-cap': `${role}-${index}`,
-            'aria-label': t('roles.capLabel'),
+            id: 'gw-route-' + identity + '-cap',
+            'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.capLabel'),
             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
           })),
         h('button', {
           type: 'button', style: { ...styles.button, flex: 'none' }, disabled,
           onClick: onRemove,
           'data-remove-route': `${role}-${index}`,
+          'aria-label': t('roles.remove') + ' · ' + t(['role', role].join('.')) + ' · ' + (index + 1),
         }, t('roles.remove')))
     }
 
     const ROLE_ORDER = { planner: 1, worker: 2, verifier: 3, supervisor: 4, synthesizer: 5 }
+    // Keep React route identity outside persisted configuration; edited rows inherit it.
+    const ROUTE_IDENTITIES = new WeakMap()
+    let ROUTE_ID_SEQUENCE = 0
+    function routeIdentity(role, route) {
+      if (route === null || typeof route !== 'object') return role + '-route-' + (++ROUTE_ID_SEQUENCE)
+      let identity = ROUTE_IDENTITIES.get(route)
+      if (identity === undefined) {
+        identity = role + '-route-' + (++ROUTE_ID_SEQUENCE)
+        ROUTE_IDENTITIES.set(route, identity)
+      }
+      return identity
+    }
 
     /**
      * The guardian model row (Q8): one route, not a chain, first in the roles
@@ -253,10 +277,12 @@
         ? h('input', {
           type: 'text', placeholder: t('roles.manualProvider'), value: provider, disabled,
           style: styles.input, 'data-route-provider': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onChangeRoute({ provider: event.target.value, model }),
         })
         : h('select', {
           style: styles.input, value: provider, disabled, 'data-route-provider': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.providerLabel'),
           onChange: (event) => onChangeRoute({ provider: event.target.value, model: '' }),
         },
         h('option', { key: '', value: '' }, t('roles.providerPlaceholder')),
@@ -265,10 +291,12 @@
         ? h('input', {
           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
           style: styles.input, 'data-route-model': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onChangeRoute({ provider, model: event.target.value }),
         })
         : h('select', {
           style: styles.input, value: model, disabled, 'data-route-model': 'guardianModel',
+          'aria-label': t('field.guardianModel') + ' · ' + t('roles.modelLabel'),
           onChange: (event) => onChangeRoute({ provider, model: event.target.value }),
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
@@ -286,7 +314,12 @@
     function RoleChain(props) {
       const { role, chain, disabled, onChange, catalog, t, badRows } = props
       const update = (index, patch) => {
-        const next = chain.map((route, position) => (position === index ? { ...route, ...patch } : route))
+        const next = chain.map((route, position) => {
+          if (position !== index) return route
+          const updated = { ...route, ...patch }
+          ROUTE_IDENTITIES.set(updated, routeIdentity(role, route))
+          return updated
+        })
         onChange(next)
       }
       return h('div', { style: styles.roleCard },
@@ -299,16 +332,20 @@
             type: 'button', style: styles.button, disabled: disabled || chain.length >= CHAIN_LIMIT,
             onClick: () => onChange([...chain, { provider: '', model: '' }]),
             'data-add-route': role,
+            'aria-label': t('roles.add') + ' · ' + t(['role', role].join('.')),
           }, t('roles.add'))),
         h('div', { style: styles.chain, className: 'gw-chain' },
           chain.length === 0
             ? h('span', { style: { ...styles.hint, ...styles.empty } }, t('roles.empty'))
-            : chain.map((route, index) => h(RouteRow, {
-              key: `${role}-${index}`, role, index, route, disabled, catalog, t,
-              invalid: badRows !== undefined && badRows.has(`${role}-${index}`),
-              onUpdate: (patch) => update(index, patch),
-              onRemove: () => onChange(chain.filter((_route, position) => position !== index)),
-            }))))
+            : chain.map((route, index) => {
+              const identity = routeIdentity(role, route)
+              return h(RouteRow, {
+                key: identity, identity, role, index, route, disabled, catalog, t,
+                invalid: badRows !== undefined && badRows.has(`${role}-${index}`),
+                onUpdate: (patch) => update(index, patch),
+                onRemove: () => onChange(chain.filter((_route, position) => position !== index)),
+              })
+            })))
     }
 
     /**
@@ -726,17 +763,17 @@
             h('span', { style: { display: 'inline-flex', gap: '8px', alignItems: 'center' } },
               h('button', {
                 type: 'button', style: styles.step, disabled: disabled || raw === '' || Number(raw) / scale <= shownMin,
-                onClick: () => step(-1), 'aria-label': '−', 'data-step': `${key}-down`,
+                onClick: () => step(-1), 'aria-label': t(['field', key].join('.')) + ' · ' + t('action.decrease'), 'data-step': `${key}-down`,
               }, '−'),
               h('input', {
                 type: 'number', style: { ...styles.input, ...styles.narrow, textAlign: 'center' }, value: shown, disabled,
                 min: shownMin, max: shownMax, step: 1,
                 onChange: (event) => onChange(key, event.target.value === '' ? '' : Math.round(Number(event.target.value) * scale)),
-                'data-field': key,
+                id: 'gw-field-' + key, 'aria-label': t(['field', key].join('.')), 'data-field': key,
               }),
               h('button', {
                 type: 'button', style: styles.step, disabled: disabled || raw === '' || Number(raw) / scale >= shownMax,
-                onClick: () => step(1), 'aria-label': '＋', 'data-step': `${key}-up`,
+                onClick: () => step(1), 'aria-label': t(['field', key].join('.')) + ' · ' + t('action.increase'), 'data-step': `${key}-up`,
               }, '＋'),
               unitKey === undefined ? null : h('span', { style: styles.hint }, t(unitKey)))),
         })
@@ -757,6 +794,7 @@
             title: t('field.grokDefault'),
             control: h(Toggle, {
               on: draft.grokDefault === 'on', disabled,
+              id: 'gw-field-grokDefault', ariaLabel: t('field.grokDefault'),
               onFlip: (next) => onChange('grokDefault', next ? 'on' : 'off'),
               label: t(draft.grokDefault === 'on' ? 'option.grokDefault.on' : 'option.grokDefault.off'),
             }),
@@ -782,6 +820,7 @@
               title: t('field.switchOnRateLimit'),
               control: h(Toggle, {
                 on: draft.switchOnRateLimit === true, disabled,
+              id: 'gw-field-switchOnRateLimit', ariaLabel: t('field.switchOnRateLimit'),
                 onFlip: (next) => onChange('switchOnRateLimit', next),
                 label: t(draft.switchOnRateLimit === true ? 'option.replan.on' : 'option.replan.off'),
               }),
@@ -811,6 +850,7 @@
             title: t('field.loopEnabled'),
             control: h(Toggle, {
               on: draft.loopEnabled === true, disabled,
+              id: 'gw-field-loopEnabled', ariaLabel: t('field.loopEnabled'),
               onFlip: (next) => onChange('loopEnabled', next),
               label: t(draft.loopEnabled === true ? 'option.loopEnabled.on' : 'option.loopEnabled.off'),
             }),
@@ -820,6 +860,7 @@
             title: t('field.replan'),
             control: h(Toggle, {
               on: draft.replan === true, disabled,
+              id: 'gw-field-replan', ariaLabel: t('field.replan'),
               onFlip: (next) => onChange('replan', next),
               label: t(draft.replan === true ? 'option.replan.on' : 'option.replan.off'),
             }),
@@ -837,6 +878,7 @@
             title: t('field.iterateTemplate'),
             control: h('textarea', {
               style: { ...styles.input, width: '100%', minHeight: '160px', resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.5 },
+              id: 'gw-field-iterateTemplate', 'aria-label': t('field.iterateTemplate'),
               value: String(draft.iterateTemplate === undefined || draft.iterateTemplate === null ? '' : draft.iterateTemplate),
               disabled, rows: 8, spellCheck: false,
               onChange: (event) => onChange('iterateTemplate', event.target.value),
