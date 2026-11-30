@@ -200,11 +200,13 @@
         ? h('input', {
           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
+          'aria-invalid': missingModel || invalid === true,
           onChange: (event) => onUpdate({ model: event.target.value }),
         })
         : h('select', {
           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: model, disabled,
           'data-route-model': `${role}-${index}`,
+          'aria-invalid': missingModel || invalid === true,
           onChange: (event) => onUpdate({ model: event.target.value }),
         },
         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
@@ -218,6 +220,7 @@
             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
             'data-route-cap': `${role}-${index}`,
+            'aria-invalid': badCap || invalid === true,
             'aria-label': t('roles.capLabel'),
             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
           })),
