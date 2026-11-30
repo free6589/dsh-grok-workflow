@@ -3615,6 +3615,7 @@
       const t = props.t
       const badge = progressPanelBadge(node, props.shippedDraft, t)
       const stateWord = t(PROGRESS_PLAN_KEY[node.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[node.state])
+      const spokenName = [node.label, badge, stateWord].filter((part) => part !== '').join(' ')
       const open = props.opened.indexOf(node.id) !== -1
       const traced = props.tracedNodes.has(node.id)
       const onClick = () => props.onNodeClick(node.id)
@@ -3664,7 +3665,7 @@
         // Position and width come from the layout; the height is left to the box, so what
         // the page measures next is what a reader is really looking at.
         style: { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px` },
-        'aria-label': [node.label, badge, stateWord].filter((part) => part !== '').join(' '),
+        'aria-label': spokenName,
         // A card that carries a button answers the click on that button; a card that does
         // not is still the thing a reader points at, so the trace lives on the mark itself.
         ...node.openable ? {} : { onClick },
@@ -3675,6 +3676,7 @@
           type: 'button',
           className: 'gw-progress-pnode-body',
           'data-gw-progress-pnode-open': node.id,
+          'aria-label': spokenName,
           'aria-expanded': open,
           'aria-controls': progressPanelCallsId(node.id),
           // The affordance is discoverable only where there is a line to read.
