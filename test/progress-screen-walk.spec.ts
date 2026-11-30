@@ -190,6 +190,25 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
     }
   })
 
+  it('speaks the progress state on the actual node button, not only its list item', () => {
+    const page = pageOf(runningRun())
+    const candidates = hooksOf(page, 'data-gw-progress-pnode')
+    const node = candidates.find(item => walk(item).some(child => child.props['data-gw-progress-pnode-open'] !== undefined))
+    expect(node).toBeDefined()
+    const button = walk(node!).find(child => child.props['data-gw-progress-pnode-open'] !== undefined)
+    expect(button?.type).toBe('button')
+    expect(attr(button!, 'aria-label')).toBe(attr(node!, 'aria-label'))
+    expect(attr(button!, 'aria-label')).toContain('在做')
+  })
+
+  it('makes the horizontally scrolling figure a named keyboard stop', () => {
+    const page = pageOf(runningRun())
+    const figure = hookOf(page, 'data-gw-progress-figure')
+    expect(figure.props['role']).toBe('region')
+    expect(figure.props['tabIndex']).toBe(0)
+    expect(figure.props['aria-label']).toContain('可横向滚动工作流图')
+    expect(progress.css).toContain('.gw-progress-figure:focus-visible')
+  })
   it('announces the figure as one labelled group on entry', () => {
     for (const run of [waitingRun(), runningRun(), doneRun()]) {
       const graph = hookOf(pageOf(run), 'data-gw-progress-graph')
@@ -198,6 +217,15 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
     }
   })
 
+  it('marks the one active progress node as the current step', () => {
+    const nodes = hooksOf(pageOf(runningRun()), 'data-gw-progress-pnode')
+    const current = nodes.filter(node => node.props['data-current'] === 'true')
+    expect(current).toHaveLength(1)
+    expect(current[0]!.props['aria-current']).toBe('step')
+    for (const node of nodes.filter(item => item.props['data-current'] !== 'true')) {
+      expect(node.props['aria-current']).toBeUndefined()
+    }
+  })
   it('announces the opened sheet as its own region, naming the card it belongs to', () => {
     const run = runningRun()
     const id = openableIdOf(run)
