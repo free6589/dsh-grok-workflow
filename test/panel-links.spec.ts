@@ -213,6 +213,43 @@ describe('chat task list: a finished subtask stays clickable', () => {
     expect(style?.children.join('')).toContain('[data-grok-workflow-panel] button:focus-visible')
     expect(style?.children.join('')).toContain('outline-offset: 2px')
   })
+
+  it('connects run and phase disclosure buttons to their controlled panels', () => {
+    const { element } = render(runData('running', 'running'))
+    const nodes = walk(element)
+    const runToggle = nodes.find(node => node.props['data-run-toggle'] === true)
+    expect(runToggle?.props['aria-expanded']).toBe(true)
+    const runPanelId = runToggle?.props['aria-controls']
+    expect(typeof runPanelId).toBe('string')
+    const runPanel = nodes.find(node => node.props['id'] === runPanelId)
+    expect(runPanel?.type).toBe('div')
+    const phaseToggles = nodes.filter(node => node.props['data-phase-toggle'] === true)
+    expect(phaseToggles.length).toBeGreaterThan(0)
+    for (const toggle of phaseToggles) {
+      const target = nodes.find(node => node.props['id'] === toggle.props['aria-controls'])
+      expect(typeof toggle.props['aria-controls']).toBe('string')
+      expect(target?.type).toBe('div')
+    }
+  })
+
+  it('exposes full run, phase, member and status text when visual labels are ellipsized', () => {
+    const data = runData('completed', 'completed')
+    data.name = 'A deliberately long workflow run title that will be truncated in the compact chat header'
+    const phases = data.phases as Array<{ phase: string, members: Array<{ label: string }> }>
+    phases[0]!.phase = 'A deliberately long planning phase title that exceeds the compact phase heading'
+    phases[0]!.members[0]!.label = 'A deliberately long planner member name that cannot fit in the narrow chat row'
+    const { element } = render(data)
+    const nodes = walk(element)
+    expect(nodes.find(node => node.props['data-run-title'] === true)?.props['title']).toBe(data.name)
+    expect(nodes.find(node => node.props['data-phase-title'] === true)?.props['title']).toBe(phases[0]!.phase)
+    expect(nodes.find(node => node.props['data-member-label'] === true)?.props['title']).toBe(phases[0]!.members[0]!.label)
+    const memberStatus = nodes.find(node => node.props['data-member-status-text'] === true)
+    expect(typeof memberStatus?.props['title']).toBe('string')
+    expect((memberStatus?.props['title'] as string).length).toBeGreaterThan(0)
+    const runStatus = nodes.find(node => node.props['data-run-status-text'] === true)
+    expect(typeof runStatus?.props['title']).toBe('string')
+    expect((runStatus?.props['title'] as string).length).toBeGreaterThan(0)
+  })
   it('keeps the link on a completed subtask (the reported regression)', () => {
     const { rows } = render(runData('completed', 'completed'))
     expect(rows).toHaveLength(2)
