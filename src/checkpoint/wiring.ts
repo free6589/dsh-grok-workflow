@@ -198,8 +198,11 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
   } catch {
     return undefined
   }
+  // Directory enumeration order is not chronological. Inspect every candidate
+  // mtime first, then apply the status window, otherwise a fresh checkpoint can
+  // sit outside the first N names and be missed entirely.
   const ranked: { name: string, mtimeMs: number }[] = []
-  for (const name of names.slice(0, CHECKPOINT_WIRING_LIMITS.statusScan)) {
+  for (const name of names) {
     try {
       const info = statSync(join(checkpointDir(options), name))
       if (info.isFile()) ranked.push({ name, mtimeMs: info.mtimeMs })
@@ -208,14 +211,17 @@ export function readLatestCheckpointSync(options: StatusReadOptions = {}): { pat
       // candidate; the next-newest one is.
     }
   }
-  ranked.sort((left, right) => right.mtimeMs - left.mtimeMs)
-  for (const candidate of ranked) {
+  ranked.sort((left, right) =>
+    right.mtimeMs - left.mtimeMs || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
+  )
+  const candidates = ranked.slice(0, CHECKPOINT_WIRING_LIMITS.statusScan)
+  for (const candidate of candidates) {
     const path = join(checkpointDir(options), candidate.name)
     try {
       const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
       const checkpoint = assertCheckpoint(parsed)
       if (!verifyCheckpointIntegrity(checkpoint).ok) continue
-      if (options.sessionId !== undefined && checkpoint.run.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) continue
+      if (options.sessionId !== undefined && checkpoint.run.sessionId !== options.sessionId) continue
       return { path, checkpoint }
     } catch {
       // Unreadable or invalid: try the next one rather than report a file the
