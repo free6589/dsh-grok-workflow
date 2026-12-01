@@ -67,7 +67,6 @@ export interface RoutingRecord {
   }[]
 }
 
-/** Maximum switches kept in one ledger record. */
 /** Record type owned by this plugin: one observation of the plugin being unloaded. */
 export const DISPOSE_RECORD = 'plugin:grok-workflow/dispose'
 
@@ -235,6 +234,7 @@ export function callSiteFrames(stack: string | undefined, limit: number = CALL_S
     .map(line => ledgerText(line, 160))
 }
 
+/** Maximum switches kept in one ledger record. */
 const ROUTING_RECORD_LIMIT = 64
 
 declare module '@deepseek-ai/dsh-session' {
@@ -321,6 +321,13 @@ export function recordRouting(
     v: 1,
     objective: ledgerText(typeof entry.objective === 'string' ? entry.objective : '', 400),
     routing,
+    // The report's synthesis.mode is `deterministic | model` (the schema refuses
+    // anything else, src/report.ts), so this ternary is full fidelity, never a
+    // lossy fold: a layered run that shipped the deterministic narrative or fell
+    // back to it reports `deterministic`, and one whose polish shipped reports
+    // `model`. `SynthesisPolicy` additionally carries `layered`, but the policy
+    // name never reaches the ledger — the record says which layer wrote the
+    // narrative, not which policy was configured.
     synthesis: entry.synthesis === 'model' ? 'model' : 'deterministic',
     switches,
   }
