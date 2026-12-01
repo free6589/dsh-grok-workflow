@@ -1,4 +1,22 @@
-## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）\n\n- **状态**：PR #55 `fix(progress): retain live parent run state under cache pressure`，分支 `fix/retain-live-external-run-state`，代码与产物验证 head `1a2321f811653200704472b86643dfec8df41d70`；后续提交只补证据与交接文档，不改实现和 lib；open、mergeable、未合并。\n- **Bug**：父会话仍有 open workflow run 时，旧 64 项 FIFO 缓存仍会淘汰它。64 个其他会话经过后，外部子代理被误判为 standalone run，导致进度归属错误；家规开启时还可能出现误报。\n- **修复**：LRU 更新已访问项顺序，只淘汰 `open.length === 0` 的空闲会话；不为守住缓存上限而丢弃活跃运行。新增一条 64 会话压力回归测试。\n- **红绿证据**：旧实现先红（Actions `46284744743`，Node 22/24 都是同一断言失败）；修复并重建 lib 后，Actions `46284999113` 两个 Node 版本均成功，131 个测试文件通过，typecheck/lint/build/lib diff/npm pack 全绿。详细记录见 `.rsi/evidence/live-parent-run-cache-2026-11-30/README.md`。\n- **没做**：本地命令未运行（当前环境无法访问 GitHub 克隆仓库）；隔离 DSH profile 与真实模型 soak `NOT_RUN`；不碰 live profile、不重启 3080、不合并、不发版、不打 tag。\n- **下一步**：由 lead/维护者 review PR #55；合并前继续检查 taskboard lock 的 PID 复用与并发回收问题。\n\n## 2026-11-29 — 双记竞态修复交接（dedup，`fix/bg-only-38` commit `035651b`，未合未推未发版）
+## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）
+
+- **状态**：PR #55 `fix(progress): retain live parent run state under cache pressure`，分支 `fix/retain-live-external-run-state`，代码与产物验证 head `1a2321f811653200704472b86643dfec8df41d70`；后续提交只补证据与交接文档，不改实现和 lib；open、mergeable、未合并。
+- **Bug**：父会话仍有 open workflow run 时，旧 64 项 FIFO 缓存仍会淘汰它。64 个其他会话经过后，外部子代理被误判为 standalone run，导致进度归属错误；家规开启时还可能出现误报。
+- **修复**：LRU 更新已访问项顺序，只淘汰 `open.length === 0` 的空闲会话；不为守住缓存上限而丢弃活跃运行。新增一条 64 会话压力回归测试。
+- **红绿证据**：旧实现先红（Actions `46284744743`，Node 22/24 都是同一断言失败）；修复并重建 lib 后，Actions `46284999113` 两个 Node 版本均成功，131 个测试文件通过，typecheck/lint/build/lib diff/npm pack 全绿。详细记录见 `.rsi/evidence/live-parent-run-cache-2026-11-30/README.md`。
+- **没做**：本地命令未运行（当前环境无法访问 GitHub 克隆仓库）；隔离 DSH profile 与真实模型 soak `NOT_RUN`；不碰 live profile、不重启 3080、不合并、不发版、不打 tag。
+- **下一步**：由 lead/维护者 review PR #55；合并前继续检查 taskboard lock 的 PID 复用与并发回收问题。
+
+## 2026-11-29 — 进度页图片重放修复（`fix/preserve-progress-images-on-update`，等待 PR CI）
+
+- **问题**：客户端每次收到进度事件都会重建事件流；成员行里的图片是追加事实，但此前重放列表遗漏 `agent-image`，所以后续 `agent-end` 或 `run-end` 会清掉已经收到的图片引用。
+- **修复**：重建事件流时逐成员重放已有图片；增加客户端真实事件路径回归用例，覆盖出图后成员完成及运行结束仍保留图片；同步浏览器片段、拼装文件和 `lib/client.js`。
+- **证据**：`.rsi/evidence/progress-image-replay-2026-11-29/README.md`。
+- **验证状态**：本地测试 `NOT_RUN`（执行环境无法解析 github.com，未能克隆仓库安装依赖）；修改前确认片段拼装等于 index、index 等于 lib；修改后确认 index 与 lib 内容完全一致；远端 CI 待 PR 触发。
+- **红线**：只在本修复分支改动；未改 main、未发版、未动 tag、未触碰 live / 重启服务。
+- **下一步**：检查 PR diff 与 Node 22/24 CI；CI 失败就按日志修复，CI 通过后再交由维护者审查合并。
+
+## 2026-11-29 — 双记竞态修复交接（dedup，`fix/bg-only-38` commit `035651b`，未合未推未发版）
 
 - **From:** agent-79 · **To:** lead
 - **做了什么**：引擎 `startActivation` 在调用前按父会话开 spawn 窗口、回执里认领 childId、`finally` 关窗；翻译层在窗口内按住未知子代理的行，同 childId 只留引擎那一行。新增两条回归：抢跑的引擎子代理只出一行、窗口内先说话的外来子代理照常成行。提交 `035651b`（15 文件 `+296 −20`）。
