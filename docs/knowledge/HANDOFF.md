@@ -1,3 +1,11 @@
+## 2026-12-02 — Issue #86 阶段 2 交接（prune/update/dead-code 三 PR CI 全绿，未合并，等维护者定夺）
+
+- **From:** lead · **To:** lead/维护者（下一轮）
+- **做了什么**：阶段 2 三个 P2/P3 分支独立 worktree 并行、各守文件所有权（与阶段 1/doc-drift 零重叠）：prune（`stage-2-checkpoint-prune` @ `38b9edc2`，活路径 checkpoint 清扫 + 陈旧种子不重放，schema 未动）/ update（`stage-2-update-rollback` @ `0ed24fe3`，失败带安装命令 + tag 查询 60s 缓存，PATTERN 未放宽）/ dead-code（`stage-2-workflow-dead-code` @ `1fd63f95`，4 commits，删死 HARD_LIMITS 两项 + 三处注释债，行为零变化）；三分支已 push，PR #91/#92/#93 已开（均 `Refs #86`），远端 Node22/24 6/6 pass，`MERGEABLE` + `CLEAN`，OPEN 未合并。
+- **证据**：lead 独立复跑（非自报）：prune 3 specs / 64 passed、update 5 specs / 100 passed、deadcode 4 specs / 129 passed；子代理 worktree 内 tsc/lint/build/verify:lib 全过（deadcode 14 specs 451 passed、update 148 相关断言、prune 全量 136 files / 2373 passed）；`gh pr checks/view` 实查；Issue #86 已同步 8 条进度留言（含启动/审计/基线/所有权/阶段 1 验货×3/开 PR/CI 绿/阶段 2 派发/心跳×3/prune 验货/update 验货/阶段 2 CI 绿）。
+- **没做**：未合并任一 PR（等维护者决定合并顺序；建议先合阶段 1 三行为 PR 再合阶段 2，#90 记忆可随同）；soak `NOT_RUN`；ARCHITECTURE.md:853 过时待文档轮（子代理未碰 docs）；`refactor/issue-86/doc-drift` 空分支仍待 ChatGPT 认领；未碰 live/重启/force-push/tag。
+- **下一步**：维护者一句话定七 PR 合并顺序 → lead 按序跟进（如需 rebase 则逐个小步处理）→ 合入后进文档轮（doc-drift + ARCHITECTURE:853 + 记忆收尾）；soak 另行安排。
+
 ## 2026-12-02 — Issue #86 阶段 1 交接（三 PR CI 全绿，未合并，等维护者定夺）
 
 - **From:** lead · **To:** lead/维护者（下一轮）
