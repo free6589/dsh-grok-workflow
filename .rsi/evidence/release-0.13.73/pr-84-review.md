@@ -89,7 +89,7 @@ Node 24	pass	1m28s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46
 - `src/team-engine.ts` —— 删未使用的私有函数 `activationParent`。核对过 `src/`、`test/` 里
   已无任何引用（`grep -rn "activationParent" src/ test/` 均为 NONE），其行为在 `withActivationParent` 里。
 
-测试 10 个：`test/delivery.spec.ts`、`test/iterate.spec.ts`、`test/null-collapse.spec.ts`、
+测试 11 个：`test/delivery.spec.ts`、`test/iterate.spec.ts`、`test/null-collapse.spec.ts`、
 `test/panel-links.spec.ts`、`test/replan.spec.ts`、`test/soak-gaps-logic.spec.ts`、
 `test/step-count-unify.spec.ts`、`test/timeout-config.spec.ts`、`test/timeout.spec.ts`、
 `test/unload-drain.spec.ts`、`test/waves.spec.ts` —— 全是删未使用导入/变量、给未使用解构改名加下划线、
@@ -107,7 +107,7 @@ Node 24	pass	1m28s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46
 任务描述把范围概括为「诊断文案 + 新 spec + lint 清理」三处。严格按 `git diff --name-status` 数，
 还有两类文件不在那三处里，逐一说明：
 
-1. **`lib/` 下 15 个文件**（`lib/index.js`、`lib/records.js`、`lib/redact.js`、`lib/script-parts/plan-norm.js`、
+1. **`lib/` 下 14 个文件**（`lib/index.js`、`lib/records.js`、`lib/redact.js`、`lib/script-parts/plan-norm.js`、
    `lib/team-engine.js` 及各自的 `.map` / `.d.ts.map`）。这是构建产物。仓库规约（AGENTS §7）要求
    提交的 `lib/` 必须是 `src/` 的构建，所以改源码必然连带改产物。
    已用 `npm run verify:lib` 独立验证产物不是手改的：
@@ -170,6 +170,27 @@ Node 24	pass	1m28s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46
 
 `verify:lib` 不在任务点名的三条门禁里，但这次 PR 改了 `lib/`，产物是否与源码一致直接关系到
 「改动范围是否只有源码」这个判断，所以一并跑了。
+
+### 5.3 收尾复核，在当时的 origin/main `32467503` 上再跑一遍
+
+证据文档与合并提交都在 main 上之后，又独立跑了一轮，确认门禁结论不是靠某一次运行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `timeout 120 npm run typecheck` | exit 0 |
+| `timeout 120 npm run lint` | `Found 0 warnings and 0 errors.`（232 files，96 rules）exit 0 |
+| `timeout 120 npx vitest run test/plan-diag.spec.ts test/planner-resubmit.spec.ts test/waves.spec.ts test/replan.spec.ts` | 4 files，**103 tests passed**，exit 0（plan-diag 36） |
+| `timeout 120 npx vitest run test/fallback-shards.spec.ts test/objective-limit.spec.ts test/wave4-acceptance.spec.ts test/report.spec.ts` | 4 files，**81 tests passed**，exit 0 |
+| `timeout 120 npm run verify:lib` | `lib/ at 32467503 is the build of src/ at 32467503 (357 files, byte-identical)`，exit 0 |
+
+产物内容与源码一致也复核过：`grep -c "is not a valid task" lib/script-parts/plan-norm.js` → `0`；
+`acceptanceCriteria is empty` → 第 397 行；`id has invalid characters` → 第 412 行。
+
+### 5.4 文件数对账
+
+32 个改动文件 = `lib/` 14 + `src/` 5（4 个 lint 清理 + `plan-norm.ts`）+ `test/` 12（11 个 lint 清理
++ 新增 `plan-diag.spec.ts`）+ `.rsi/evidence/plan-diag/fixes.md` 1。逐类数与
+`git diff --name-only 8d0cc58e 6c36cadd -- <path>` 的实际输出一致。
 
 ## 6. 冲突
 
