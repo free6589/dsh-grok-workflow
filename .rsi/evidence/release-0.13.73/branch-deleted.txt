@@ -1,0 +1,4 @@
+## branch fix/plan-diag-2026-12-01 (expect no lines)
+0
+## any plan-diag head:
+0

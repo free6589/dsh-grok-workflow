@@ -10,6 +10,7 @@ broke, and the lint gate is back to zero warnings.
 | --- | --- |
 | `ci-run1-baseline.txt` | `npm run ci` on the untouched `origin/main` tree before any release edit |
 | `ci-run2-release-commit.txt` | `npm run ci` on the release tree (version bump + rebuilt `lib/`), before the tag |
+| `branch-deleted.txt` | `git ls-remote --heads origin` showing no `fix/plan-diag-*` head |
 | `pr-84-review.md` | the PR #84 verdict this release builds on |
 
 Both CI runs were invoked as `timeout 900 npm run ci > <file> 2>&1; echo "EXIT=$?"`.
@@ -40,6 +41,15 @@ two ever drift.
 `fix/plan-diag-2026-12-01` was already deleted on the remote during the PR #84
 review pass; `git ls-remote --heads origin fix/plan-diag-2026-12-01` returns no
 lines.
+
+## Release
+
+- release commit `085202e9`, pushed as `cf293643..085202e9  main -> main`.
+- annotated tag `v0.13.73`, tag object `41cc5c96`, peeling to `085202e9`.
+  `git ls-remote --tags origin v0.13.73` returns `41cc5c96…` for `refs/tags/v0.13.73`.
+- GitHub Actions Release run `46611452218`: `completed/success`.
+- GitHub Release `v0.13.73` published `2026-12-01T08:57:02Z`, not a draft, not a
+  prerelease, asset `dsh-grok-workflow-0.13.73.tgz`.
 
 ## Red lines
 
