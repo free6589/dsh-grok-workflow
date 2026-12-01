@@ -1853,3 +1853,35 @@ boot 日志的原文（`docs/knowledge/evidence/m3-3-2026-11-25/soak-all.txt`）
 - 第一阶段让浏览器镜像与类型化实现采用相同的成员索引结构，并给违规 childId 增加 Set。可确认的收益范围是单次折叠中的这些查找由重复线性扫描变为 Map/Set 查询；实时 update 仍构建记录并全量折叠当前状态，不能据此推断整条更新路径已经线性或达到 2 倍。
 - 客户端 JS 不能 import 类型化 TS，因为宿主直接加载打包的 ModuleLoader 文件；来源仍需镜像并由测试钉住。九个 fragment 的拼装顺序固定，src/client/index.js 与 lib/client.js 必须同步为相同字节。
 - 后续应先做稳定负载下的前后性能基准，再另案研究 update 的增量 reducer；该 reducer 必须保留重复事件幂等、先到的 settlement、Guardian、违规、plan、summary verdict、图片引用和旧事件名兼容等行为。
+
+## 2026-12-02 · 检查点保留策略的四条边界，以及「写失败会一直报警」为什么是错的（`CONFIRMED`，读源码）
+
+读的是 #91 棚内 `edc73d00`（`refactor/issue-86/stage-2-checkpoint-prune`）的 `src/checkpoint/writer.ts` 与
+`src/checkpoint/wiring.ts`。清扫尚未发布（`main` 上 `git grep pruneCheckpoints` 零命中），所以下面每条都只是
+「#91 落地后的行为」，不是已发布的现实。
+
+- **30 天到点就走，不看状态**：`retainMs` 默认 30 天。安全性来自续跑窗口而不是「文件闲着」：`retainMs` 比
+  `resumeAgeMs`（7 天）宽，`scanDirectory` 只重放 7 天内的种子，所以 30 天以上的文件无论 run 死活都不会被重放。
+  这一点在 #94 复审里被写反过一次，见 `VALIDATION.md` 同日两条。
+- **1 小时地板对所有类别生效，包括 `*.tmp`**：`minAgeMs` 判断在 `maxFiles` 之前（`writer.ts:370`），旧文件
+  先被 `continue` 记 `kept`，所以「目录超限时先删无主临时文件」并不成立 —— 那批 `*.tmp` 要先老过 1 小时才轮得到。
+- **128 软上限让位续跑窗口**：只有 `ageMs > resumeAgeMs` 的文件才可能因计数被裁（`writer.ts:376`），窗口内的
+  文件计数永远不决定去留。目录条目数超过 `maxScanEntries`（4,096）时 `truncated=true`，`capApplies` 直接
+  为假 —— 计数上限整体失效，只剩年龄在裁决，因为截断后的索引会拿「近期文件换一个古老文件」。
+- **截断只改变「谁进候选」，不改变删不删**：`readdir` 的顺序本身不保证按时间，截断后进候选的是任意子集；
+  但 `remove` 只有两个入口，都要先过 `ageMs > retainMs` 或 `ageMs > resumeAgeMs`，所以窗口内的文件即使被
+  截进来也只是 `kept += 1`，不会因为索引错位而消失。
+
+**「连续失败会一直报警」是错的。** `CHECKPOINT_WIRING_LIMITS.maxConsecutiveFailures = 3`（`wiring.ts:103`）：
+`writeOnce` 每次 catch 记一条 `checkpoint write failed for run …`（`:1391`）并把 `wiring.failures` 加一，
+`tick` 在 `failures >= 3` 时置 `writesStopped = true`、打**一条**
+`checkpoint writes for run … stopped after 3 consecutive failures; the run continues without further checkpoints`
+（`:1483`），此后 `tick` 直接 return，不再尝试也不再加日志。`main` 上同一段逻辑是 `:1384`/`:1391`。
+
+由此推出两条容易写错的事实：
+
+1. **停写之后文件会长期陈旧，而没有任何周期日志再说这件事。** 30 天规则因此必须只按年龄裁决：
+   「一个月还是活 run」不是某种被持续告警盯住的异常，而是「3 次失败后停写、run 还活着」的正常后果。
+2. **终态写仍然尝试。** `finish`/`unload` 走 `write(true)`（`:1576`、`:1592`），不经过 `tick` 的 `failures`
+   闸门；所以一个盘被写满的 run 结束时仍会试一次，失败则再记一条告警。`writesStopped` 只是 `stats` 上可读的
+   状态（`:1624`），不是「这个 run 从此一个字节都不写」。

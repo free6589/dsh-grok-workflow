@@ -10447,3 +10447,24 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | 状态 | PR #94 | open、未合并、未打 tag、未发版、未删分支 `CONFIRMED` |
 
 这一条的教训与上一条不同：上一条是「文档没跟上代码」，这一条是「文档把代码的充分条件写成了必要条件」。写失败的 run 一直活着是事实，但续跑窗口早就把它挡在重放之外 —— 把理由挂在「它不可能在跑」上，等于给一个假前提做担保。
+
+## 2026-12-02 — #94 复审第二轮：停写之后没有「每月都报警」（`refactor/issue-86/doc-drift` @ `1ff5a7fb`，PR #94）
+
+| state | command / evidence | result |
+| --- | --- | --- |
+| 缺陷 | PR #94 复审意见（Codex P1）与 `docs/ARCHITECTURE.md:864-868` 原文 | 原文把「30 天仍是活 run」写成「连续一个月每条写失败都有告警 → 实现异常、需告警关注」。这只在写失败无限重试时成立；实际是连续 3 次失败即停写，且停写只打一条日志 `CONFIRMED`（复审指出，源档复核） |
+| 机制核对 | `src/checkpoint/wiring.ts:103`、`:1384-1394`（`main` `5efca489`）与 #91 棚内 `edc73d00` 的 `:1476-1490` | `maxConsecutiveFailures = 3`；`writeOnce` 每次失败 `logger.warn("checkpoint write failed for run …")` 并 `failures += 1`；`tick` 在 `failures >= 3` 时置 `writesStopped = true`、打**一条** `checkpoint writes for run … stopped after 3 consecutive failures; the run continues without further checkpoints`，此后直接 return。所以「每月都报警」不成立，停写后该文件会**长期陈旧且无声** `CONFIRMED`（两个树双读） |
+| 一处纠偏 | 同上一行的 `write(true)` 路径（`finish` `:1576`、`unload` `:1592`） | 终态写不经过 `failures` 闸门，停写后 run 结束时仍会试一次写。因此没有把停写写成「这个 run 从此一个字节都不写」`CONFIRMED` |
+| 改法 | `docs/ARCHITECTURE.md`（8 行改 10 行，一条 bullet） | 「每月都报警」改为「连续 3 次失败后停写、只留一条 stopped 日志、此后该文件对整个 run 生命期陈旧」；并明写 30 天规则只按年龄裁决，不把 stale 文件说成有稳定告警盯着的异常。行号引用更新为 `:1391`（逐次告警）、`:1476`/`:1483`（计数闸门与一次性停写日志） |
+| 数值未动 | 同一段落 diff | 30 天 / 1 小时 / 128 软上限 / 7 天续跑窗口 / 4,096 截断失效五项数字与相互关系逐字保留；「未发布、随 #91 落地、0.13.73 及之前一律保留」原样未改 `CONFIRMED` |
+| 记忆面 | `docs/knowledge/RESEARCH.md` 新增一条 | 记保留策略四条边界（30 天按年龄、1 小时地板含 `*.tmp`、128 上限让位 7 天窗口、截断使计数失效）与「3 次失败停写」的两条推论；`STATE.md` / `HANDOFF.md` 未动（归 #90）`CONFIRMED` |
+| 文档守卫 | `npx vitest run test/docs-config-keys.spec.ts test/docs-architecture-version.spec.ts test/docs-version.spec.ts` | `3 files / 25 tests passed`（14 + 8 + 3），`EXIT=0`；无 release-relative 措辞、无 `Status (` 版本越界 `CONFIRMED` |
+| 类型 | `npm run typecheck` | `tsc -p tsconfig.json --noEmit`，无输出，`EXIT=0` `CONFIRMED` |
+| Lint | `npm run lint` | `0 warnings / 0 errors`，232 文件、96 规则，`EXIT=0` `CONFIRMED` |
+| 未做 | 隔离档案真机 soak | `NOT_RUN`：纯文档措辞与记忆条目，无运行时可观测面；live `~/.dsh` 未触碰、未重启服务 |
+| 未做 | `npm run build` / `npm run verify:lib` 本地 | `NOT_RUN`：只改 `docs/**`，无 `src/` 改动；`lib/` 字节一致由远端 CI 代跑 |
+| 状态 | PR #94 | open、未合并、未打 tag、未发版、未删分支；实推 commit 与 CI 结果见本轮回报（本文件不写会在推送后失效的预测值）`CONFIRMED` |
+
+这一轮的教训接着上一条：上一轮把理由挂在「它不可能在跑」上，这一轮把理由挂在「跑着就一定有告警」上 ——
+两个都是假前提。记录器对写失败的处理是有限次重试后放弃，放弃以后不再发声；30 天规则能成立，靠的是续跑窗口
+这条与 run 死活无关的判据，而不是任何关于告警的假设。
