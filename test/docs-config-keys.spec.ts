@@ -182,6 +182,10 @@ describe('both READMEs quote the fixed caps from the constants', () => {
     expect(readmes['README.md']).toContain(`configurable up to ${HARD_LIMITS.maxConcurrency}`)
     expect(readmes['README.zh-CN.md']).toContain(`默认并发数为 ${DEFAULT_MAX_CONCURRENCY}`)
     expect(readmes['README.zh-CN.md']).toContain(`最多可配置为 ${HARD_LIMITS.maxConcurrency}`)
+    const architecture = readFileSync(new URL('../docs/ARCHITECTURE.md', import.meta.url), 'utf8')
+    expect(architecture).toContain(`default ${DEFAULT_MAX_CONCURRENCY}, hard maximum ${HARD_LIMITS.maxConcurrency}`)
+    expect(architecture).toContain('`maxConcurrency` default ' + DEFAULT_MAX_CONCURRENCY + ' / hard maximum ' + HARD_LIMITS.maxConcurrency)
+    expect(architecture).not.toContain('default 3, hard maximum 6')
   })
 
   it('describes Guardian as non-destructive liveness monitoring', () => {
