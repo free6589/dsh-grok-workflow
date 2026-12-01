@@ -859,9 +859,13 @@ Once it lands, the sweep is the first adopted run in a process, once per directo
 path, and it can only remove something no reader would still want
 (`src/checkpoint/wiring.ts:1507`, `pruneCheckpoints` at `src/checkpoint/writer.ts:290`):
 
-- **Past 30 days it goes, whatever its status** (`retainMs`). A live run rewrites its file every
-  30 s, so a month-old checkpoint is certainly not one in flight; retention is deliberately wider
-  than the resume window so a file the sweep deletes is never one a resume scan would have taken.
+- **Past 30 days it goes, whatever its status** (`retainMs`). Retention is deliberately wider
+  than the resume window, so a file this old is one no resume scan would replay; that, not the
+  file being idle, is what makes the deletion safe. A live run rewrites its file every 30 s, so a
+  month-old checkpoint that still belongs to a run in flight means every rewrite has been failing
+  for a month — the writer reports each such failure as its own warning
+  (`checkpoint write failed for run …`, `src/checkpoint/wiring.ts:1391`), which makes that case an
+  implementation anomaly to alert on, not a state the sweep is built to keep.
 - **Under 1 hour nothing goes, for any reason** (`minAgeMs`). This is the floor that keeps a
   sweep from racing a live writer or emptying a burst of fresh runs; it is also how old a
   leftover `*.tmp` must be before it is treated as abandoned rather than in flight.

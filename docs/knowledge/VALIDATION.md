@@ -10430,3 +10430,20 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | 状态 | PR #94 | open、未合并、未打 tag、未发版、未删分支；live `~/.dsh` 未触碰 `CONFIRMED` |
 
 漂移成因：`docs/ARCHITECTURE.md` 的「用户可见面」段落在 #91 之前写就，写的是当时的真话；#91 改了行为却没有一段回来改这句话 —— 文档描述的是合并时的现实，不是将来的现实。修法是补上「未发布」这层限定，让同一句话在合并前后都不假。
+
+## 2026-12-02 — #94 复审：30 天规则的绝对措辞（`refactor/issue-86/doc-drift`，PR #94 复审修复）
+
+| state | command / evidence | result |
+| --- | --- | --- |
+| 缺陷 | PR #94 Codex 复审意见 | 原文「A live run rewrites its file every 30 s, so a month-old checkpoint is **certainly not one in flight**」把「不在飞行中」当成了删除前提：连续写失败的 run 仍在跑，文件 mtime 却会一直停在旧值，这句话因此不成立 `CONFIRMED`（复审指出，源档复核） |
+| 机制核对 | `src/checkpoint/writer.ts:179-232`、`:290-381`、`src/checkpoint/wiring.ts:567-660`、`:1374-1394`，均读 #91 棚内 `edc73d00` | ① 删除的安全性其实来自续跑窗口，不来自文件闲着：`retainMs` 30 天 > `resumeAgeMs` 7 天，`scanDirectory` 对 `now - mtimeMs > resumeAgeMs` 的候选直接 `continue`（只留一条 info），所以 30 天以上的文件无论 run 死活都不会被重放；② 写失败本身有独立告警：`writeOnce` 每次 catch 都 `logger.warn("checkpoint write failed for run …")`（`wiring.ts:1391`），所以「30 天仍是活 run」= 连续一个月写失败，是已有告警的实现异常，不是保留要维持的状态 `CONFIRMED` |
+| 改法 | `docs/ARCHITECTURE.md`（+6 −3，一条 bullet） | 把「certainly not one in flight」换成「按设计不是续跑候选，因为已过续跑窗口」；活 run 拥有 30 天旧文件改述为「连续一月写失败 → 每条写失败都有告警 → 实现异常、需告警关注」，不写成既成状态 `CONFIRMED` |
+| 数值未动 | 同段 diff | 30 天 / 1 小时 / 128 软上限 / 7 天窗口 / 4,096 截断失效五项数字与交互关系逐字保留；「未发布、随 #91 落地、0.13.73 及之前一律保留」原样未改，未改成既成事实 `CONFIRMED` |
+| 文档守卫 | `npx vitest run test/docs-config-keys.spec.ts test/docs-architecture-version.spec.ts test/docs-version.spec.ts` | `3 files / 25 tests passed`，`EXIT=0` `CONFIRMED` |
+| 类型 | `npm run typecheck` | `tsc -p tsconfig.json --noEmit`，`EXIT=0`，无输出 `CONFIRMED` |
+| Lint | `npm run lint` | `0 warnings / 0 errors`，232 文件，`EXIT=0` `CONFIRMED` |
+| 未做 | `npm run build` / `npm run verify:lib` / 全量 `npm run ci` 本地 | `NOT_RUN`：只改 `docs/**`，无 `src/` 改动，不牵动 `lib/`；全量门禁由远端 CI 在推送后跑 |
+| 未做 | 隔离档案真机 soak | `NOT_RUN`：纯文档措辞，无运行时可观测面；live `~/.dsh` 未触碰、未重启 3080 |
+| 状态 | PR #94 | open、未合并、未打 tag、未发版、未删分支 `CONFIRMED` |
+
+这一条的教训与上一条不同：上一条是「文档没跟上代码」，这一条是「文档把代码的充分条件写成了必要条件」。写失败的 run 一直活着是事实，但续跑窗口早就把它挡在重放之外 —— 把理由挂在「它不可能在跑」上，等于给一个假前提做担保。
