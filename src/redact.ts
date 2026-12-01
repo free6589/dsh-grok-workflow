@@ -85,11 +85,13 @@ function foldable(window: string): string {
 /**
  * The single source of truth for credential shapes.
  *
- * The generated workflow script cannot import host code, so `src/script.ts`
- * renders its prompt-side redactor from this list (see `redactionRulesSource`).
- * Adding a rule here therefore protects both the report boundary and the
- * verifier/retry prompts; `test/redact.spec.ts` asserts the two implementations
- * agree over one corpus so they cannot drift apart.
+ * The generated workflow script cannot import host code, so its prompt-side
+ * redactor is rendered from this list: `redactionRulesSource` is defined in
+ * `src/script-parts/params.ts` (re-exported by `src/script.ts`) and interpolated
+ * into the guest script by `src/script-parts/routing.ts`. Adding a rule here
+ * therefore protects both the report boundary and the verifier/retry prompts;
+ * `test/redact.spec.ts` asserts the two implementations agree over one corpus
+ * so they cannot drift apart.
  */
 export const REDACTION_RULES: readonly RedactionRule[] = [
   {
