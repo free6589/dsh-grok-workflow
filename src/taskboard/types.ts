@@ -34,9 +34,16 @@ export const TASKBOARD_STORE_FILE = 'store.jsonl' as const
 /**
  * Cross-process claim lock: every mutation takes an exclusive lock file for
  * the duration of re-read → apply → persist, so two workers cannot both
- * observe the same version and both write. A crashed holder leaves the lock
- * behind; an unreleased lock older than `defaultStaleMs` is treated as
- * abandoned and removed by the next writer.
+ * observe the same version and both write.
+ *
+ * The file records its owner as `{pid, nonce, startedAt, host}` — plus the
+ * kernel boot id and process start tick on Linux — because a PID alone is
+ * reused: a crashed writer's number can belong to an unrelated process by the
+ * time the next writer looks, and a live stranger would then hold the board
+ * forever. A reaper compares the recorded identity with the process that owns
+ * the number now and reclaims the lock only when they disagree. Locks from
+ * builds that stored a bare PID carry no identity to compare, so those are
+ * reclaimed once they are older than `defaultStaleMs`, with a warning.
  */
 export const TASKBOARD_LOCK = {
   /** How long a writer waits for the lock before failing with `io`. */
@@ -45,6 +52,8 @@ export const TASKBOARD_LOCK = {
   defaultStaleMs: 5_000,
   /** Delay between lock attempts while another writer holds it. */
   retryMs: 4,
+  /** Extra attempts to remove the lock file on release before warning. */
+  releaseAttempts: 2,
 } as const
 
 /** Lock file name inside the board directory (one per board). */
@@ -119,6 +128,12 @@ export interface CreateTaskInput {
 
 /** Optional per-call guard: the mutation applies only at this version. */
 export interface CasOptions {
+  /**
+   * The version the caller read. Omitted means "apply to whatever the row is
+   * now": the board re-reads under the lock, so the write lands on the current
+   * row instead of failing a stale read. Pass it when a stale read must fail
+   * (`version-conflict`) rather than be applied.
+   */
   expectedVersion?: number | undefined
 }
 

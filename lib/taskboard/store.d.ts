@@ -7,11 +7,16 @@
  *   dependency wiring. Workers (lower level) only move rows through the
  *   state machine. What is on disk decides who owns what — never memory.
  * - Task ids are globally unique per board; creating a duplicate id fails.
- * - Every mutation goes through compare-and-swap on `version`: the caller
- *   passes the version it read, the board applies the change only when the
- *   stored version still matches, and a mismatch fails with
- *   `TaskboardError('version-conflict')` carrying both versions. There is no
- *   last-writer-wins anywhere.
+ * - Mutations accept an optional compare-and-swap guard on `version`: when the
+ *   caller passes the version it read and the stored row has moved on, the
+ *   change is refused with `TaskboardError('version-conflict')` carrying both
+ *   versions. The guard is the caller's job. A mutation called without it is
+ *   applied to the row as it is on disk at that moment, so the board cannot
+ *   tell a stale read from a fresh one and does not claim to: an unguarded read
+ *   → mutate sequence is last-writer-wins on this axis. The in-tree dispatcher
+ *   session calls `claim`/`assign`/`requeue`/`blockTask` without a guard, so
+ *   its writes take the stored row rather than failing a stale read. Pass the
+ *   guard wherever a stale read must fail instead of being applied.
  * - The guard is checked against the file, not against a stale in-memory
  *   copy: each mutation takes the board's exclusive lock file, re-reads
  *   `store.jsonl`, checks the row against what is on disk, applies the
@@ -27,6 +32,14 @@
  *   `requeue` back into `pending` when the task was `blocked`/`failed`)
  *   refuses while any predecessor is missing or not `completed`, with
  *   `TaskboardError('dependency-blocked')` naming the unmet ids.
+ * - No cycles: `create` and `setDependencies` refuse wiring that would close
+ *   a dependency loop (`TaskboardError('dependency-cycle')`) and leave the
+ *   board untouched. A loop can never be claimed — every member waits on
+ *   another member — so it is refused at the write instead of becoming a
+ *   permanently stuck queue. A board that already holds one (written before
+ *   this check existed, or by hand) still loads, and `setDependencies` on one
+ *   of its members is how it is broken: only the new wiring is checked, so a
+ *   member can drop the edge that closes the loop.
  * - Every row — id, title, status, owner, blocked_by, version, timestamps,
  *   detail — is persisted to `store.jsonl`. Reopening the same directory
  *   recovers all of it, so a restart loses nothing.
@@ -42,18 +55,32 @@
  * Crash recovery, concretely: a process killed between the `*.tmp` write and
  * the rename leaves the previous `store.jsonl` authoritative and one hidden
  * temporary file behind, which no reader ever opens. A process killed while
- * holding the claim lock leaves the lock file behind; the next writer treats
- * an unreleased lock older than `lockStaleMs` (default 5 s) as abandoned,
- * removes it, and proceeds. A store whose last line was torn by a
- * non-atomic writer is refused with `TaskboardError('integrity')` rather
- * than silently dropped.
+ * holding the claim lock leaves the lock file behind; the next writer decides
+ * what that file is from the identity stamped inside it, and removes it only
+ * once the lock is older than `lockStaleMs` (default 5 s) and its owner is
+ * provably gone. A store whose last line was torn by a non-atomic writer is
+ * refused with `TaskboardError('integrity')` rather than silently dropped.
+ *
+ * Lock identity, concretely: the lock file holds `{pid, nonce, startedAt,
+ * host}` — plus the kernel boot id and the process start tick on Linux — so a
+ * PID that has since been reused by an unrelated process cannot hold the board
+ * hostage. A reaper compares the recorded identity with the process that now
+ * owns that number and reclaims the lock only when the two differ. A legacy
+ * lock that carries a bare PID has no identity to compare (a live unrelated
+ * process behind that number looks exactly like the real owner), so it is
+ * reclaimed by age alone with an explicit warning; that is what keeps an old
+ * bare-PID lock from blocking the board forever. Reclaiming and releasing both
+ * re-read the record first and check the nonce and the inode, so a fresh lock
+ * created in the window between inspection and removal is never deleted. A
+ * release that cannot remove the file retries and then warns instead of
+ * swallowing the failure.
  */
 import { type CloseOptions, type CreateTaskInput, type TaskboardOptions, type TaskRecord } from './types.js';
 export type { CloseOptions, CreateTaskInput, TaskRecord, TaskStatus, TaskboardOptions } from './types.js';
 export { TASKBOARD_LIMITS, TASKBOARD_LOCK, TASKBOARD_LOCK_FILE, TASKBOARD_SCHEMA, TASKBOARD_STORE_FILE } from './types.js';
 export { assertTaskRecord } from './types.js';
 /** Machine-readable failure reasons; every method throws only these. */
-export type TaskboardErrorCode = 'duplicate-id' | 'not-found' | 'version-conflict' | 'invalid-transition' | 'immutable' | 'dependency-blocked' | 'invalid-input' | 'too-large' | 'io' | 'integrity';
+export type TaskboardErrorCode = 'duplicate-id' | 'not-found' | 'version-conflict' | 'invalid-transition' | 'immutable' | 'dependency-blocked' | 'dependency-cycle' | 'invalid-input' | 'too-large' | 'io' | 'integrity';
 /** Error thrown by every `TaskBoard` failure, with a stable `code`. */
 export declare class TaskboardError extends Error {
     readonly code: TaskboardErrorCode;
@@ -63,10 +90,13 @@ export declare class TaskboardError extends Error {
     readonly actualVersion?: number | undefined;
     /** Dependency ids that are missing or not completed, for `dependency-blocked`. */
     readonly unmet?: readonly string[] | undefined;
+    /** The loop as `X -> Y -> X`, for `dependency-cycle`. */
+    readonly cycle?: readonly string[] | undefined;
     constructor(code: TaskboardErrorCode, message: string, extra?: {
         expectedVersion?: number | undefined;
         actualVersion?: number | undefined;
         unmet?: readonly string[] | undefined;
+        cycle?: readonly string[] | undefined;
     });
 }
 /** Returned alongside a snapshot so callers can distinguish stale reads. */
@@ -148,8 +178,21 @@ export declare class TaskBoard {
     /**
      * Replace one `pending` row's dependency list. Completed rows refuse
      * with `immutable`; re-claiming afterwards re-checks the new wiring.
+     * Wiring that would close a loop is refused with `dependency-cycle`, and
+     * a row that sits in a loop written by an older build can drop the edge
+     * that closes it here.
      */
     setDependencies(id: string, blockedBy: readonly string[], expectedVersion?: number): Promise<TaskRecord>;
+    /**
+     * Refuse `blockedBy` for `id` when it would close a dependency loop.
+     *
+     * Walk `blocked_by` from the proposed predecessors: reaching `id` means the
+     * new edge lands back on its own dependent, which no claim could ever start.
+     * Only the proposed wiring is checked against the stored graph, so breaking
+     * an existing loop (a shorter or empty list) stays possible. `seen` keeps the
+     * walk linear on a board that already holds a loop of its own.
+     */
+    private requireAcyclic;
     private requireDependencies;
     private mutate;
     /**
@@ -159,8 +202,36 @@ export declare class TaskBoard {
      * rewrite from two writers would silently drop one of them.
      */
     private withLock;
-    /** Remove a lock left by a crashed writer; a live owner is never stolen. */
+    /** Create the lock file exclusively and stamp it; `held` means someone got there first. */
+    private takeLock;
+    /**
+     * Remove our own lock file, retrying briefly and then warning.
+     *
+     * Release runs from a `finally`, so it cannot throw without replacing the
+     * error that caused the unwind. A failed removal is therefore reported, never
+     * swallowed, and never takes a peer's lock with it: the record is re-read
+     * first and a different nonce means someone legitimately owns the file now.
+     */
+    private releaseLock;
+    /**
+     * Remove a lock left by a crashed writer; a live owner is never stolen.
+     *
+     * The decision is made from the identity inside the file, not from the
+     * number alone: a PID that now belongs to an unrelated process cannot hold
+     * the board hostage. Locks written before the record existed carry a bare
+     * PID and no identity to compare, so they fall back to the mtime age (with a
+     * warning) — better a reclaimed lock than a board frozen forever by a
+     * recycled number.
+     */
     private clearAbandonedLock;
+    /**
+     * Delete a lock this writer judged abandoned, after confirming the file is
+     * still the one that was judged. A lock re-created in the meantime has a new
+     * nonce (and usually a new inode), so it survives; deleting it would hand a
+     * fresh writer's lock to a third party.
+     */
+    private reapLock;
+    private snapshotLock;
     private load;
     /**
      * Stamp `seq` onto rows that were written before the arrival marker existed.

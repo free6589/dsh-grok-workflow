@@ -571,24 +571,30 @@ describe('taskboard crash recovery', () => {
     expect((await openTaskboard(dir)).get('unlocked').status).toBe('pending')
   })
 
-  it('does not steal a live writer lock merely because its mtime is older than the stale window', async () => {
+  it('reclaims a bare-PID lock older than the stale window even while its number is a live process', async () => {
     const dir = join(scratch, 'live-stale-lock')
     const progress = join(scratch, 'live-stale-lock.log')
     const writer = spawnWriter(dir, 'hold-lock', progress)
     try {
-      await waitFor(async () => ((await progressLines(progress)) >= 1 ? true : undefined), 'the live held lock')
+      await waitFor(async () => ((await progressLines(progress)) >= 1 ? true : undefined), 'the held legacy lock')
 
-      const board = await openTaskboard(dir, { lockStaleMs: 20, lockTimeoutMs: 100 })
+      // The fixture stamps a bare PID — the shape an older build wrote. A live
+      // number behind such a lock proves nothing: it may be the crashed writer
+      // or an unrelated process that inherited the number, and the two cannot
+      // be told apart, so age is the only release rule. Holding out for a live
+      // PID is what used to freeze the board forever. A lock that does carry an
+      // identity record is never taken from a live owner; see
+      // `taskboard-owner.spec.ts`.
+      const board = await openTaskboard(dir, { lockStaleMs: 20, lockTimeoutMs: 1_000 })
       await new Promise((resolve) => setTimeout(resolve, 40))
-      const blocked = await board.create({ id: 'must-not-steal', title: 'Must not steal' }).catch((cause: unknown) => cause)
-
-      expect(isTaskboardError(blocked, 'io')).toBe(true)
-      expect((blocked as TaskboardError).message).toContain('held by another writer')
-      expect(await lockPresent(dir)).toBe(true)
+      const created = await board.create({ id: 'after-legacy-lock', title: 'After legacy lock' })
+      expect(created).toMatchObject({ status: 'pending', owner: null })
+      expect(await lockPresent(dir)).toBe(false)
     } finally {
       writer.child.kill('SIGKILL')
     }
     expect(await writer.done).toBe('SIGKILL')
+    expect((await openTaskboard(dir)).get('after-legacy-lock').status).toBe('pending')
   })
 
   it('keeps a fresh lock respected and fails the mutation when the wait runs out', async () => {

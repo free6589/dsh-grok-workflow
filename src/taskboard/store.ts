@@ -7,11 +7,16 @@
  *   dependency wiring. Workers (lower level) only move rows through the
  *   state machine. What is on disk decides who owns what — never memory.
  * - Task ids are globally unique per board; creating a duplicate id fails.
- * - Every mutation goes through compare-and-swap on `version`: the caller
- *   passes the version it read, the board applies the change only when the
- *   stored version still matches, and a mismatch fails with
- *   `TaskboardError('version-conflict')` carrying both versions. There is no
- *   last-writer-wins anywhere.
+ * - Mutations accept an optional compare-and-swap guard on `version`: when the
+ *   caller passes the version it read and the stored row has moved on, the
+ *   change is refused with `TaskboardError('version-conflict')` carrying both
+ *   versions. The guard is the caller's job. A mutation called without it is
+ *   applied to the row as it is on disk at that moment, so the board cannot
+ *   tell a stale read from a fresh one and does not claim to: an unguarded read
+ *   → mutate sequence is last-writer-wins on this axis. The in-tree dispatcher
+ *   session calls `claim`/`assign`/`requeue`/`blockTask` without a guard, so
+ *   its writes take the stored row rather than failing a stale read. Pass the
+ *   guard wherever a stale read must fail instead of being applied.
  * - The guard is checked against the file, not against a stale in-memory
  *   copy: each mutation takes the board's exclusive lock file, re-reads
  *   `store.jsonl`, checks the row against what is on disk, applies the
@@ -27,6 +32,14 @@
  *   `requeue` back into `pending` when the task was `blocked`/`failed`)
  *   refuses while any predecessor is missing or not `completed`, with
  *   `TaskboardError('dependency-blocked')` naming the unmet ids.
+ * - No cycles: `create` and `setDependencies` refuse wiring that would close
+ *   a dependency loop (`TaskboardError('dependency-cycle')`) and leave the
+ *   board untouched. A loop can never be claimed — every member waits on
+ *   another member — so it is refused at the write instead of becoming a
+ *   permanently stuck queue. A board that already holds one (written before
+ *   this check existed, or by hand) still loads, and `setDependencies` on one
+ *   of its members is how it is broken: only the new wiring is checked, so a
+ *   member can drop the edge that closes the loop.
  * - Every row — id, title, status, owner, blocked_by, version, timestamps,
  *   detail — is persisted to `store.jsonl`. Reopening the same directory
  *   recovers all of it, so a restart loses nothing.
@@ -42,15 +55,31 @@
  * Crash recovery, concretely: a process killed between the `*.tmp` write and
  * the rename leaves the previous `store.jsonl` authoritative and one hidden
  * temporary file behind, which no reader ever opens. A process killed while
- * holding the claim lock leaves the lock file behind; the next writer treats
- * an unreleased lock older than `lockStaleMs` (default 5 s) as abandoned,
- * removes it, and proceeds. A store whose last line was torn by a
- * non-atomic writer is refused with `TaskboardError('integrity')` rather
- * than silently dropped.
+ * holding the claim lock leaves the lock file behind; the next writer decides
+ * what that file is from the identity stamped inside it, and removes it only
+ * once the lock is older than `lockStaleMs` (default 5 s) and its owner is
+ * provably gone. A store whose last line was torn by a non-atomic writer is
+ * refused with `TaskboardError('integrity')` rather than silently dropped.
+ *
+ * Lock identity, concretely: the lock file holds `{pid, nonce, startedAt,
+ * host}` — plus the kernel boot id and the process start tick on Linux — so a
+ * PID that has since been reused by an unrelated process cannot hold the board
+ * hostage. A reaper compares the recorded identity with the process that now
+ * owns that number and reclaims the lock only when the two differ. A legacy
+ * lock that carries a bare PID has no identity to compare (a live unrelated
+ * process behind that number looks exactly like the real owner), so it is
+ * reclaimed by age alone with an explicit warning; that is what keeps an old
+ * bare-PID lock from blocking the board forever. Reclaiming and releasing both
+ * re-read the record first and check the nonce and the inode, so a fresh lock
+ * created in the window between inspection and removal is never deleted. A
+ * release that cannot remove the file retries and then warns instead of
+ * swallowing the failure.
  */
 
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises'
+import type { FileHandle } from 'node:fs/promises'
+import { hostname } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import {
   assertTaskRecord,
@@ -77,6 +106,7 @@ export type TaskboardErrorCode =
   | 'invalid-transition'
   | 'immutable'
   | 'dependency-blocked'
+  | 'dependency-cycle'
   | 'invalid-input'
   | 'too-large'
   | 'io'
@@ -91,11 +121,18 @@ export class TaskboardError extends Error {
   readonly actualVersion?: number | undefined
   /** Dependency ids that are missing or not completed, for `dependency-blocked`. */
   readonly unmet?: readonly string[] | undefined
+  /** The loop as `X -> Y -> X`, for `dependency-cycle`. */
+  readonly cycle?: readonly string[] | undefined
 
   constructor(
     code: TaskboardErrorCode,
     message: string,
-    extra?: { expectedVersion?: number | undefined, actualVersion?: number | undefined, unmet?: readonly string[] | undefined },
+    extra?: {
+      expectedVersion?: number | undefined
+      actualVersion?: number | undefined
+      unmet?: readonly string[] | undefined
+      cycle?: readonly string[] | undefined
+    },
   ) {
     super(message)
     this.name = 'TaskboardError'
@@ -103,6 +140,7 @@ export class TaskboardError extends Error {
     this.expectedVersion = extra?.expectedVersion
     this.actualVersion = extra?.actualVersion
     this.unmet = extra?.unmet
+    this.cycle = extra?.cycle
   }
 }
 
@@ -311,6 +349,10 @@ export class TaskBoard {
       if (this.tasks.size + 1 > TASKBOARD_LIMITS.maxTasks) {
         throw new TaskboardError('too-large', `board holds at most ${TASKBOARD_LIMITS.maxTasks} tasks`)
       }
+      // WHY a new row can still close a loop: `blocked_by` may name an id that
+      // does not exist yet, so an earlier row can be waiting on this very id —
+      // creating it with a dependency back onto that row would close the loop.
+      this.requireAcyclic(input.id, blockedBy)
       const stamped = nowIso()
       const task: TaskRecord = {
         id: input.id,
@@ -442,6 +484,9 @@ export class TaskBoard {
   /**
    * Replace one `pending` row's dependency list. Completed rows refuse
    * with `immutable`; re-claiming afterwards re-checks the new wiring.
+   * Wiring that would close a loop is refused with `dependency-cycle`, and
+   * a row that sits in a loop written by an older build can drop the edge
+   * that closes it here.
    */
   async setDependencies(id: string, blockedBy: readonly string[], expectedVersion?: number): Promise<TaskRecord> {
     const next = checkBlockedBy(blockedBy)
@@ -452,8 +497,56 @@ export class TaskBoard {
       if (task.status === 'completed') {
         throw new TaskboardError('immutable', `task ${id} is completed and cannot change`)
       }
+      this.requireAcyclic(id, next)
       return { ...task, blocked_by: next }
     })
+  }
+
+  /**
+   * Refuse `blockedBy` for `id` when it would close a dependency loop.
+   *
+   * Walk `blocked_by` from the proposed predecessors: reaching `id` means the
+   * new edge lands back on its own dependent, which no claim could ever start.
+   * Only the proposed wiring is checked against the stored graph, so breaking
+   * an existing loop (a shorter or empty list) stays possible. `seen` keeps the
+   * walk linear on a board that already holds a loop of its own.
+   */
+  private requireAcyclic(id: string, blockedBy: readonly string[]): void {
+    /** Id → the id we reached it from, so a loop can be reported as a path. */
+    const reachedFrom = new Map<string, string | undefined>()
+    const pending: string[] = []
+    for (const dep of blockedBy) {
+      if (reachedFrom.has(dep)) continue
+      reachedFrom.set(dep, undefined)
+      pending.push(dep)
+    }
+    let cursor = pending.pop()
+    while (cursor !== undefined) {
+      if (cursor === id) {
+        const cycle = [id]
+        let step = reachedFrom.get(id)
+        while (step !== undefined) {
+          cycle.push(step)
+          step = reachedFrom.get(step)
+        }
+        // Close the loop in the report: `id -> ... -> id` reads as the loop it is.
+        cycle.push(id)
+        throw new TaskboardError(
+          'dependency-cycle',
+          `task ${id} would close a dependency cycle: ${cycle.join(' -> ')}`,
+          { cycle },
+        )
+      }
+      const row = this.tasks.get(cursor)
+      if (row !== undefined) {
+        for (const dep of row.blocked_by) {
+          if (reachedFrom.has(dep)) continue
+          reachedFrom.set(dep, cursor)
+          pending.push(dep)
+        }
+      }
+      cursor = pending.pop()
+    }
   }
 
   private requireDependencies(task: TaskRecord): void {
@@ -509,22 +602,14 @@ export class TaskBoard {
    */
   private async withLock<T>(work: () => Promise<T>): Promise<T> {
     await mkdir(this.dir, { recursive: true })
+    // One record per acquisition: the nonce is how this writer recognises its
+    // own lock at release time, and how a peer tells a fresh lock from the one
+    // it inspected. Resolved before the create so a crash between create and
+    // write is not stretched by a procfs read.
+    const owner = await lockOwnerRecord()
     const deadline = Date.now() + this.lockTimeoutMs
     for (;;) {
-      let acquired = false
-      try {
-        const handle = await open(this.lockFile, 'wx')
-        try {
-          await handle.writeFile(`${process.pid}\n`, 'utf8')
-        } finally {
-          await handle.close()
-        }
-        acquired = true
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException)?.code
-        if (code !== 'EEXIST') {
-          throw new TaskboardError('io', `taskboard lock failed: ${describe(error)}`)
-        }
+      if (await this.takeLock(owner) === 'held') {
         if (await this.clearAbandonedLock()) continue
         if (Date.now() >= deadline) {
           throw new TaskboardError(
@@ -533,55 +618,173 @@ export class TaskBoard {
           )
         }
         await sleep(TASKBOARD_LOCK.retryMs)
+        continue
       }
-      if (!acquired) continue
       try {
         return await work()
       } finally {
-        await rm(this.lockFile, { force: true }).catch(() => undefined)
+        await this.releaseLock(owner)
       }
     }
   }
 
-  /** Remove a lock left by a crashed writer; a live owner is never stolen. */
-  private async clearAbandonedLock(): Promise<boolean> {
+  /** Create the lock file exclusively and stamp it; `held` means someone got there first. */
+  private async takeLock(owner: LockRecord): Promise<'acquired' | 'held'> {
+    let handle: FileHandle
     try {
-      const info = await stat(this.lockFile)
-      let ownerPid: number | undefined
-      try {
-        const text = await readFile(this.lockFile, 'utf8')
-        const parsed = Number.parseInt(text.trim(), 10)
-        if (Number.isSafeInteger(parsed) && parsed > 0) ownerPid = parsed
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return true
-        throw new TaskboardError('io', `taskboard lock owner check failed: ${describe(error)}`)
-      }
-
-      // A stale mtime is only evidence that the owner stopped refreshing the file; it is
-      // not proof that the owner is dead. The lock file records the writer PID, so check
-      // liveness before reclaiming it. EPERM means the process exists but is not signalable.
-      if (ownerPid !== undefined) {
-        try {
-          process.kill(ownerPid, 0)
-          return false
-        } catch (error) {
-          const code = (error as NodeJS.ErrnoException)?.code
-          if (code === 'EPERM') return false
-          if (code !== 'ESRCH') {
-            throw new TaskboardError('io', `taskboard lock owner check failed: ${describe(error)}`)
-          }
-        }
-      }
-
-      if (Date.now() - info.mtimeMs < this.lockStaleMs) return false
-      await rm(this.lockFile, { force: true })
-      return true
+      handle = await open(this.lockFile, 'wx')
     } catch (error) {
-      // Vanished between the failed open and this stat: the lock is already gone.
+      if ((error as NodeJS.ErrnoException)?.code === 'EEXIST') return 'held'
+      throw new TaskboardError('io', `taskboard lock failed: ${describe(error)}`)
+    }
+    let failure: unknown
+    try {
+      await handle.writeFile(`${JSON.stringify(owner)}\n`, 'utf8')
+    } catch (error) {
+      failure = error
+    }
+    try {
+      await handle.close()
+    } catch (error) {
+      failure ??= error
+    }
+    if (failure === undefined) return 'acquired'
+    // The file is ours but unstamped: drop it rather than leave a lock nobody
+    // owns behind until it ages out.
+    await this.releaseLock(owner)
+    throw new TaskboardError('io', `taskboard lock failed: ${describe(failure)}`)
+  }
+
+  /**
+   * Remove our own lock file, retrying briefly and then warning.
+   *
+   * Release runs from a `finally`, so it cannot throw without replacing the
+   * error that caused the unwind. A failed removal is therefore reported, never
+   * swallowed, and never takes a peer's lock with it: the record is re-read
+   * first and a different nonce means someone legitimately owns the file now.
+   */
+  private async releaseLock(owner: LockRecord): Promise<void> {
+    for (let attempt = 0; ; attempt += 1) {
+      let text: string
+      try {
+        text = await readFile(this.lockFile, 'utf8')
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return
+        text = ''
+      }
+      const current = parseLockRecord(text)
+      if (current !== undefined && !sameLockRecord(current, owner)) {
+        warnLock(
+          'release-skipped',
+          `taskboard lock ${this.lockFile} belongs to another writer now (pid ${current.pid}); this release leaves it alone`,
+        )
+        return
+      }
+      if (current === undefined && text.trim() !== '') {
+        // A non-empty file that is not a readable record is not provably ours.
+        // Leaving it (it ages out) is cheaper than deleting a peer's lock that
+        // was caught mid-write.
+        warnLock(
+          'release-skipped',
+          `taskboard lock ${this.lockFile} does not hold a record this release wrote; leaving it for the age rule`,
+        )
+        return
+      }
+      try {
+        await rm(this.lockFile, { force: true })
+        return
+      } catch (error) {
+        if (attempt >= TASKBOARD_LOCK.releaseAttempts) {
+          warnLock(
+            'release-failed',
+            `taskboard lock ${this.lockFile} could not be removed after ${TASKBOARD_LOCK.releaseAttempts + 1} attempts (${describe(error)}); the next writer reclaims it once it is older than ${this.lockStaleMs} ms`,
+          )
+          return
+        }
+        await sleep(TASKBOARD_LOCK.retryMs)
+      }
+    }
+  }
+
+  /**
+   * Remove a lock left by a crashed writer; a live owner is never stolen.
+   *
+   * The decision is made from the identity inside the file, not from the
+   * number alone: a PID that now belongs to an unrelated process cannot hold
+   * the board hostage. Locks written before the record existed carry a bare
+   * PID and no identity to compare, so they fall back to the mtime age (with a
+   * warning) — better a reclaimed lock than a board frozen forever by a
+   * recycled number.
+   */
+  private async clearAbandonedLock(): Promise<boolean> {
+    let seen: LockSnapshot
+    try {
+      seen = await this.snapshotLock()
+    } catch (error) {
+      // Vanished between the failed open and this read: the lock is already gone.
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return true
       if (error instanceof TaskboardError) throw error
       throw new TaskboardError('io', `taskboard lock check failed: ${describe(error)}`)
     }
+    const record = parseLockRecord(seen.text)
+    const age = Date.now() - seen.mtimeMs
+    const aged = age >= this.lockStaleMs
+    if (record === undefined) {
+      // A bare PID (or an unreadable record) cannot be attributed to a process,
+      // so a live number proves nothing. Age is the only rule available.
+      if (!aged) return false
+      warnLock(
+        'legacy-lock',
+        `taskboard lock ${this.lockFile} carries no owner identity; reclaiming it after ${Math.round(age)} ms (stale window ${this.lockStaleMs} ms). A bare-PID lock cannot be told apart from its reuse by another process`,
+      )
+      return this.reapLock(undefined, seen)
+    }
+    const state = await lockOwnerState(record)
+    if (state === 'live') return false
+    if (state === 'unknown') {
+      // Another host, or an identity the OS would not let us verify: the lock
+      // is not provably held, but it is not provably abandoned either, so it
+      // is released only when it is old enough to be a crash artifact.
+      if (!aged) return false
+      warnLock(
+        'unverified-lock',
+        `taskboard lock ${this.lockFile} cannot be checked from this host; reclaiming it after ${Math.round(age)} ms (stale window ${this.lockStaleMs} ms)`,
+      )
+      return this.reapLock(record, seen)
+    }
+    // The recorded owner is provably gone: this lock is a crash artifact right
+    // now, so it is not held hostage until its mtime ages out.
+    return this.reapLock(record, seen)
+  }
+
+  /**
+   * Delete a lock this writer judged abandoned, after confirming the file is
+   * still the one that was judged. A lock re-created in the meantime has a new
+   * nonce (and usually a new inode), so it survives; deleting it would hand a
+   * fresh writer's lock to a third party.
+   */
+  private async reapLock(record: LockRecord | undefined, seen: LockSnapshot): Promise<boolean> {
+    let current: LockSnapshot
+    try {
+      current = await this.snapshotLock()
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return true
+      throw new TaskboardError('io', `taskboard lock check failed: ${describe(error)}`)
+    }
+    if (current.ino !== seen.ino || current.dev !== seen.dev) return false
+    const reparsed = parseLockRecord(current.text)
+    const same = record === undefined
+      ? current.text === seen.text
+      : reparsed !== undefined && sameLockRecord(reparsed, record)
+    if (!same) return false
+    await rm(this.lockFile, { force: true })
+    return true
+  }
+
+  private async snapshotLock(): Promise<LockSnapshot> {
+    const info = await stat(this.lockFile)
+    const text = await readFile(this.lockFile, 'utf8')
+    return { text, ino: info.ino, dev: info.dev, mtimeMs: info.mtimeMs }
   }
 
   private async load(): Promise<void> {
@@ -715,6 +918,188 @@ function checkLockMs(name: string, value: number | undefined, fallback: number):
     throw new TaskboardError('invalid-input', `${name} must be a non-negative number of milliseconds`)
   }
   return value
+}
+
+/** The identity stamped into the claim lock, so a PID number is not the whole story. */
+interface LockRecord {
+  /** Owner process id. */
+  pid: number
+  /** Per-acquisition random marker; a re-read with a different nonce is a different writer. */
+  nonce: string
+  /** Owner process start time (epoch ms), compared with this process's own start. */
+  startedAt: number
+  /** Owner host name; a lock from another host cannot be checked by PID here. */
+  host: string
+  /** Linux kernel boot id of the owner, when procfs is readable. */
+  bootId?: string | undefined
+  /** Linux process start tick (field 22 of `/proc/<pid>/stat`) of the owner. */
+  startTicks?: string | undefined
+}
+
+/** One read of the lock file: its bytes plus the identity that says "this exact file". */
+interface LockSnapshot {
+  text: string
+  ino: number
+  dev: number
+  mtimeMs: number
+}
+
+/**
+ * This process's start time, from its own uptime. Only ever compared with
+ * values this process wrote, so the small clock skew that comes with an
+ * imprecise uptime cannot move it far enough to matter (see the tolerance).
+ */
+const SELF_STARTED_AT = Date.now() - Math.round(process.uptime() * 1000)
+
+/** Allowance when comparing our own recorded start time with the live estimate. */
+const SELF_START_TOLERANCE_MS = 2_000
+
+const SELF_HOST = hostname()
+
+/** The record this process writes into a lock file; a fresh nonce per acquisition. */
+async function lockOwnerRecord(): Promise<LockRecord> {
+  const identity = await procIdentity(process.pid)
+  return {
+    pid: process.pid,
+    nonce: randomBytes(9).toString('hex'),
+    startedAt: SELF_STARTED_AT,
+    host: SELF_HOST,
+    ...(identity === undefined || identity === 'gone'
+      ? {}
+      : { bootId: identity.bootId, startTicks: identity.startTicks }),
+  }
+}
+
+/**
+ * Parse a lock file's bytes.
+ *
+ * `undefined` means "no identity": a bare PID written by an older build, an
+ * empty file caught between create and write, or a record that does not carry
+ * every field. Callers treat that as unattributable rather than guessing.
+ */
+function parseLockRecord(text: string): LockRecord | undefined {
+  const trimmed = text.trim()
+  // A bare PID is valid JSON too (`JSON.parse('123')` is 123), so only an
+  // object is treated as a record and everything else as a legacy lock.
+  if (!trimmed.startsWith('{')) return undefined
+  let candidate: unknown
+  try {
+    candidate = JSON.parse(trimmed)
+  } catch {
+    return undefined
+  }
+  if (typeof candidate !== 'object' || candidate === null || Array.isArray(candidate)) return undefined
+  const value = candidate as Record<string, unknown>
+  const pid = value['pid']
+  const nonce = value['nonce']
+  const startedAt = value['startedAt']
+  const host = value['host']
+  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return undefined
+  if (typeof nonce !== 'string' || nonce === '') return undefined
+  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt) || startedAt <= 0) return undefined
+  if (typeof host !== 'string' || host === '') return undefined
+  const bootId = typeof value['bootId'] === 'string' ? value['bootId'] : undefined
+  const startTicks = typeof value['startTicks'] === 'string' ? value['startTicks'] : undefined
+  return {
+    pid,
+    nonce,
+    startedAt,
+    host,
+    ...(bootId === undefined ? {} : { bootId }),
+    ...(startTicks === undefined ? {} : { startTicks }),
+  }
+}
+
+/** True when two records describe the same acquisition (every field agrees). */
+function sameLockRecord(left: LockRecord, right: LockRecord): boolean {
+  return (
+    left.pid === right.pid &&
+    left.nonce === right.nonce &&
+    left.startedAt === right.startedAt &&
+    left.host === right.host &&
+    left.bootId === right.bootId &&
+    left.startTicks === right.startTicks
+  )
+}
+
+/**
+ * What the process that owns `record.pid` is, now.
+ *
+ * `live` — the recorded owner is still running; the lock must not be touched.
+ * `dead` — that process is provably gone (or its number belongs to a different
+ * process now); the lock is a crash artifact. `unknown` — the host differs, or
+ * the OS refused to answer, and no conclusion is drawn.
+ *
+ * Known limit, off Linux: procfs is where a foreign PID's birth identity comes
+ * from, so on another platform a reused number that is alive is answered `live`
+ * (fail closed — a stranger's lock is never stolen). Such a lock then blocks
+ * until it is removed by hand; the platform has no identity to compare.
+ */
+async function lockOwnerState(record: LockRecord): Promise<'live' | 'dead' | 'unknown'> {
+  if (record.host !== SELF_HOST) return 'unknown'
+  if (record.pid === process.pid) {
+    // Ours? Then we know our own start time without asking the OS. A matching
+    // start time means another mutation in this process is mid-flight; a
+    // different one means this number belonged to an earlier, dead process.
+    return Math.abs(record.startedAt - SELF_STARTED_AT) <= SELF_START_TOLERANCE_MS ? 'live' : 'dead'
+  }
+  if (record.bootId !== undefined && record.startTicks !== undefined) {
+    const current = await procIdentity(record.pid)
+    if (current === 'gone') return 'dead'
+    if (current !== undefined) {
+      // Same number, different process birth: the recorded owner is gone and
+      // its number has been reused, so the lock is abandoned.
+      return current.bootId === record.bootId && current.startTicks === record.startTicks ? 'live' : 'dead'
+    }
+    // Procfs unreadable for another reason: fall through to signals.
+  }
+  try {
+    process.kill(record.pid, 0)
+    return 'live'
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code
+    if (code === 'ESRCH') return 'dead'
+    // EPERM: the process exists but cannot be signalled. Anything else is an
+    // answer we do not understand, so the lock is left alone.
+    return code === 'EPERM' ? 'live' : 'unknown'
+  }
+}
+
+/**
+ * Kernel boot id and process start tick, which together identify one process
+ * lifetime on Linux; a bare PID does not. `gone` when the process no longer
+ * exists, `undefined` when the answer is unavailable (other platforms,
+ * unreadable procfs).
+ */
+async function procIdentity(pid: number): Promise<{ bootId: string; startTicks: string } | 'gone' | undefined> {
+  if (process.platform !== 'linux') return undefined
+  let statText: string
+  try {
+    statText = await readFile(`/proc/${pid}/stat`, 'utf8')
+  } catch (error) {
+    return (error as NodeJS.ErrnoException)?.code === 'ENOENT' ? 'gone' : undefined
+  }
+  // `comm` is parenthesised and may itself contain spaces or ')', so the fields
+  // only line up after its last closing parenthesis. Field 22 (starttime) is
+  // then index 19 of what follows.
+  const close = statText.lastIndexOf(')')
+  if (close < 0) return undefined
+  const fields = statText.slice(close + 1).trim().split(/\s+/)
+  const startTicks = fields[19]
+  if (startTicks === undefined || !/^\d+$/.test(startTicks)) return undefined
+  let bootId: string
+  try {
+    bootId = (await readFile('/proc/sys/kernel/random/boot_id', 'utf8')).trim()
+  } catch {
+    return undefined
+  }
+  if (bootId === '') return undefined
+  return { bootId, startTicks }
+}
+
+/** Report a lock decision the operator may need to know about, without failing the caller. */
+function warnLock(code: string, message: string): void {
+  process.emitWarning(message, { type: 'TaskboardLockWarning', code })
 }
 
 function sleep(ms: number): Promise<void> {
