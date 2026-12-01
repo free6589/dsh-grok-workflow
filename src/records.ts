@@ -857,7 +857,9 @@ export function releasePendingEngineSpawn(parentId: string): void {
     return
   }
   pendingSpawns.delete(parentId)
-  for (const listener of [...pendingSpawnReleaseListeners]) {
+  // A snapshot, not the live set: a listener that unsubscribes another must not
+  // change the iteration this release is walking.
+  for (const listener of Array.from(pendingSpawnReleaseListeners)) {
     try {
       listener(parentId)
     } catch {

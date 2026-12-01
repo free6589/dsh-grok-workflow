@@ -404,7 +404,9 @@ describe('机器台账：每一行说清一件已经发生的事', () => {
     // surrogate (rendered as �) behind.
     const MARKER = '[output truncated; see the canonical structured result for full details]'
     const mk = (tasks: WorkflowReport['tasks']): WorkflowReport => {
-      const planTasks = tasks.map(({ status, attempts, error, ...rest }) => rest)
+      // Alias, do not rename: the three keys must leave `rest`, and renaming a
+      // binding would put the key back into it.
+      const planTasks = tasks.map(({ status: _status, attempts: _attempts, error: _error, ...rest }) => rest)
       return assertWorkflowReport({
         schemaVersion: 'grok-workflow/v1',
         status: 'partial',

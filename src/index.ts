@@ -2,7 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { DEFAULT_ITERATE_TEMPLATE, FIXED_HISTORY_CHARS, FIXED_HISTORY_TURNS, FIXED_UNLOAD_DRAIN_MS,
-  FIXED_UNLOAD_DRAIN_QUIET_MS, FIXED_UNLOAD_DRAIN_STEP_MS, MAX_TIMER_DELAY_MS, createConfigReader, describeResolvedConfig,
+  FIXED_UNLOAD_DRAIN_QUIET_MS, FIXED_UNLOAD_DRAIN_STEP_MS, createConfigReader, describeResolvedConfig,
   limitOverrunWarning, removedKeyWarning, repairLimitOverruns, repairSynthesisInconsistency, resolveConfig, snapshotConfig,
   takeLimitOverruns, takeRemovedKeys } from './config.js'
 import { describeSurface, validateRoutes } from './settings.js'
@@ -33,7 +33,7 @@ import type { BackgroundRunView } from './background.js'
 import { externalSubagentLabel } from './naming.js'
 import { installExternalBridge } from './external.js'
 import type { ExternalBridgeHost } from './external.js'
-import type { GrokWorkflowConfig, ResolvedConfig, TaskInput, WorkflowReport } from './types.js'
+import type { GrokWorkflowConfig, ResolvedConfig, TaskInput } from './types.js'
 import { installUpdateRoute } from './update-surface.js'
 import type { UpdateHostContext } from './update-surface.js'
 

@@ -255,11 +255,13 @@ describe('chat task list: a finished subtask stays clickable', () => {
     expect(nodes.find(node => node.props['data-phase-title'] === true)?.props['title']).toBe(phases[0]!.phase)
     expect(nodes.find(node => node.props['data-member-label'] === true)?.props['title']).toBe(phases[0]!.members[0]!.label)
     const memberStatus = nodes.find(node => node.props['data-member-status-text'] === true)
-    expect(typeof memberStatus?.props['title']).toBe('string')
-    expect((memberStatus?.props['title'] as string).length).toBeGreaterThan(0)
+    const memberTitle = memberStatus?.props['title']
+    expect(typeof memberTitle).toBe('string')
+    expect((memberTitle as string).length).toBeGreaterThan(0)
     const runStatus = nodes.find(node => node.props['data-run-status-text'] === true)
-    expect(typeof runStatus?.props['title']).toBe('string')
-    expect((runStatus?.props['title'] as string).length).toBeGreaterThan(0)
+    const runTitle = runStatus?.props['title']
+    expect(typeof runTitle).toBe('string')
+    expect((runTitle as string).length).toBeGreaterThan(0)
   })
   it('keeps the link on a completed subtask (the reported regression)', () => {
     const { rows } = render(runData('completed', 'completed'))

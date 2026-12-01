@@ -17,7 +17,7 @@ interface PanelSubtask { taskId: string, taskNumber?: number, seq: number, leg?:
 interface PanelNode { id: string, kind: string, level: number, label: string, state: string, current: boolean, calls: ProgressMember[], openable: boolean, subtask?: PanelSubtask }
 interface PanelGraph { state: string, mermaid: string, nodes: PanelNode[], edges: Array<{ from: string, to: string, kind: string }>, headline: { at: number, total: number, remaining: number }, at: number, total: number, remaining: number, stuck?: { nodeId: string, at: number, kind: string } }
 interface Bundle { GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }, GROK_WORKFLOW_PROGRESS: { derivePanelGraph: (run: ProgressRun, t?: Translator) => PanelGraph } }
-let rendering: { index: number, cells: unknown[] } | undefined
+const rendering: { index: number, cells: unknown[] } | undefined = undefined
 function loadBundle(): Bundle {
   let registration: { id: string, factory: (require: (id: string) => unknown) => Bundle } | undefined
   const record = globalThis as unknown as { window?: { __ModuleLoader__?: { load(spec: never): void } } | undefined }

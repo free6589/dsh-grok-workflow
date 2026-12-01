@@ -156,7 +156,9 @@ interface Bundle {
 }
 
 type Cells = { index: number, cells: unknown[] }
-let rendering: Cells | undefined
+// Never assigned: the fake useState below reads it only to decide which branch a
+// real render would take, and every case here renders the unassigned branch.
+const rendering: Cells | undefined = undefined
 
 function loadBundle(): Bundle {
   let registration: { id: string, factory: (require: (id: string) => unknown) => Bundle } | undefined
