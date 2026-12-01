@@ -20,14 +20,18 @@ import { describe, expect, it } from 'vitest'
 import {
   handleUpdateRoute,
   installUpdateRoute,
+  RELEASE_CACHE_TTL_MS,
   releaseSpec,
+  releaseTagCache,
   RELEASE_TAG_PATTERN,
   UPDATE_BUNDLE_NAME,
+  UPDATE_CACHE_ENV,
   UPDATE_REPO,
   UPDATE_ROUTE_METHODS,
   UPDATE_ROUTE_PATH,
 } from '../src/update-surface.js'
 import type {
+  ReleaseTagCache,
   UpdateHostContext,
   UpdateInstallOptions,
   UpdatePluginManager,
@@ -138,6 +142,7 @@ function fakeManager(options: {
 interface DepsOptions {
   manager?: UpdatePluginManager
   discover?: () => Promise<readonly string[] | undefined>
+  updateCache?: ReleaseTagCache
   connection?: { requestRejection(request: unknown): number | undefined }
   logger?: unknown
 }
@@ -146,6 +151,7 @@ function deps(options: DepsOptions = {}): UpdateRouteDeps {
   return {
     ...options.manager === undefined ? {} : { pluginManager: options.manager },
     discover: options.discover ?? (async () => ['v0.13.31', 'v0.13.32']),
+    ...options.updateCache === undefined ? {} : { updateCache: options.updateCache },
     ...options.connection === undefined ? {} : { connection: options.connection },
     ...options.logger === undefined ? {} : { logger: options.logger as never },
   }
@@ -520,6 +526,257 @@ describe('install: one POST, one spec the route builds itself', () => {
     expect(result.json).toMatchObject({ ok: false, code: 'update/unavailable' })
     // The answer keeps the fallback the card offers, so a terminal is one copy away.
     expect(String(result.json?.error)).toContain('dsh plugin')
+  })
+})
+
+/* ------------------------------- a release published inside the cache window -- */
+
+/**
+ * The refusal #92 names: the tag list is cached for a minute, a release lands inside
+ * that window, and a POST install is refused because the *snapshot* predates the
+ * release. A cached list cannot tell "not published" from "not published when I
+ * looked", so the route confirms a missing tag with one lookup that steps over the
+ * cache, and only a successful re-read that still lacks it may answer `unknown-tag`.
+ */
+describe('a cached tag list can never refuse a release that exists', () => {
+  it('installs a release published inside the cache window, after one forced re-read', async () => {
+    let now = 1_000
+    let live: readonly string[] = ['v0.13.31']
+    let reads = 0
+    const lookup = async (): Promise<readonly string[] | undefined> => {
+      reads += 1
+      return live
+    }
+    const cache = releaseTagCache({ read: lookup, now: () => now })
+    // The snapshot the card's status poll took, before the release existed.
+    expect(await cache.read()).toEqual(['v0.13.31'])
+    live = ['v0.13.31', 'v0.13.32']
+    const { manager, state } = fakeManager()
+    const installed = await call(
+      deps({ manager, discover: lookup, updateCache: cache }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(installed.status).toBe(200)
+    expect(installed.json).toMatchObject({ ok: true, installed: { from: '0.13.31', to: '0.13.32' } })
+    expect(state.installs).toHaveLength(1)
+    expect(state.installs[0]!.spec).toBe(`github:${UPDATE_REPO}#v0.13.32`)
+    // One read for the snapshot and exactly one stepping over the cache.
+    expect(reads).toBe(2)
+    // The fresh list is what the rest of the cache window serves: a status read inside
+    // the TTL now sees the release without another lookup.
+    expect(cache.get()).toEqual(['v0.13.31', 'v0.13.32'])
+    const status = statusOf(await call(
+      deps({ manager, discover: lookup, updateCache: cache }),
+      'GET',
+      undefined,
+      STATUS_URL,
+    ))
+    expect(status.latest).toBe('0.13.32')
+    expect(reads).toBe(2)
+  })
+
+  it('refuses a tag the re-read list still does not contain', async () => {
+    let now = 1_000
+    let reads = 0
+    const lookup = async (): Promise<readonly string[]> => {
+      reads += 1
+      return ['v0.13.31']
+    }
+    const cache = releaseTagCache({ read: lookup, now: () => now })
+    await cache.read()
+    const { manager, state } = fakeManager()
+    const refused = await call(
+      deps({ manager, discover: lookup, updateCache: cache }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(refused.status).toBe(409)
+    expect(refused.json).toMatchObject({ ok: false, code: 'update/unknown-tag', rolledBack: false })
+    expect(state.installs).toHaveLength(0)
+    expect(reads).toBe(2)
+    // The line it hands back names the newest release that does exist, never the tag
+    // that does not.
+    expect(String(refused.json?.command)).toContain('#v0.13.31')
+    expect(String(refused.json?.command)).not.toContain('#v0.13.32')
+  })
+
+  it('answers update/discover, not "unknown tag", when the re-read cannot be read', async () => {
+    const cache = releaseTagCache({ read: async () => ['v0.13.31'], now: () => 1_000 })
+    await cache.read()
+    const { manager, state } = fakeManager()
+    const refused = await call(
+      deps({ manager, discover: async () => undefined, updateCache: cache }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(refused.status).toBe(503)
+    expect(refused.json).toMatchObject({ ok: false, code: 'update/discover', rolledBack: false })
+    expect(String(refused.json?.error)).toContain('could not be re-read')
+    // With no list to confirm against, the command is pinned to the tag that was asked for.
+    expect(String(refused.json?.command)).toContain(`github:${UPDATE_REPO}#v0.13.32`)
+    expect(state.installs).toHaveLength(0)
+    // A failed read is never stored: the snapshot is unchanged, not replaced by a miss.
+    expect(cache.get()).toEqual(['v0.13.31'])
+  })
+
+  it('trusts a list this request read from the network: no second lookup', async () => {
+    let reads = 0
+    const lookup = async (): Promise<readonly string[]> => {
+      reads += 1
+      return ['v0.13.31']
+    }
+    const { manager, state } = fakeManager()
+    const refused = await call(
+      deps({ manager, discover: lookup }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(refused.status).toBe(409)
+    expect(refused.json).toMatchObject({ ok: false, code: 'update/unknown-tag' })
+    expect(reads).toBe(1)
+    expect(state.installs).toHaveLength(0)
+  })
+
+  it('does not re-read twice when the cache had already expired', async () => {
+    let now = 1_000
+    let reads = 0
+    const lookup = async (): Promise<readonly string[]> => {
+      reads += 1
+      return ['v0.13.31']
+    }
+    const cache = releaseTagCache({ read: lookup, now: () => now })
+    await cache.read()
+    now += RELEASE_CACHE_TTL_MS + 1
+    const { manager } = fakeManager()
+    const refused = await call(
+      deps({ manager, discover: lookup, updateCache: cache }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(refused.status).toBe(409)
+    expect(refused.json).toMatchObject({ code: 'update/unknown-tag' })
+    // The expired cache refilled from the network for this request, so its answer is
+    // already the network's: one refill, and no second lookup behind it.
+    expect(reads).toBe(2)
+  })
+})
+
+/* ------------------------------------------- the failure answer's command line -- */
+
+describe('every upgrade refusal names the copy-paste line that is still valid', () => {
+  it('pins the newest release when the requested tag is refused as not newer', async () => {
+    const { manager, state } = fakeManager({
+      rows: [{ name: UPDATE_BUNDLE_NAME, version: '0.13.32' }],
+    })
+    const refused = await call(
+      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32'] }),
+      'POST',
+      { action: 'install', tag: 'v0.13.31' },
+    )
+    expect(refused.status).toBe(409)
+    expect(refused.json).toMatchObject({ ok: false, code: 'update/not-newer' })
+    // The target and the newest release differ here, and the line follows the newest:
+    // re-running the refused install would be refused again.
+    expect(String(refused.json?.command)).toContain('#v0.13.32')
+    expect(String(refused.json?.command)).not.toContain('#v0.13.31')
+    expect(state.installs).toHaveLength(0)
+  })
+
+  it('pins the newest release, not the tag that failed, when the install does not land', async () => {
+    const { manager, state } = fakeManager({
+      onInstall: () => { throw new Error('pnpm exited 1') },
+    })
+    const failed = await call(
+      deps({ manager, discover: async () => ['v0.13.31', 'v0.13.32', 'v0.13.33'] }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(failed.status).toBe(502)
+    expect(failed.json).toMatchObject({ ok: false, code: 'update/install', rolledBack: false })
+    expect(String(failed.json?.command)).toContain('#v0.13.33')
+    expect(state.installs).toHaveLength(1)
+  })
+
+  it('names the newest release it read when this Host has no plugin manager', async () => {
+    const refused = await call(
+      deps({ discover: async () => ['v0.13.31', 'v0.13.32'] }),
+      'POST',
+      { action: 'install', tag: 'v0.13.32' },
+    )
+    expect(refused.status).toBe(503)
+    expect(refused.json).toMatchObject({ ok: false, code: 'update/unavailable' })
+    expect(String(refused.json?.command)).toContain('#v0.13.32')
+  })
+
+  it('leaves the command off a protocol refusal, which names nothing to install', async () => {
+    const { manager } = fakeManager()
+    const refusals: { method: string, body?: unknown, code: string }[] = [
+      { method: 'POST', body: { action: 'install', tag: 'main' }, code: 'update/tag' },
+      { method: 'POST', body: { action: 'install', tag: 'v0.13.32', spec: 'x' }, code: 'update/spec' },
+      { method: 'POST', body: { action: 'status' }, code: 'update/action' },
+      { method: 'POST', body: 'not json', code: 'update/body' },
+      { method: 'PUT', body: { action: 'install', tag: 'v0.13.32' }, code: 'update/method' },
+    ]
+    for (const refusal of refusals) {
+      const refused = await call(deps({ manager }), refusal.method, refusal.body)
+      expect(refused.json?.code, refusal.code).toBe(refusal.code)
+      expect(Object.hasOwn(refused.json ?? {}, 'command'), refusal.code).toBe(false)
+    }
+  })
+})
+
+/* ---------------------------------------- the switch is startup configuration -- */
+
+describe('the cache switch is read once, when the cache is built', () => {
+  it('keeps the answer it was built with when the environment changes afterwards', async () => {
+    const previous = process.env[UPDATE_CACHE_ENV]
+    let reads = 0
+    const read = async (): Promise<readonly string[]> => {
+      reads += 1
+      return ['v0.13.31']
+    }
+    try {
+      delete process.env[UPDATE_CACHE_ENV]
+      // Built while the switch was unset: the cache is on…
+      const on = releaseTagCache({ read })
+      await on.read()
+      await on.read()
+      expect(reads).toBe(1)
+      // …and setting it afterwards is not a live switch: this cache keeps answering
+      // from memory, because the value was latched when it was constructed.
+      process.env[UPDATE_CACHE_ENV] = 'off'
+      expect(await on.read()).toEqual(['v0.13.31'])
+      expect(reads).toBe(1)
+      expect(on.get()).toEqual(['v0.13.31'])
+    } finally {
+      if (previous === undefined) delete process.env[UPDATE_CACHE_ENV]
+      else process.env[UPDATE_CACHE_ENV] = previous
+    }
+  })
+
+  it('leaves a cache built while the switch said off disabled after it is cleared', async () => {
+    const previous = process.env[UPDATE_CACHE_ENV]
+    let reads = 0
+    const read = async (): Promise<readonly string[]> => {
+      reads += 1
+      return ['v0.13.31']
+    }
+    try {
+      process.env[UPDATE_CACHE_ENV] = 'off'
+      // The route passes the value it reads at mount; that value is the contract.
+      const off = releaseTagCache({ read, envValue: process.env[UPDATE_CACHE_ENV] })
+      expect(await off.read()).toEqual(['v0.13.31'])
+      expect(await off.read()).toEqual(['v0.13.31'])
+      expect(reads).toBe(2)
+      delete process.env[UPDATE_CACHE_ENV]
+      expect(await off.read()).toEqual(['v0.13.31'])
+      expect(reads).toBe(3)
+      expect(off.get()).toBeUndefined()
+    } finally {
+      if (previous === undefined) delete process.env[UPDATE_CACHE_ENV]
+      else process.env[UPDATE_CACHE_ENV] = previous
+    }
   })
 })
 

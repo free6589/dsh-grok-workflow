@@ -28,9 +28,21 @@
  * GitHub API on every refresh. The cache holds the last *successful* read only —
  * an offline or timed-out lookup is never cached, so recovery is immediate — and
  * `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
- * lookup per request. When a POST install fails after the manager was touched,
- * the failure answer carries the same `command` the GET status carries, so the
- * card can fall back to the copy-paste line on the failure sentence itself.
+ * lookup per request. That switch is read once, when the route mounts; it is
+ * startup configuration, not a dial a running Host turns.
+ *
+ * A cache is a snapshot, so "this list does not contain the tag" is not the same
+ * claim as "this tag was never published": a release published inside the TTL is
+ * missing from a list taken before it existed. An install therefore confirms a
+ * missing tag with one lookup that steps over the cache, and only a successful
+ * re-read that still lacks it answers `update/unknown-tag`. A re-read that cannot
+ * be read answers `update/discover`, because "could not check" must never be
+ * reported as "does not exist".
+ *
+ * Every refusal about the requested release carries the same `command` the GET
+ * status carries, so the card can fall back to the copy-paste line on the failure
+ * sentence itself; protocol refusals (method, body, action, spec, tag shape) name
+ * nothing to install and carry no command.
  *
  * Nothing here reloads, restarts, or schedules anything: this route installs in
  * response to exactly one POST, and the Host's own install lifecycle decides what an
@@ -75,8 +87,11 @@ export declare const RELEASE_TAG_PATTERN: RegExp;
  *
  * Set `GROK_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
  * and restore exactly one lookup per request; any other value (including unset)
- * keeps it on. `releaseCache`/`updateCache` in the injected deps override this
- * per route, which is how tests pin time without fake timers.
+ * keeps it on. The variable is read once, when the route builds its cache, so it
+ * is startup configuration: changing it while a Host runs does not reach a cache
+ * that was already built, and a restart is what applies a new value.
+ * `releaseCache`/`updateCache` in the injected deps override this per route,
+ * which is how tests pin time without fake timers.
  */
 export declare const RELEASE_CACHE_TTL_MS = 60000;
 /** Environment switch that turns the default discovery's cache off. */
@@ -86,7 +101,14 @@ export type UpdateErrorCode = 'update/method' | 'update/body' | 'update/action' 
 /** One stated refusal; the HTTP status is derived from the code, never guessed. */
 export declare class UpdateError extends Error {
     readonly code: UpdateErrorCode;
-    constructor(code: UpdateErrorCode, message: string);
+    /**
+     * The copy-paste line the answer carries, when this refusal is about the requested
+     * release and one can be named. Absent for a protocol refusal (method, body, action,
+     * spec, tag shape): those name nothing installable, and a command beside them would
+     * suggest the request was understood when it was not.
+     */
+    readonly command: string | undefined;
+    constructor(code: UpdateErrorCode, message: string, command?: string);
 }
 /**
  * One bundle row, read structurally.
@@ -173,8 +195,10 @@ export interface ReleaseTagCache {
  * body that is not a tag list) is never cached, so the very next request retries
  * the network instead of serving a failure for a whole TTL. The environment switch
  * (`UPDATE_CACHE_ENV`) disables the wrapper entirely, which restores exactly one
- * lookup per request — the pre-cache behaviour. The clock is injectable (`now`) so
- * tests pin time without fake timers.
+ * lookup per request — the pre-cache behaviour. That switch is latched here, when
+ * the cache is built; a later change to the variable does not reach this instance,
+ * so it is startup configuration rather than a live dial. The clock is injectable
+ * (`now`) so tests pin time without fake timers.
  * @param options - the read to cache, the TTL, the clock, the env answer and the logger.
  * @returns a {@link ReleaseTagCache} whose `get` answers from memory until the TTL passes.
  */

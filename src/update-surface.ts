@@ -28,9 +28,21 @@
  * GitHub API on every refresh. The cache holds the last *successful* read only —
  * an offline or timed-out lookup is never cached, so recovery is immediate — and
  * `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
- * lookup per request. When a POST install fails after the manager was touched,
- * the failure answer carries the same `command` the GET status carries, so the
- * card can fall back to the copy-paste line on the failure sentence itself.
+ * lookup per request. That switch is read once, when the route mounts; it is
+ * startup configuration, not a dial a running Host turns.
+ *
+ * A cache is a snapshot, so "this list does not contain the tag" is not the same
+ * claim as "this tag was never published": a release published inside the TTL is
+ * missing from a list taken before it existed. An install therefore confirms a
+ * missing tag with one lookup that steps over the cache, and only a successful
+ * re-read that still lacks it answers `update/unknown-tag`. A re-read that cannot
+ * be read answers `update/discover`, because "could not check" must never be
+ * reported as "does not exist".
+ *
+ * Every refusal about the requested release carries the same `command` the GET
+ * status carries, so the card can fall back to the copy-paste line on the failure
+ * sentence itself; protocol refusals (method, body, action, spec, tag shape) name
+ * nothing to install and carry no command.
  *
  * Nothing here reloads, restarts, or schedules anything: this route installs in
  * response to exactly one POST, and the Host's own install lifecycle decides what an
@@ -93,8 +105,11 @@ const RELEASE_DISCOVERY_TIMEOUT_MS = 5_000
  *
  * Set `GROK_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
  * and restore exactly one lookup per request; any other value (including unset)
- * keeps it on. `releaseCache`/`updateCache` in the injected deps override this
- * per route, which is how tests pin time without fake timers.
+ * keeps it on. The variable is read once, when the route builds its cache, so it
+ * is startup configuration: changing it while a Host runs does not reach a cache
+ * that was already built, and a restart is what applies a new value.
+ * `releaseCache`/`updateCache` in the injected deps override this per route,
+ * which is how tests pin time without fake timers.
  */
 export const RELEASE_CACHE_TTL_MS = 60_000
 
@@ -140,11 +155,19 @@ export type UpdateErrorCode =
 /** One stated refusal; the HTTP status is derived from the code, never guessed. */
 export class UpdateError extends Error {
   readonly code: UpdateErrorCode
+  /**
+   * The copy-paste line the answer carries, when this refusal is about the requested
+   * release and one can be named. Absent for a protocol refusal (method, body, action,
+   * spec, tag shape): those name nothing installable, and a command beside them would
+   * suggest the request was understood when it was not.
+   */
+  readonly command: string | undefined
 
-  constructor(code: UpdateErrorCode, message: string) {
+  constructor(code: UpdateErrorCode, message: string, command?: string) {
     super(message)
     this.name = 'UpdateError'
     this.code = code
+    this.command = command
   }
 }
 
@@ -261,8 +284,10 @@ export interface ReleaseTagCache {
  * body that is not a tag list) is never cached, so the very next request retries
  * the network instead of serving a failure for a whole TTL. The environment switch
  * (`UPDATE_CACHE_ENV`) disables the wrapper entirely, which restores exactly one
- * lookup per request — the pre-cache behaviour. The clock is injectable (`now`) so
- * tests pin time without fake timers.
+ * lookup per request — the pre-cache behaviour. That switch is latched here, when
+ * the cache is built; a later change to the variable does not reach this instance,
+ * so it is startup configuration rather than a live dial. The clock is injectable
+ * (`now`) so tests pin time without fake timers.
  * @param options - the read to cache, the TTL, the clock, the env answer and the logger.
  * @returns a {@link ReleaseTagCache} whose `get` answers from memory until the TTL passes.
  */
@@ -520,9 +545,11 @@ export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
       ?? managerOf(serviceOf(ctx, 'pluginManager'))
     // The production cache: only built when the caller did not inject its own discovery,
     // because an injected `discover` is the caller's own state and pre-caching it here
-    // would double-cache. The env switch is read at build time; `cacheDisabled`
-    // answers `false` for unset, so an untouched Host keeps the new TTL default, and
-    // `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` restores one lookup per request.
+    // would double-cache. The env switch is read once, here, when the route mounts — it
+    // is startup configuration, and a later change to the variable is not picked up by a
+    // cache that already exists. `cacheDisabled` answers `false` for unset, so an
+    // untouched Host keeps the TTL default, and `GROK_WORKFLOW_UPDATE_CACHE=off|false|0`
+    // restores one lookup per request.
     const discover = options.discover ?? discoverReleaseTags
     const envValue = process.env[UPDATE_CACHE_ENV]
     const releaseCache = options.releaseCache
@@ -635,14 +662,62 @@ async function cachedRead(
  * @returns the tag names, or `undefined` when they could not be read.
  */
 async function readTags(deps: UpdateRouteDeps): Promise<readonly string[] | undefined> {
+  return readThrough(deps, discoveryFor(deps))
+}
+
+/**
+ * The tag list one install request reads, and whether it came from the cache.
+ *
+ * The provenance is the point: a cached snapshot that lacks the requested tag is not
+ * evidence the release was never published, while a list this request just read from the
+ * network is. Only the cached answer is re-read by {@link readTagsFresh}.
+ * @param deps - route deps carrying the discovery and cache.
+ * @returns the tags, and whether the answer was served from the cache.
+ */
+async function readTagsForInstall(
+  deps: UpdateRouteDeps,
+): Promise<{ tags: readonly string[] | undefined, cached: boolean }> {
+  const hit = deps.updateCache?.get()
+  if (hit !== undefined) return { tags: stringTags(hit), cached: true }
+  return { tags: await readTags(deps), cached: false }
+}
+
+/**
+ * Read the tags again with the cache stepped over, and store a successful answer.
+ *
+ * The one caller is an install whose cached list did not contain the requested tag: a
+ * release published inside the TTL is absent from a list taken before it existed, and
+ * only a read from the network can say which of the two happened. The fresh answer is
+ * written back so the rest of the cache window serves it; a failed read is not stored,
+ * because the cache never holds a miss and "could not read" must stay distinguishable
+ * from "not published".
+ * @param deps - route deps carrying the discovery and cache.
+ * @returns the tag names as the network answered them, or `undefined` on a failed read.
+ */
+async function readTagsFresh(deps: UpdateRouteDeps): Promise<readonly string[] | undefined> {
+  const tags = await readThrough(deps, deps.discover ?? discoverReleaseTags)
+  if (tags !== undefined) deps.updateCache?.set(tags)
+  return tags
+}
+
+/** One read through a supplied lookup, with every failure answered as a miss. */
+async function readThrough(
+  deps: UpdateRouteDeps,
+  read: () => Promise<readonly string[] | undefined>,
+): Promise<readonly string[] | undefined> {
   let tags: unknown
   try {
-    tags = await discoveryFor(deps)()
+    tags = await read()
   } catch (error) {
     deps.logger?.warn?.(`grok-workflow update route could not read the release tags: ${redactError(error)}`)
     return undefined
   }
   if (!Array.isArray(tags)) return undefined
+  return stringTags(tags)
+}
+
+/** Keep only the strings: a cache or a lookup may hand back anything at runtime. */
+function stringTags(tags: readonly unknown[]): readonly string[] {
   return tags.filter((tag): tag is string => typeof tag === 'string')
 }
 
@@ -821,22 +896,46 @@ export async function handleUpdateRoute(
     }
     const target = tag.slice(1)
     const manager = managerFor(deps)
-    const tags = await readTags(deps)
-    const latest = tags === undefined ? null : newestTag(tags)
+    const read = await readTagsForInstall(deps)
+    let tags = read.tags
+    let latest = tags === undefined ? null : newestTag(tags)
     if (manager === undefined) {
+      const command = installCommand(latest ?? buildVersion())
       throw new UpdateError(
         'update/unavailable',
-        `this Host has no plugin-manager service, so the upgrade cannot run here; run ${installCommand(latest ?? buildVersion())} in a terminal`,
+        `this Host has no plugin-manager service, so the upgrade cannot run here; run ${command} in a terminal`,
+        command,
       )
     }
     if (tags === undefined) {
       throw new UpdateError(
         'update/discover',
         `the release list of ${UPDATE_REPO} could not be read, so ${tag} cannot be confirmed; run ${installCommand(target)} in a terminal`,
+        installCommand(target),
       )
     }
     if (!tags.includes(tag)) {
-      throw new UpdateError('update/unknown-tag', `${tag} is not a published release of ${UPDATE_REPO}`)
+      // A missing tag is the one answer a cached list can get wrong: the list may have
+      // been taken before this release existed. Step over the cache exactly once and let
+      // the network decide — and if it cannot answer, say that instead of "not published".
+      if (read.cached) {
+        tags = await readTagsFresh(deps)
+        latest = tags === undefined ? null : newestTag(tags)
+      }
+      if (tags === undefined) {
+        throw new UpdateError(
+          'update/discover',
+          `the release list of ${UPDATE_REPO} could not be re-read, so ${tag} cannot be confirmed; run ${installCommand(target)} in a terminal`,
+          installCommand(target),
+        )
+      }
+      if (!tags.includes(tag)) {
+        throw new UpdateError(
+          'update/unknown-tag',
+          `${tag} is not a published release of ${UPDATE_REPO}`,
+          installCommand(latest ?? buildVersion()),
+        )
+      }
     }
     await withUpdateInstallLock(manager, async () => {
       const previous = await readInstalledRow(manager, deps.logger)
@@ -848,12 +947,14 @@ export async function handleUpdateRoute(
         throw new UpdateError(
           'update/current',
           'the installed plugin state could not be read, so the upgrade was refused; retry when the profile manager is readable',
+          installCommand(latest ?? target),
         )
       }
       if (previous.version !== null && !isNewer(target, previous.version)) {
         throw new UpdateError(
           'update/not-newer',
           `${target} is not newer than the installed ${previous.version}`,
+          installCommand(latest ?? target),
         )
       }
       const spec = releaseSpec(target)
@@ -883,10 +984,10 @@ export async function handleUpdateRoute(
       const message = failure === undefined
         ? `the installation did not land on ${target}${installed.version === null ? '' : ` (the profile reads ${installed.version})`}`
         : redactError(failure)
-      // The failure answer carries the same copy-paste line the GET status carries,
-      // pinned to the release that was asked for: the card renders the failure and the
-      // fallback side by side, without a second GET that could answer `update/discover`
-      // and blank the command out.
+      // The failure answer carries the same copy-paste line the GET status carries: the
+      // newest release this route could confirm, or the tag that was asked for when no
+      // list was readable. The card renders the failure and the fallback side by side,
+      // without a second GET that could answer `update/discover` and blank the line out.
       const failureCommand = installCommand(latest ?? target)
       sendJson(res, statusForUpdateCode(code), {
         ok: false,
@@ -908,7 +1009,13 @@ export async function handleUpdateRoute(
       if (status === 405) res.setHeader('allow', UPDATE_ROUTE_METHODS.join(', '))
       // Every refusal reaching here happened before the manager was touched, so "no
       // rollback ran" is a fact, not a guess: the card must not imply otherwise.
-      sendJson(res, status, { ok: false, code: error.code, error: error.message, rolledBack: false })
+      sendJson(res, status, {
+        ok: false,
+        code: error.code,
+        error: error.message,
+        ...error.command === undefined ? {} : { command: error.command },
+        rolledBack: false,
+      })
       return
     }
     sendJson(res, 500, { ok: false, code: 'update/internal', error: redactError(error) })

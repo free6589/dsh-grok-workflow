@@ -407,21 +407,25 @@
         restored: undefined,
         code: undefined,
         error: undefined,
+        command: undefined,
       }))
       const known = state.status
       /**
        * The one command line the card prints, copies and interpolates.
        *
-       * The Host answers `update.command` in exactly the shape of `UPDATE_COMMAND`, built
-       * from the release it just named. Preferring it is the whole point: a build frozen on
-       * 0.13.31 that is told 0.13.32 is out would otherwise hand the reader a `#v0.13.31`
-       * line next to a "0.13.32 is available" verdict, and copying it installs the older
-       * release. With no answer — first paint, a dead socket, a Host that sends nothing or
-       * sends an empty string — the static baseline is still byte for byte what is shown.
+       * Two answers can name it. A status answer (`update.command`) names the release it
+       * just reported. A refused install can name one too: the Host answers the line that
+       * is still valid after the click failed — the newest release it could confirm, or
+       * the tag that was asked for when it could not read the list at all. That failure
+       * answer wins because it is the newer fact; a failure that names nothing keeps the
+       * line already on screen. With no answer at all — first paint, a dead socket — the
+       * static baseline is still byte for byte what is shown.
        */
-      const command = known !== undefined && typeof known.command === 'string' && known.command !== ''
-        ? known.command
-        : UPDATE_COMMAND
+      const command = state.command !== undefined && state.command !== ''
+        ? state.command
+        : (known !== undefined && typeof known.command === 'string' && known.command !== ''
+          ? known.command
+          : UPDATE_COMMAND)
       const copy = () => {
         try {
           const done = () => setCopied(true)
@@ -466,12 +470,24 @@
           restored: undefined,
           code: undefined,
           error: undefined,
+          // A fresh status names the line for its own release; an older failure's line
+          // must not outrank it.
+          command: undefined,
         })
       }
 
       /** Read the route and repaint. The only thing that ever calls {@link checkUpdate}. */
       const runCheck = () => {
-        setState((live) => ({ ...live, phase: 'check', checking: true, code: undefined, error: undefined }))
+        setState((live) => ({
+          ...live,
+          phase: 'check',
+          checking: true,
+          code: undefined,
+          error: undefined,
+          // The answer on its way decides the line; a refused install's line is not the
+          // last word once a fresh read is in flight.
+          command: undefined,
+        }))
         void checkUpdate(fetchImpl).then(applyStatus)
       }
 
@@ -490,6 +506,11 @@
               code: result.code,
               error: result.error,
               restored: result.restored,
+              // The refusal's own line outranks the one the last status printed; a
+              // refusal that names none keeps the line already on screen.
+              command: typeof result.command === 'string' && result.command !== ''
+                ? result.command
+                : live.command,
             }))
             return
           }
@@ -502,6 +523,7 @@
             installed: result.installed,
             code: undefined,
             error: undefined,
+            command: undefined,
           }))
         })
       }

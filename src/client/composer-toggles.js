@@ -235,7 +235,9 @@
      * A 403 is the composition's fence (the request carried no accepted user credential);
      * a 405 is the method refused somewhere in front of the route. Both have their own
      * code, because "the route did not answer" would send the reader looking in the wrong
-     * place.
+     * place. `command` is the line the Host itself says is still valid for the release it
+     * refused; it is empty when the answer names none, and the card then keeps the line it
+     * already had.
      * @param payload - the parsed body, if any.
      * @param status - HTTP status of the answer.
      * @returns the stated failure.
@@ -247,7 +249,8 @@
       if (!isObject) return { ok: false, code: refused, error: answered }
       const code = typeof payload.code === 'string' && payload.code !== '' ? payload.code : refused
       const error = typeof payload.error === 'string' && payload.error !== '' ? payload.error : answered
-      return { ok: false, code, error }
+      const command = typeof payload.command === 'string' ? payload.command : ''
+      return { ok: false, code, error, command }
     }
 
     /**
@@ -276,7 +279,7 @@
      * screen and never to "whatever resolves today".
      * @param tag - the exact tag, e.g. `v0.13.32`.
      * @param fetchImpl - fetch to use; defaults to the page's own. Tests pass a fake.
-     * @returns `{ ok: true, installed }`, or `{ ok: false, code, error, rolledBack, restored }`.
+     * @returns `{ ok: true, installed }`, or `{ ok: false, code, error, command, rolledBack, restored }`.
      */
     async function installUpdate(tag, fetchImpl) {
       const answered = await postRoute(UPDATE_ROUTE_PATH, { action: 'install', tag }, fetchImpl)
