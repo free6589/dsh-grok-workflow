@@ -43,13 +43,28 @@
  * supervisor stage (pass/fail per attempt), while this module only answers
  * "is this child still alive?".
  *
+ * How this module observes: `runWorkflow` (`src/run.ts`) wires every signal —
+ * `workflow/agent-start` and `workflow/agent-end` feed `agentStart`/`agentEnd`,
+ * `workflow/phase` and `workflow/log` feed `runHeartbeat` (B1 run narration),
+ * and the `guardian rescue …` log line the script broadcasts feeds `noteRescue`
+ * (C3). This module deliberately contains no engine subscription of its own, so
+ * the unload path only has `run.ts`'s `listen()` disposers to release. The
+ * `subscribe` helper below is dormant scaffolding from that decision, kept so
+ * the containment contract (a bus that refuses a subscription costs the signal,
+ * never the run) stays written down next to the code it would guard.
+ *
  * Stuck definition (two independent signals, either one fires):
  *
  * - **Timeout**: a child whose `agent-end` has not arrived within the
- *   per-child budget. The budget is derived from the run's own deadline
- *   (`config.timeoutMs`): `min(deadline, CHILD_TIMEOUT_CAP_MS)`, floored at
- *   `CHILD_TIMEOUT_FLOOR_MS`. `0` (unlimited run deadline) arms no timeout,
- *   mirroring `run.ts` — an explicitly unbounded run is not second-guessed.
+ *   per-child budget. The budget is derived from the run's own deadline by
+ *   `guardianChildBudgetMs` (`config.timeoutMs` and `config.childTimeoutMs`):
+ *   `min(deadline, GUARDIAN_LIMITS.childTimeoutCapMs)`, floored at
+ *   `GUARDIAN_LIMITS.childTimeoutFloorMs` (below it the timer would be noise,
+ *   so the budget reads as disarmed). `0` (unlimited run deadline) arms no
+ *   timeout, mirroring `run.ts` — an explicitly unbounded run is not
+ *   second-guessed. When a guardian route is configured the budget also covers
+ *   the script's adjudication window (Q8 wait slices), see
+ *   `guardianChildBudgetMs` below.
  * - **Heartbeat loss**: `agent-start` arrived but nothing followed — no
  *   `agent-end`, no further `agent-start` from the same run — for longer than
  *   the heartbeat budget. On the host side the only liveness signal a child
