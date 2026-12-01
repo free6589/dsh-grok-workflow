@@ -850,13 +850,13 @@ answers a *host* question — "should a new run start from this file, and with w
 tasks?" — in a reason string, and never claims engine-level resume: the shipped engine
 journals nothing (stated limitation), so `resume` here means starting a new run that
 re-drives the unfinished tasks from the recorded context. Two consequences belong in the same breath, because they are what a reader
-will actually meet: **the directory is pruned, but only of files that are provably dead**, and
+will actually meet: **the directory gets pruned, but only of files that are provably dead**, and
 **nothing consumes the files** (`resumeDecision` has no production caller; `src/resume/` is
-imported only by tests). The sweep below is not in a released version yet — it lands with the
-retention change on `refactor/issue-86/stage-2-checkpoint-prune` (#91); every release up to
-**0.13.73** still keeps every checkpoint file forever, and that is what a reader on a shipped
-version observes. Once it lands, the sweep is the first adopted run in a process, once per
-directory, off the run path, and it can only remove something no reader would still want
+imported only by tests). The first is not in a released version yet — it lands with the retention
+change on `refactor/issue-86/stage-2-checkpoint-prune` (#91), so every release up to **0.13.73**
+still keeps every checkpoint file forever, and that is what a reader on a shipped version observes.
+Once it lands, the sweep is the first adopted run in a process, once per directory, off the run
+path, and it can only remove something no reader would still want
 (`src/checkpoint/wiring.ts:1507`, `pruneCheckpoints` at `src/checkpoint/writer.ts:290`):
 
 - **Past 30 days it goes, whatever its status** (`retainMs`). A live run rewrites its file every
