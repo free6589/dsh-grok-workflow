@@ -23,6 +23,15 @@
  * still answers (the same reason `src/mode-surface.ts` resolves the session store
  * per request).
  *
+ * The default tag lookup answers behind one short cache (`RELEASE_CACHE_TTL_MS`),
+ * because a settings page that polls the status route would otherwise hit the
+ * GitHub API on every refresh. The cache holds the last *successful* read only —
+ * an offline or timed-out lookup is never cached, so recovery is immediate — and
+ * `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
+ * lookup per request. When a POST install fails after the manager was touched,
+ * the failure answer carries the same `command` the GET status carries, so the
+ * card can fall back to the copy-paste line on the failure sentence itself.
+ *
  * Nothing here reloads, restarts, or schedules anything: this route installs in
  * response to exactly one POST, and the Host's own install lifecycle decides what an
  * installation does afterwards.
@@ -70,6 +79,27 @@ const RELEASE_TAGS_URL = `https://api.github.com/repos/${UPDATE_REPO}/tags?per_p
 
 /** Deadline of the one tag lookup; the card answers from the command when it misses. */
 const RELEASE_DISCOVERY_TIMEOUT_MS = 5_000
+
+/**
+ * How long the default discovery's last *successful* tag list is reused, in
+ * milliseconds.
+ *
+ * The status route is a poll target: the settings card can be refreshed any number
+ * of times, and one GitHub API round trip per refresh is the kind of background
+ * traffic a rate limit eventually answers with `403`. One successful read is
+ * reused for this long; anything shorter re-opens the rate-limit hole, anything
+ * longer risks offering a release that has since been deleted. A failed lookup is
+ * never cached, so the next request retries the network immediately.
+ *
+ * Set `GROK_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
+ * and restore exactly one lookup per request; any other value (including unset)
+ * keeps it on. `releaseCache`/`updateCache` in the injected deps override this
+ * per route, which is how tests pin time without fake timers.
+ */
+export const RELEASE_CACHE_TTL_MS = 60_000
+
+/** Environment switch that turns the default discovery's cache off. */
+export const UPDATE_CACHE_ENV = 'GROK_WORKFLOW_UPDATE_CACHE'
 
 /** Largest tag-list body accepted before it is parsed; a tags page is a few kilobytes. */
 const MAX_TAGS_BYTES = 1024 * 1024
@@ -200,7 +230,90 @@ export interface InstallUpdateRouteOptions {
   readonly ctx: UpdateHostContext
   /** Release-tag discovery; defaults to one bounded lookup of this repository's tags. */
   readonly discover?: (() => Promise<readonly string[] | undefined>) | undefined
+  /**
+   * Cache for the default discovery, used only when {@link discover} is not injected.
+   * Production passes a {@link releaseTagCache} built over `discoverReleaseTags`.
+   */
+  readonly releaseCache?: ReleaseTagCache | undefined
   readonly logger?: WorkflowLogger | undefined
+}
+
+/**
+ * One cached tag-list read: the entry is reused until its TTL passes, then read again.
+ *
+ * The interface exists so the cache is injectable — `handleUpdateRoute` never builds
+ * one itself, and a test drives its own clock by passing a cache whose entry age it
+ * sets directly.
+ */
+export interface ReleaseTagCache {
+  /** The cached read, or `undefined` when the TTL has passed (the caller then re-reads). */
+  get(): readonly string[] | undefined
+  /** Store one successful read and start (or restart) its TTL; a miss (`undefined`) is ignored. */
+  set(tags: readonly string[] | undefined): void
+}
+
+/**
+ * A default in-memory cache over one discovery function: the last successful read,
+ * held for {@link RELEASE_CACHE_TTL_MS}, with one in-flight lookup shared by
+ * concurrent requests.
+ *
+ * Only a *successful* read is stored — an `undefined` answer (offline, timeout, a
+ * body that is not a tag list) is never cached, so the very next request retries
+ * the network instead of serving a failure for a whole TTL. The environment switch
+ * (`UPDATE_CACHE_ENV`) disables the wrapper entirely, which restores exactly one
+ * lookup per request — the pre-cache behaviour. The clock is injectable (`now`) so
+ * tests pin time without fake timers.
+ * @param options - the read to cache, the TTL, the clock, the env answer and the logger.
+ * @returns a {@link ReleaseTagCache} whose `get` answers from memory until the TTL passes.
+ */
+export function releaseTagCache(options: {
+  read: () => Promise<readonly string[] | undefined>
+  ttlMs?: number
+  now?: () => number
+  envValue?: string
+}): ReleaseTagCache & { read(): Promise<readonly string[] | undefined> } {
+  const ttl = typeof options.ttlMs === 'number' && Number.isFinite(options.ttlMs) && options.ttlMs > 0
+    ? options.ttlMs
+    : RELEASE_CACHE_TTL_MS
+  const now = options.now ?? Date.now
+  const disabled = cacheDisabled(options.envValue)
+  let tags: readonly string[] | undefined
+  let storedAt = 0
+  let inFlight: Promise<readonly string[] | undefined> | undefined
+  return {
+    get(): readonly string[] | undefined {
+      if (disabled) return undefined
+      if (tags !== undefined && now() - storedAt < ttl) return tags
+      return undefined
+    },
+    set(next: readonly string[] | undefined): void {
+      // A miss (`undefined`) is never stored: recovery from an outage is immediate.
+      if (disabled || next === undefined) return
+      tags = next
+      storedAt = now()
+    },
+    async read(): Promise<readonly string[] | undefined> {
+      if (disabled) return options.read()
+      const fresh = this.get()
+      if (fresh !== undefined) return fresh
+      if (inFlight === undefined) {
+        inFlight = options.read()
+          .then((answer) => {
+            this.set(answer)
+            return answer
+          })
+          .finally(() => { inFlight = undefined })
+      }
+      return inFlight
+    },
+  }
+}
+
+/** Whether one env value turns the release cache off (`off`/`false`/`0`). */
+export function cacheDisabled(value: string | undefined): boolean {
+  if (value === undefined) return false
+  const normalized = value.trim().toLowerCase()
+  return normalized === 'off' || normalized === 'false' || normalized === '0'
 }
 
 /** Everything one route request needs. */
@@ -215,6 +328,8 @@ export interface UpdateRouteDeps {
   readonly resolvePluginManager?: (() => UpdatePluginManager | undefined) | undefined
   /** Release-tag discovery; defaults to the real lookup. */
   readonly discover?: (() => Promise<readonly string[] | undefined>) | undefined
+  /** Cache wrapper over {@link discover}, preferred when both are given. */
+  readonly updateCache?: ReleaseTagCache | undefined
   /** The composition's trust fence, when it has one. */
   readonly connection?: UpdateConnection | undefined
   readonly logger?: WorkflowLogger | undefined
@@ -403,13 +518,27 @@ export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
     }
     const resolvePluginManager = (): UpdatePluginManager | undefined => managerOf(serviceOf(child, 'pluginManager'))
       ?? managerOf(serviceOf(ctx, 'pluginManager'))
+    // The production cache: only built when the caller did not inject its own discovery,
+    // because an injected `discover` is the caller's own state and pre-caching it here
+    // would double-cache. The env switch is read at build time; `cacheDisabled`
+    // answers `false` for unset, so an untouched Host keeps the new TTL default, and
+    // `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` restores one lookup per request.
     const discover = options.discover ?? discoverReleaseTags
+    const envValue = process.env[UPDATE_CACHE_ENV]
+    const releaseCache = options.releaseCache
+      ?? (options.discover === undefined
+        ? releaseTagCache({
+          read: discover,
+          ...envValue === undefined ? {} : { envValue },
+        })
+        : undefined)
     child.effect?.(() => asDisposer(webServer.register({
       kind: 'exact',
       path: UPDATE_ROUTE_PATH,
       handler: (req, res) => handleUpdateRoute({
         resolvePluginManager,
         discover,
+        ...releaseCache === undefined ? {} : { updateCache: releaseCache },
         ...child.connection === undefined ? {} : { connection: child.connection },
         ...options.logger === undefined ? {} : { logger: options.logger },
       }, req, res),
@@ -463,7 +592,36 @@ function managerFor(deps: UpdateRouteDeps): UpdatePluginManager | undefined {
 
 /** The discovery this request uses, defaulted to the real lookup. */
 function discoveryFor(deps: UpdateRouteDeps): () => Promise<readonly string[] | undefined> {
-  return deps.discover ?? discoverReleaseTags
+  const discover = deps.discover ?? discoverReleaseTags
+  if (deps.updateCache === undefined) return discover
+  // The injected cache wins: `read` refills it past TTL and dedupes concurrent
+  // requests; when it is disabled (env switch) it passes the query straight through.
+  return () => deps.updateCache === undefined ? discover() : cachedRead(deps.updateCache, discover)
+}
+
+/**
+ * One cached read: memory hit within the TTL, otherwise the lookup whose answer is
+ * stored on success only.
+ *
+ * The cache interface carries `get`/`set`; the async refill lives here so the cache
+ * itself can stay a plain data holder. A cache built by {@link releaseTagCache} also
+ * exposes `read`, which is preferred when present (it owns the single in-flight
+ * lookup); a hand-rolled cache gets the same semantics from this function.
+ * @param cache - the cache handle.
+ * @param discover - the underlying lookup.
+ * @returns the tag names, cached or freshly read.
+ */
+async function cachedRead(
+  cache: ReleaseTagCache,
+  discover: () => Promise<readonly string[] | undefined>,
+): Promise<readonly string[] | undefined> {
+  const reader = cache as ReleaseTagCache & { read?: () => Promise<readonly string[] | undefined> }
+  if (typeof reader.read === 'function') return reader.read()
+  const fresh = cache.get()
+  if (fresh !== undefined) return fresh
+  const answer = await discover()
+  if (answer !== undefined) cache.set(answer)
+  return answer
 }
 
 /**
@@ -725,10 +883,16 @@ export async function handleUpdateRoute(
       const message = failure === undefined
         ? `the installation did not land on ${target}${installed.version === null ? '' : ` (the profile reads ${installed.version})`}`
         : redactError(failure)
+      // The failure answer carries the same copy-paste line the GET status carries,
+      // pinned to the release that was asked for: the card renders the failure and the
+      // fallback side by side, without a second GET that could answer `update/discover`
+      // and blank the command out.
+      const failureCommand = installCommand(latest ?? target)
       sendJson(res, statusForUpdateCode(code), {
         ok: false,
         code,
         error: message,
+        command: failureCommand,
         rolledBack: restored.rolledBack,
         ...restored.restored === undefined ? {} : { restored: restored.restored },
       })

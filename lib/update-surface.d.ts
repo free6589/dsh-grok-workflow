@@ -23,6 +23,15 @@
  * still answers (the same reason `src/mode-surface.ts` resolves the session store
  * per request).
  *
+ * The default tag lookup answers behind one short cache (`RELEASE_CACHE_TTL_MS`),
+ * because a settings page that polls the status route would otherwise hit the
+ * GitHub API on every refresh. The cache holds the last *successful* read only —
+ * an offline or timed-out lookup is never cached, so recovery is immediate — and
+ * `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
+ * lookup per request. When a POST install fails after the manager was touched,
+ * the failure answer carries the same `command` the GET status carries, so the
+ * card can fall back to the copy-paste line on the failure sentence itself.
+ *
  * Nothing here reloads, restarts, or schedules anything: this route installs in
  * response to exactly one POST, and the Host's own install lifecycle decides what an
  * installation does afterwards.
@@ -53,6 +62,25 @@ export declare const UPDATE_BUNDLE_NAME = "dsh-grok-workflow";
  * pattern refuses them here, before discovery, before the manager, before the network.
  */
 export declare const RELEASE_TAG_PATTERN: RegExp;
+/**
+ * How long the default discovery's last *successful* tag list is reused, in
+ * milliseconds.
+ *
+ * The status route is a poll target: the settings card can be refreshed any number
+ * of times, and one GitHub API round trip per refresh is the kind of background
+ * traffic a rate limit eventually answers with `403`. One successful read is
+ * reused for this long; anything shorter re-opens the rate-limit hole, anything
+ * longer risks offering a release that has since been deleted. A failed lookup is
+ * never cached, so the next request retries the network immediately.
+ *
+ * Set `GROK_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
+ * and restore exactly one lookup per request; any other value (including unset)
+ * keeps it on. `releaseCache`/`updateCache` in the injected deps override this
+ * per route, which is how tests pin time without fake timers.
+ */
+export declare const RELEASE_CACHE_TTL_MS = 60000;
+/** Environment switch that turns the default discovery's cache off. */
+export declare const UPDATE_CACHE_ENV = "GROK_WORKFLOW_UPDATE_CACHE";
 /** Stable failure codes this route answers with. */
 export type UpdateErrorCode = 'update/method' | 'update/body' | 'update/action' | 'update/spec' | 'update/tag' | 'update/unknown-tag' | 'update/not-newer' | 'update/current' | 'update/discover' | 'update/unavailable' | 'update/install' | 'update/readback' | 'update/internal';
 /** One stated refusal; the HTTP status is derived from the code, never guessed. */
@@ -116,8 +144,50 @@ export interface InstallUpdateRouteOptions {
     readonly ctx: UpdateHostContext;
     /** Release-tag discovery; defaults to one bounded lookup of this repository's tags. */
     readonly discover?: (() => Promise<readonly string[] | undefined>) | undefined;
+    /**
+     * Cache for the default discovery, used only when {@link discover} is not injected.
+     * Production passes a {@link releaseTagCache} built over `discoverReleaseTags`.
+     */
+    readonly releaseCache?: ReleaseTagCache | undefined;
     readonly logger?: WorkflowLogger | undefined;
 }
+/**
+ * One cached tag-list read: the entry is reused until its TTL passes, then read again.
+ *
+ * The interface exists so the cache is injectable — `handleUpdateRoute` never builds
+ * one itself, and a test drives its own clock by passing a cache whose entry age it
+ * sets directly.
+ */
+export interface ReleaseTagCache {
+    /** The cached read, or `undefined` when the TTL has passed (the caller then re-reads). */
+    get(): readonly string[] | undefined;
+    /** Store one successful read and start (or restart) its TTL; a miss (`undefined`) is ignored. */
+    set(tags: readonly string[] | undefined): void;
+}
+/**
+ * A default in-memory cache over one discovery function: the last successful read,
+ * held for {@link RELEASE_CACHE_TTL_MS}, with one in-flight lookup shared by
+ * concurrent requests.
+ *
+ * Only a *successful* read is stored — an `undefined` answer (offline, timeout, a
+ * body that is not a tag list) is never cached, so the very next request retries
+ * the network instead of serving a failure for a whole TTL. The environment switch
+ * (`UPDATE_CACHE_ENV`) disables the wrapper entirely, which restores exactly one
+ * lookup per request — the pre-cache behaviour. The clock is injectable (`now`) so
+ * tests pin time without fake timers.
+ * @param options - the read to cache, the TTL, the clock, the env answer and the logger.
+ * @returns a {@link ReleaseTagCache} whose `get` answers from memory until the TTL passes.
+ */
+export declare function releaseTagCache(options: {
+    read: () => Promise<readonly string[] | undefined>;
+    ttlMs?: number;
+    now?: () => number;
+    envValue?: string;
+}): ReleaseTagCache & {
+    read(): Promise<readonly string[] | undefined>;
+};
+/** Whether one env value turns the release cache off (`off`/`false`/`0`). */
+export declare function cacheDisabled(value: string | undefined): boolean;
 /** Everything one route request needs. */
 export interface UpdateRouteDeps {
     /** The plugin manager, when the caller already resolved one for this request. */
@@ -130,6 +200,8 @@ export interface UpdateRouteDeps {
     readonly resolvePluginManager?: (() => UpdatePluginManager | undefined) | undefined;
     /** Release-tag discovery; defaults to the real lookup. */
     readonly discover?: (() => Promise<readonly string[] | undefined>) | undefined;
+    /** Cache wrapper over {@link discover}, preferred when both are given. */
+    readonly updateCache?: ReleaseTagCache | undefined;
     /** The composition's trust fence, when it has one. */
     readonly connection?: UpdateConnection | undefined;
     readonly logger?: WorkflowLogger | undefined;
