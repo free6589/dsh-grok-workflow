@@ -204,6 +204,14 @@ export interface RunWorkflowOptions {
     /** Extra cancellation sources (the tool's exec signal, or the gate's own). */
     signals?: AbortSignal[];
     /**
+     * W-P2-1: with no deadline armed (`timeoutMs: 0`), how long the run waits for
+     * the engine to settle after a caller abort before returning its own
+     * cancelled report. Default {@link DEFAULT_CANCEL_SETTLE_MS}; tests set a
+     * small value to keep the suite fast. Never used when a deadline is armed —
+     * the deadline itself is the bound there.
+     */
+    cancelSettleMs?: number;
+    /**
      * The conversation this run may be steered from (L2), or absent for no channel.
      *
      * A mid-run demand (`grok_steer`) is resolved by session id, so the caller — the
@@ -304,5 +312,14 @@ export declare function keepCancelledWork(value: unknown, objective: string, con
  * @param agent - the agent whose session the per-session cap counts.
  */
 export declare function assertRunCapacity(state: ActiveState, config: ResolvedConfig, agent: Agent): void;
+/**
+ * W-P2-1: how long a run with no deadline armed (timeoutMs = 0) waits for the
+ * engine to settle after a caller abort. The abort listener has already asked
+ * the engine to cancel; if the engine honours it, the normal cancelled branch
+ * keeps whatever finished. A hung engine must not hang the caller with it, so
+ * past this window the run returns its own cancelled report. Tests override
+ * the window through {@link RunWorkflowOptions.cancelSettleMs}.
+ */
+export declare const DEFAULT_CANCEL_SETTLE_MS = 15000;
 export declare function runWorkflow(options: RunWorkflowOptions): Promise<RunOutcome>;
 //# sourceMappingURL=run.d.ts.map
