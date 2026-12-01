@@ -5,6 +5,28 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
+  / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
+
+## [0.13.72] - 2026-12-01
+
+### Fixed / 修复
+
+- **活儿多的时候不再被"名额超上限"挡在门外 / Large runs no longer rejected for over-budgeting children** —
+  以前任务一多，插件按最坏情况算出的代理名额会超过引擎硬上限，整轮活儿还没开始就被拒。
+  现在名额自动封顶在引擎上限以内，活儿能正常跑起来。
+  / The child-agent budget is now capped at the engine's own ceiling, so a big plan starts instead of being
+  refused before it begins.
+- **多任务的每一波各自把关，不互相踩 / Each wave is now gated on its own before the next one starts** —
+  分批推进的活儿，每一波都要先把执行、验证、复核过完，才允许下一波动手，避免两波同时改同一处。
+  / Every wave now finishes its execution, verification and review before the next wave begins.
+- **进度页里带图的行，刷新后图不再丢 / A picture row no longer loses its image on the next update** —
+  以前带图片的调用行在下一批事件重放时会丢掉图，现在图片跟着记录一起保住。
+  / A call row that carries a picture kept losing it when the next batch of events replayed; the image now
+  survives the update.
+
+**升级须知：不用迁移任何东西。** / **Upgrade note: nothing to migrate.**
+
 ## [0.13.71] - 2026-12-01
 
 ### Fixed / 修复

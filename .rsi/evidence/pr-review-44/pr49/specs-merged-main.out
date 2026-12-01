@@ -1,0 +1,18 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/pr49-merged
+
+stderr | test/client.spec.ts > client settings page: reading, failure and retry > keeps still reading, read failed and not served as three different pages
+[grok-workflow] no settings namespace projects this plugin's fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.
+
+stderr | test/client.spec.ts > client progress tab: the button fills the box instead of sending > never claims the box was filled when the editor refuses
+[grok-workflow] the progress tab could not fill the input box (the editor is locked); the button reports nothing instead of claiming it did.
+
+ ✓ test/client.spec.ts (169 tests) 781ms
+ ✓ test/rsi-ledger.spec.ts (5 tests) 12ms
+
+ Test Files  2 passed (2)
+      Tests  174 passed (174)
+   Start at  09:37:50
+   Duration  1.92s (transform 608ms, setup 0ms, import 856ms, tests 794ms, environment 0ms)
+
+SPECS_EXIT=0

@@ -1,0 +1,16 @@
+merge-base = 55ea5e1f, main = origin/main, pr head (pre-merge) = cc8017b2
+
+== .rsi/ROUND.md
+   main-only lines: 8, missing after merge: 0
+   PR-only lines:   7, missing after merge: 0
+== docs/knowledge/STATE.md
+   main-only lines: 5, missing after merge: 0
+   PR-only lines:   1, missing after merge: 0
+== docs/knowledge/HANDOFF.md
+   main-only lines: 19, missing after merge: 0
+   PR-only lines:   7, missing after merge: 0
+== docs/knowledge/VALIDATION.md
+   main-only lines: 16, missing after merge: 0
+   PR-only lines:   9, missing after merge: 0
+
+OK: every line either side added is present after the merge.

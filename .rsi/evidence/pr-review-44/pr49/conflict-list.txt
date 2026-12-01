@@ -1,0 +1,26 @@
+# merge-tree dry run: origin/main (49ccd795) <- PR head cc8017b2 (pre-resolution)
+1046c674e1f5a6333750687c7e7bada9ace3315a
+.rsi/ROUND.md
+docs/knowledge/HANDOFF.md
+docs/knowledge/STATE.md
+docs/knowledge/VALIDATION.md
+lib/client.js
+src/client/index.js
+src/client/progress-tab.js
+
+Auto-merging .rsi/ROUND.md
+CONFLICT (content): Merge conflict in .rsi/ROUND.md
+Auto-merging docs/knowledge/HANDOFF.md
+CONFLICT (content): Merge conflict in docs/knowledge/HANDOFF.md
+Auto-merging docs/knowledge/STATE.md
+CONFLICT (content): Merge conflict in docs/knowledge/STATE.md
+Auto-merging docs/knowledge/VALIDATION.md
+CONFLICT (content): Merge conflict in docs/knowledge/VALIDATION.md
+Auto-merging lib/client.js
+CONFLICT (content): Merge conflict in lib/client.js
+Auto-merging src/client/index.js
+CONFLICT (content): Merge conflict in src/client/index.js
+Auto-merging src/client/progress-tab.js
+CONFLICT (content): Merge conflict in src/client/progress-tab.js
+Auto-merging test/client.spec.ts
+EXIT=0

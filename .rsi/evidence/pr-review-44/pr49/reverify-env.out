@@ -1,0 +1,8 @@
+# env at attempt 2 reverify, 2026-12-01T09:59:55+08:00
+node: v26.8.1
+npm: 11.19.0
+git: git version 2.56.0
+gh: gh version 2.102.0 (2026-09-30)
+cwd: /home/fish/projects_mine/dsh-grok-workflow
+branch: main
+head: 7bce9497b630dc57575ff8c5f85314bbb578447a

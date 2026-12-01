@@ -1,0 +1,35 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/pr49-v2
+
+(node:1778463) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ test/progress.spec.ts (14 tests) 13903ms
+     ✓ records run-start, one row per subagent, then run-end  2573ms
+     ✓ closes the node as cancelled when the caller cancels  976ms
+     ✓ records which summary draft the run shipped, and nothing when no draft passed  5417ms
+     ✓ leaves the workflow intact when the session refuses every progress append  2398ms
+     ✓ always writes progress (showProgress fixed on, T4), and still runs the workflow  2477ms
+stderr | test/client.spec.ts > client settings page: reading, failure and retry > keeps still reading, read failed and not served as three different pages
+[grok-workflow] no settings namespace projects this plugin's fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.
+
+stderr | test/client.spec.ts > client progress tab: the button fills the box instead of sending > never claims the box was filled when the editor refuses
+[grok-workflow] the progress tab could not fill the input box (the editor is locked); the button reports nothing instead of claiming it did.
+
+ ✓ test/client.spec.ts (169 tests) 685ms
+ ✓ test/progress-panel.spec.ts (64 tests) 158ms
+ ✓ test/progress-connector.spec.ts (16 tests) 76ms
+ ✓ test/progress-tab.spec.ts (90 tests) 60ms
+ ✓ test/progress-panel-model.spec.ts (28 tests) 38ms
+ ✓ test/progress-hint-absent.spec.ts (8 tests) 28ms
+ ✓ test/external.spec.ts (21 tests) 25ms
+ ✓ test/progress-no-jump.spec.ts (3 tests) 16ms
+ ✓ test/progress-screen-walk.spec.ts (8 tests) 20ms
+ ✓ test/panel-links.spec.ts (20 tests) 17ms
+ ✓ test/i18n-parity.spec.ts (8 tests) 13ms
+ ✓ test/progress-entry.spec.ts (7 tests) 6ms
+
+ Test Files  13 passed (13)
+      Tests  456 passed (456)
+   Start at  09:56:23
+   Duration  19.53s (transform 2.15s, setup 0ms, import 3.03s, tests 15.05s, environment 1ms)
+

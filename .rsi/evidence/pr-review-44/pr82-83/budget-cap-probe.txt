@@ -1,0 +1,15 @@
+{
+  "engineCeiling": 1000,
+  "scenarioA": {
+    "worstCaseEstimate": 4820,
+    "engineRequest_maxTotalAgents": 1000,
+    "args_maxTotalAgents": 1000,
+    "capped": true
+  },
+  "scenarioB": {
+    "worstCaseEstimate": 240902,
+    "engineRequest_maxTotalAgents": 1000,
+    "args_maxTotalAgents": 1000,
+    "capped": true
+  }
+}

@@ -1,0 +1,33 @@
+# merged main 3ee21947 docs check (attempt 2 reverify, 2026-12-01T09:57:13+08:00)
+== docs/knowledge/STATE.md ==
+lines: 4387
+conflict markers: 0
+== docs/knowledge/HANDOFF.md ==
+lines: 7264
+conflict markers: 0
+== docs/knowledge/VALIDATION.md ==
+lines: 10415
+conflict markers: 0
+== .rsi/ROUND.md ==
+lines: 1380
+conflict markers: 0
+
+## PR-only markers
+5:Last updated: 2026-11-29（**进度页外部子代理图片重放修复（fix/preserve-progress-images-on-update，等待 PR CI）** — 后续进度事件触发状态重折时，现将成员行已有图片引用一并重放；新增客户端事件路径回归用例，覆盖 agent-image → agent-end → run-end；同步浏览器源码片段、拼装入口与 lib 副本；本地执行受当前环境 DNS 限制未运行，远端 CI 待验；不发版、不碰 live）—
+10:## 2026-11-29 — 进度页图片重放修复（`fix/preserve-progress-images-on-update`，等待 PR CI）
+10383:## 2026-11-29 — Progress image replay regression
+1373:## 2026-11-29 — progress image replay fix
+
+## main-side markers
+240
+1:## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）
+10407:# 2026-12-01 — Progress fold indexing
+
+## headings integrity
+Last updated: 2026-12-01 +08:00（**v0.13.71 发版完成：6 个 a11y/UI PR 解冲突合入 + 全量门禁 + tag + Release 已发布（`CONFIRMED`）** — 本批 #71/#72/#74/#76/#78/#79 全部 MERGED（merge commits 643c0dd3/5856d411/39b10e47/eb64c487/e6211e7b/a0714fb1）；#74 无冲突，其余 5 个与推进中的 main 冲突，均在临时 worktree 内合 main、按语义解决（源码只改 `src/client/<fragment>.js` 再用 assemble-client 重建 `index.js`/`lib/client.js`，测试冲突双保留），每个 PR 隔离区跑 tsc 0 / oxlint 0 errors / 对应 spec 全绿并等新 head 双 Node CI 通过后合并；本地 `npm run ci` exit 0（134 文件 / 2315 用例，`verify:lib` 通过）；release commit `59ac374f`，annotated tag `v0.13.71`（对象 7a101a25）剥出 `59ac374f`；远端 main = `59ac374f`；Release run 46538311090 success，Release v0.13.71 已发布（资产 `dsh-grok-workflow-0.13.71.tgz` 1147033 字节）；证据 `.rsi/evidence/pr-review-43/`、`.rsi/evidence/release-0.13.71/`；红线全守：无 force-push、未动已发 tag、未 publish npm、未碰 live、未执行 dsh plugin add）—
+Last updated: 2026-12-01 +08:00（**进度页记录折叠器索引优化，PR 待审**）— 源码审查确认浏览器端按成员编号重复扫描数组；本分支为成员编号增加 Map 索引、为重复违规记录增加 Set，降低单次折叠中的重复线性查找；新增 512 成员逐事件回放回归测试。此改动是性能优化第一阶段，不代表全仓重构完成，也不代表运行速度已实测翻倍或代码量已减少 50%。本轮本地测试、性能基准、隔离 DSH soak 均为 NOT_RUN；等待 PR 远端 CI。—
+## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）
+
+- **Performance:** no before/after runtime benchmark has been run. 2x target = NOT_CONFIRMED.
+- **Code size:** 50% reduction has not been attempted or measured. Target = NOT_CONFIRMED.
+- **Live DSH acceptance:** isolated profile / real model soak = NOT_RUN; live profile was not touched.

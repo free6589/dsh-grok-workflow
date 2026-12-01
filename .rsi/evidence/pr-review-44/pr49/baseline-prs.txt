@@ -1,0 +1,15 @@
+# recorded in-session at review start (2026-12-01 09:19-09:20 +08:00, before any branch work)
+#82 MERGED mergeable=UNKNOWN mss=UNKNOWN head=e3c612ed base=4907979b mergeCommit=fc86a2e6
+#83 MERGED mergeable=UNKNOWN mss=UNKNOWN head=b35c0355 base=fc86a2e6 mergeCommit=49ccd795
+#49 OPEN mergeable=CONFLICTING mss=DIRTY head=cc8017b2 base=55ea5e1f mergeCommit=-
+#56 OPEN mergeable=MERGEABLE mss=CLEAN head=8409330f base=d26612e2 mergeCommit=-
+#57 OPEN mergeable=MERGEABLE mss=UNSTABLE head=d9c9c6e4 base=d26612e2 mergeCommit=-
+#51 OPEN mergeable=CONFLICTING mss=DIRTY head=d26612e2 base=55ea5e1f mergeCommit=-
+
+# re-queried live just before the merge step (after pushing 595fbe21)
+#82 MERGED mergeable=UNKNOWN mss=UNKNOWN head=e3c612ed mergeCommit=fc86a2e6
+#83 MERGED mergeable=UNKNOWN mss=UNKNOWN head=b35c0355 mergeCommit=49ccd795
+#49 OPEN mergeable=MERGEABLE mss=UNSTABLE head=595fbe21 mergeCommit=-
+#56 OPEN mergeable=MERGEABLE mss=CLEAN head=8409330f mergeCommit=-
+#57 OPEN mergeable=MERGEABLE mss=UNSTABLE head=d9c9c6e4 mergeCommit=-
+#51 OPEN mergeable=CONFLICTING mss=DIRTY head=d26612e2 mergeCommit=-

@@ -1,0 +1,11 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/pr49-work
+
+ ✓ test/client.spec.ts (169 tests | 168 skipped) 6ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 168 skipped (169)
+   Start at  09:31:21
+   Duration  713ms (transform 422ms, setup 0ms, import 563ms, tests 6ms, environment 0ms)
+
+SINGLE_EXIT=0

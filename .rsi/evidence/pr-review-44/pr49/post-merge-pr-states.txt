@@ -1,0 +1,13 @@
+# post-merge PR states, 2026-12-01T09:38:10+08:00
+#49
+{"headRefOid":"595fbe217cff7b124c1d1f3c84ce2b5402fcb377","mergeCommit":{"oid":"3ee219476b34bec32e67bc9728674571f662a61c"},"mergedAt":"2026-12-01T01:36:31Z","number":49,"state":"MERGED"}
+#56
+{"headRefOid":"8409330fe003e314f3eecda5db33615b0d99b2e4","mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","number":56,"state":"OPEN"}
+#57
+{"headRefOid":"d9c9c6e445bdb964bdb76174e2ddff4b094d38f4","mergeStateStatus":"UNSTABLE","mergeable":"MERGEABLE","number":57,"state":"OPEN"}
+#51
+{"headRefOid":"d26612e2a8573f9288df2544883f6c0a2e82b1c9","mergeStateStatus":"UNKNOWN","mergeable":"UNKNOWN","number":51,"state":"OPEN"}
+#82
+{"headRefOid":"e3c612ed6f34cdb8421d77faa6e1b07ae1e41af0","mergeStateStatus":"UNKNOWN","mergeable":"UNKNOWN","number":82,"state":"MERGED"}
+#83
+{"headRefOid":"b35c0355e48cc20e158160476d9f229bf6985a9b","mergeStateStatus":"UNKNOWN","mergeable":"UNKNOWN","number":83,"state":"MERGED"}

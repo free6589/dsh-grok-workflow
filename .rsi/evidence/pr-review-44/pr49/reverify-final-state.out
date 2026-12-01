@@ -1,0 +1,24 @@
+# final state re-check (attempt 2), 2026-12-01T09:58:44+08:00
+## gh pr view 49
+{"baseRefName":"main","headRefOid":"595fbe217cff7b124c1d1f3c84ce2b5402fcb377","mergeCommit":{"oid":"3ee219476b34bec32e67bc9728674571f662a61c"},"mergedAt":"2026-12-01T01:36:31Z","state":"MERGED"}
+
+## open PRs
+[{"headRefOid":"d9c9c6e445bdb964bdb76174e2ddff4b094d38f4","number":57,"state":"OPEN","title":"fix(taskboard): reject dependency cycles"},{"headRefOid":"8409330fe003e314f3eecda5db33615b0d99b2e4","number":56,"state":"OPEN","title":"fix(taskboard): identify lock owners beyond reusable PIDs"},{"headRefOid":"d26612e2a8573f9288df2544883f6c0a2e82b1c9","number":51,"state":"OPEN","title":"fix(taskboard): do not reap locks owned by live processes"}]
+
+## tag v0.13.71
+7a101a25b19ee9ba49d14bb0567b1601d64f9093
+## tag v0.13.72 (expect 404/empty)
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/refs#get-a-reference","status":"404"}gh: Not Found (HTTP 404)
+
+## clone status
+## main...origin/main
+?? node_modules
+## clone HEAD
+3ee219476b34bec32e67bc9728674571f662a61c
+## root status
+## main...origin/main [behind 25]
+?? .rsi/evidence/pr-review-44/
+## root HEAD
+7bce9497b630dc57575ff8c5f85314bbb578447a
+## root branch
+main

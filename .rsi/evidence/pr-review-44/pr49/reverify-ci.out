@@ -1,0 +1,10 @@
+# CI recheck (attempt 2), 2026-12-01T09:59:51+08:00
+## final pre-merge run 46554339678
+{"conclusion":"success","displayTitle":"fix(progress): keep external child images across updates","headSha":"595fbe217cff7b124c1d1f3c84ce2b5402fcb377","status":"completed"}
+
+## first push run 46553803522
+{"conclusion":"failure","headSha":"7f6b21371f2705c49d32c74d17ab3a2ff58ba941","status":"completed"}
+
+## pr checks 49
+Node 22	pass	1m14s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46554339678/job/142325487456	
+Node 24	pass	1m26s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46554339678/job/142325487762	

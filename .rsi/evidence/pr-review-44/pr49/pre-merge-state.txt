@@ -1,0 +1,9 @@
+# pre-merge state, 2026-12-01T09:36:15+08:00
+{"baseRefOid":"49ccd795e1194d78d4806ac8a1fcad012a4f0288","headRefOid":"595fbe217cff7b124c1d1f3c84ce2b5402fcb377","mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","number":49,"state":"OPEN","url":"https://github.com/free6589/dsh-grok-workflow/pull/49"}
+
+# checks
+Node 22	pass	1m14s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46554339678/job/142325487456	
+Node 24	pass	1m26s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46554339678/job/142325487762	
+
+# final CI run
+{"conclusion":"success","headSha":"595fbe217cff7b124c1d1f3c84ce2b5402fcb377","status":"completed"}

@@ -1,0 +1,11 @@
+# branch history check (attempt 2)
+PR head 595fbe21 parents:
+595fbe217cff7b124c1d1f3c84ce2b5402fcb377 7f6b21371f2705c49d32c74d17ab3a2ff58ba941 fix(rsi): keep Round 42's escaped line in ROUND.md
+merge commit 7f6b2137 parents:
+7f6b21371f2705c49d32c74d17ab3a2ff58ba941 cc8017b2c420238e9fe7cc0a1d8c2b0af85480ee 49ccd795e1194d78d4806ac8a1fcad012a4f0288 merge: bring main into fix/preserve-progress-images-on-update
+pre-fix base cc8017b2:
+cc8017b2c420238e9fe7cc0a1d8c2b0af85480ee cb37d7ab4849d431e51de852ce7de4ecb04eed41 docs(validation): restore full ledger and append replay checks
+
+is 595fbe21 descendant of 7f6b2137: yes
+is 7f6b2137 descendant of cc8017b2: yes
+is 7f6b2137 descendant of 49ccd795: yes

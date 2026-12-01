@@ -1,0 +1,213 @@
+# red control: PR's new spec against the pre-fix tree (merge-base 55ea5e1f)
+# command: npx vitest run test/client.spec.ts -t 'keeps foreign-child images'
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/pr49-red
+
+ ❯ test/client.spec.ts (169 tests | 1 failed | 168 skipped) 20ms
+     ↓ registers under the package id and asks only for real cordis services
+     ↓ renders the visible keys: 14 fields plus the 5 role chains
+     ↓ keeps the numeric bounds identical to HARD_LIMITS
+     ↓ keeps the numeric defaults identical to src/config.ts
+     ↓ keeps the per-route cap bounds identical to HARD_LIMITS
+     ↓ keeps the switchable-class export empty: switchOn is fixed since T4
+     ↓ covers the five T5 roles (supervisor added to the four documented ones)
+     ↓ numbers the role cards in execution order (supervise before summarize)
+     ↓ carries exactly the removed-key list the config module enforces (D-155)
+     ↓ ships lib/client.js byte-identical to the source (no stale bundle)
+     ↓ ships exactly the two locales DSH ships, both complete
+     ↓ carries the same key set in both languages (no half-translated dictionary)
+     ↓ reads the notice route into the keys this build names, in both languages (D-155)
+     ↓ fetches the notice route once, and stays silent when the Host has no answer (D-155)
+     ↓ translates every key the page derives from data (fields, roles, groups)
+     ↓ translates every validation finding in both languages, including the error keys in the code
+     ↓ renders role ids as localized names and interpolates every parameter
+     ↓ falls back to English for an unknown locale and to the key for an unknown entry
+     ↓ states the toggle as a reporting default, not a router
+     ↓ registers both dictionaries on the locale service under the plugin namespace
+     ↓ declares the locale namespace on the slot so the framework seats a live `t`
+     ↓ also mounts the same page as a Settings left-column section named Workflow
+     ↓ re-reads the active language for the card label instead of freezing it at boot
+     ↓ renders the card summary in the language the framework seat reports
+     ↓ keeps the page mountable in a composition without a locale service
+     ↓ never prints a key id when the seated `t` cannot resolve one
+     ↓ drops every registration on unbind instead of rebuilding them in a dead scope
+     ↓ lets the plugin disposer win when it runs first, and stays idempotent after that
+     ↓ keeps still reading, read failed and not served as three different pages
+     ↓ retries the mirror read through the face and shows the form once it answers
+     ↓ renders the repeat-run rows with their labels in both languages
+     ↓ renders the 429 switch with its label, state word and hint in both languages
+     ↓ draws a control for every declared field, in both languages
+     ↓ exposes invalid model and concurrency-cap fields to assistive technology
+     ↓ wraps provider/model route controls before they overflow a narrow settings panel
+     ↓ announces progress-service failures immediately and missing services politely
+     ↓ announces the live session-default preview as one polite status
+     ↓ associates field labels with their primary controls and names numeric steppers
+     ↓ gives route controls contextual names and preserves row identity after a middle removal
+     ↓ saves the 429 switch as exactly one set op through the face
+     ↓ reflects the stored 429 value instead of a fixed state
+     ↓ says what 0 means on the rows whose minimum is 0, in both languages
+     ↓ edits the run deadline in minutes and still saves milliseconds (Q9)
+     ↓ offers no retry when the composition has no way to re-read
+     ↓ renders no key id even when the seat answers every key with the key
+     ↓ colours the live status line through --dsw-alias tokens
+     ↓ seeds every field and all four chains from an absent value
+     ↓ carries the template textarea through draft → ops → save, like every other key
+     ↓ refuses a template over the prompt bound, in both languages
+     ↓ survives a non-object roles section instead of crashing the page
+     ↓ rejects a stored enum value outside the offered options
+     ↓ rejects a repeat-run switch that is not a real boolean
+     ↓ rejects a mid-run replan switch that is not a real boolean
+     ↓ keeps a chain the Host published and fills the roles the document omits
+     ↓ accepts the defaults and reports a numeric field outside its bounds
+     ↓ has no preset gate: a fresh draft always validates clean
+     ↓ bounds a chain at fifty routes and names the offending entry
+     ↓ treats two blank routes as unfinished rows, not duplicates (t32 regression)
+     ↓ rejects a duplicate route and a route without a model beyond the length limit
+     ↓ rejects a per-route cap outside 1..64 and accepts blank for unlimited
+     ↓ ships the per-route cap and number-unit copy in both languages
+     ↓ ignores a legacy switchOn value: it is fixed policy, not a page field
+     ↓ accepts a summarizer chain without any synthesis cross-check
+     ↓ sends only what changed, one path op per field and per role
+     ↓ never emits a path op for a structural key
+     ↓ binds to the shipped namespace id when the Host publishes it
+     ↓ follows a renamed Loader row instead of silently losing the page (t34 residual)
+     ↓ reports a missing namespace so the page can say why it is absent
+     ↓ warns (not blocks) when a chain has 2+ routes but every cap is blank
+     ↓ registers a namespaced view entry between chat and trajectory, without a priority
+     ↓ defaults to the chat tab: it never selects or pins itself
+     ↓ keeps the copy on the plugin namespace and declares it only with a locale face
+     ↓ degrades to no tab (with a stated reason) when the registries refuse it
+     ↓ keeps the tab out entirely without a uiConversation service, and the page says so
+     ↓ remounts on a locale change from the disposer, never leaving two tabs
+     ↓ resolves the target it registered and no other
+     ↓ mirrors the typed flow field for field (the two copies cannot import each other)
+     ↓ names every word the panel prints, and the copy the retired count line took with it
+     ↓ mirrors the shipped draft as the draft number and the row that carried it
+     ↓ numbers a second visit of the same leg instead of merging the two attempts
+     ↓ keeps a row it cannot read as a leg on the node before it, never on the floor
+     ↓ leaves the guardian’s own call off the flow: it has its own panel
+     ↓ waiting: 等你点头 — a start, an end, and nothing between them
+     ↓ running: 进行中 — one card per plan task, one branch per recorded call, the open one highlit
+     ↓ done: 已完成 — every node green, the shipped draft numbered on its node
+     ↓ 重跑接手: the retried leg reads working, its failure stays on the row (§11)
+     ↓ rejected: 全被退回 — the summary leg is amber, and its opened calls say why
+     ↓ keeps the verdict readable when no call declared the summary leg
+     ↓ draws a retry as a branch of its own, and leaves a single try unnumbered
+     ↓ lets a shipped draft outrank the rejected claim the same stream carries
+     ↓ invents no verdict for a run that recorded neither outcome
+     ↓ opens one node into the sheet under the figure, and closes it again
+     ↓ draws a foreign child pictures under its call row, and only when a reader exists
+     ↓ adds no number the events did not report
+       ↓ matches the batch fold while applying each live event incrementally
+       ↓ does not replay or rebuild run history inside the live update handler
+       ↓ indexes members across a large live event stream
+       ↓ carries the shipped draft from summary-final through the run-end that follows it
+       ↓ carries the rejected verdict through the run-end that follows it
+       × keeps foreign-child images when later progress events rebuild the run 18ms
+       ↓ keeps every recorder event type on the tab's own update list
+       ↓ reads only the run fields the mirror needs, so no field can go missing
+       ↓ draws the announced plan ahead of the rows, and fills its cards instead of doubling them
+       ↓ draws one node per leg, in declaration order, and highlights the open one
+       ↓ keeps the planner and the synthesizer as legs of their own, never as steps
+       ↓ keeps the clock, the gate and the word on one row
+       ↓ does not print a task name that is only the role said twice
+     ↓ renders the empty state, and no dock, when the session has no run
+     ↓ survives a damaged snapshot instead of throwing
+     ↓ returns the same snapshot object when nothing the page renders changed
+     ↓ writes the confirmation word into the session draft, and calls nothing else
+     ↓ renders no button at all when the composition has no conversation service
+     ↓ never claims the box was filled when the editor refuses
+     ↓ keeps the page inert apart from its readings, its corner badges and the one card a reader points at
+     ↓ draws one square, and the square is not a control
+     ↓ stays a sharp-angled box inside the header, and the colour stays inside it
+     ↓ keeps the two meta sentences on the page without a toggle
+     ↓ draws no square at all when the stream recorded no monitor
+     ↓ shows the recorded monitor state as the square, and prints no finding at all
+     ↓ keeps an observe finding green, and turns amber only for a cancelled run
+     ↓ renders no guardian square at all when the session recorded none
+     ↓ reads down the page: the header with the Guardian square, the figure, then the dock
+     ↓ wraps the Guardian in no column of its own: the page is one figure, left to right
+     ↓ draws the guardian as one square, with no tiles and no band under the figure
+     ↓ opens one task into its own calls: clock, gate, task, word and the capsule
+     ↓ leaves the chain chip off a line whose role names no slot
+     ↓ carries the figure geometry: one box per node, a measured layer, and a phone that wraps
+     ↓ gives every node state exactly one colour token, and never a red one
+     ↓ lays the wires from the laid-out boxes, one per edge and none where there is no line
+     ↓ adds no literal colour, no error token and no new scroll container
+     ↓ prints no percentage, no estimate and no pass rate on the widest page it can draw
+     ↓ pins the route and the action list to the Host, and the tool still refuses to open
+     ↓ keeps the self-iterate switch on its own route and its own slot
+     ↓ posts to the Host route with the browser credential and reads the answer back
+     ↓ reports a refusal as a refusal instead of a state change
+     ↓ mounts in the tool row beside the model selector only, additive, and with the namespace when one exists
+     ↓ never reaches for the model selector or any DOM outside its own row
+     ↓ carries its copy in both languages, and neither falls back to a key id
+     ↓ reads the loop on mount, and stays inert until it knows the state
+     ↓ opens on a click and closes on the next one, through the shared Host operation
+     ↓ says why a refused open did nothing, and does not flip anyway
+     ↓ reports a Host without a scheduler in its own words, and stays off
+     ↓ uses the page fetch on the production path, not loopSend itself
+     ↓ renders inert copy instead of a switch when there is no session
+     ↓ drives both switches through the real page fetch into the real routes and services
+     ↓ pins the route, the action list and the body shapes to the Host contract
+     ↓ refuses to report a state a body does not carry
+     ↓ falls back to a GET read when the POST is refused with 405
+     ↓ names the refused method when both the POST and the GET fallback are refused
+     ↓ reports a dead transport as a failure instead of a state change
+     ↓ reads on mount, stays inert until it knows, and repaints what the Host answered
+     ↓ says off three ways, and never leaves the on-copy on screen
+     ↓ keeps the last known state when the Host refuses the write
+     ↓ renders inert copy instead of a switch when there is no session
+     ↓ retries the read after a failed one instead of writing blind
+     ↓ repaints a mounted switch when a command writes the record, with no click and no poll
+     ↓ reads once per new record seq, and once only when the same seq comes back
+     ↓ reads nothing on a window that moves without this plugin's record
+     ↓ keeps the known state and says nothing when the background re-read fails
+     ↓ mounts and reads with no sessions face at all, and with a face that cannot bind
+     ↓ stops following the session once it unmounts
+     ↓ follows a sessions face that arrives after the switch has already mounted
+     ↓ mounts in the tool row after the two heartbeats, with the namespace when one exists
+     ↓ carries its copy in both languages, and neither falls back to a key id
+     ↓ never calls a session with no record on, in either language
+     ↓ keeps reading a written record as on or off, and a sourceless answer as before
+     ↓ paints the no-record state as not on, and one click turns the session on
+     ↓ never reaches for the DOM or a neighbour switch, and adds no stylesheet rule
+     ↓ writes the session record a click asks for, and paints only what the route read back
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/client.spec.ts > client progress tab: the flowchart (three screens) > the shell's own path: match, update, buildViewNode > keeps foreign-child images when later progress events rebuild the run
+AssertionError: expected undefined to deeply equal [ { …(6) } ]
+
+- Expected:
+[
+  {
+    "attachmentId": "att-preserve",
+    "bytes": 9,
+    "height": 3,
+    "mediaType": "image/png",
+    "name": "after.png",
+    "width": 3,
+  },
+]
+
++ Received:
+undefined
+
+ ❯ test/client.spec.ts:3204:44
+    3202|       // preserve the attachment reference that the earlier event adde…
+    3203|       expect(tab.feed(rec(PROGRESS_AGENT_END, { runId: 'r-pic-replay',…
+    3204|       expect(tab.run().members[0]?.images).toEqual([picture])
+       |                                            ^
+    3205|       expect(tab.feed(rec(PROGRESS_RUN_END, { runId: 'r-pic-replay', s…
+    3206|       expect(tab.run().members[0]?.images).toEqual([picture])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 168 skipped (169)
+   Start at  09:31:32
+   Duration  823ms (transform 415ms, setup 0ms, import 542ms, tests 20ms, environment 0ms)
+
+RED_EXIT=1
