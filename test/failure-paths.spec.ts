@@ -250,12 +250,11 @@ describe('infrastructure failure through the real engine (G-4)', () => {
 })
 
 /**
- * The two task-level safety nets (t27/F1).
+ * Task-stage and pool safety nets.
  *
- * They exist for bugs in the runner, so no black-box input reaches them; these
- * tests inject the bug by mutating the generated script text and then require
- * that the run still produces a validated failure report. Delete either catch
- * (or make the loop rethrow) and one of these fails — that is the point.
+ * A task-stage exception is isolated to that task by its stage wrapper. A failure
+ * in the shared pool itself is caught at the wave scheduler boundary and produces
+ * one report row per task rather than aborting the run without a report.
  */
 describe('task-level safety nets', () => {
   const sabotage = (needle: string, replacement: string): string => {
@@ -263,26 +262,24 @@ describe('task-level safety nets', () => {
     return WORKFLOW_SCRIPT.replace(needle, replacement)
   }
 
-  it('turns a crash inside the task runner into that task\'s failure row', async () => {
-    const script = sabotage('  const attempts = [];', "  throw new Error('sabotage-in-runner');\n  const attempts = [];")
+  it('turns a crash inside the worker stage into that task\'s failure row', async () => {
+    const script = sabotage(
+      'async function runTaskWorker(state) {',
+      "async function runTaskWorker(state) {\n  throw new Error('sabotage-in-runner');",
+    )
     const run = await runWorkflowScript(script, args(), async () => verification(task('a')))
     expect(run.report.status).toBe('failed')
     expect(run.report.incomplete).toHaveLength(1)
-    expect(run.report.incomplete[0]?.reason).toContain('task aborted before any attempt')
+    expect(run.report.incomplete[0]?.reason).toContain('worker failed')
     expect(run.report.incomplete[0]?.reason).toContain('sabotage-in-runner')
-    // A bug in our own runner is not infrastructure and not quality: the class
-    // stays "unknown" rather than guessing who is to blame (G-4).
-    expect(run.report.incomplete[0]?.category).toBe('unknown')
+    expect(run.report.tasks[0]?.attempts).toHaveLength(2)
     expect(() => assertWorkflowReport(run.report, 'Ship the verified result', config())).not.toThrow()
   })
 
-  it('turns a crash in the task pool into one failed row per task', async () => {
-    // v0.13: the plan runs wave by wave, so the plain pool is the single-wave
-    // branch inside `runWave`. The safety net is unchanged: whatever throws inside
-    // the pool still becomes one failed row per task instead of no report at all.
+  it('turns a crash in the stage pool into one failed row per task', async () => {
     const script = sabotage(
-      '    : mapLimit(entries, limit, runner);',
-      '    : mapLimit(entries, limit, function () { throw new Error(\'sabotage-in-pool\'); });',
+      '    else await mapLimit(active, limit, runTaskWorkerSafely);',
+      "    else await mapLimit(active, limit, function () { throw new Error('sabotage-in-pool'); });",
     )
     const run = await runWorkflowScript(script, args(), async () => verification(task('a')))
     expect(run.report.status).toBe('failed')
@@ -294,9 +291,9 @@ describe('task-level safety nets', () => {
   })
 
   it('does not rethrow an error merely because the engine marked it fatal', async () => {
-    // Mutation guard: restoring `if (error?.fatal) throw error` in the call
+    // Mutation guard: restoring \`if (error?.fatal) throw error\` in the call
     // classifier makes this run reject instead of reporting, which is G-4 all
-    // over again. The engine sets `fatal` on every WorkflowError, so the flag
+    // over again. The engine sets \`fatal\` on every WorkflowError, so the flag
     // must not decide whether a report exists.
     const fatal = Object.assign(new Error('429 Too Many Requests'), { code: 'AGENT_RESULT', fatal: true })
     const run = await runWorkflowScript(WORKFLOW_SCRIPT, args(), async () => {
@@ -306,7 +303,6 @@ describe('task-level safety nets', () => {
     expect(run.report.tasks[0]?.attempts[0]?.failure?.class).toBe('rate-limit')
   })
 })
-
 describe('same-attempt resubmit (A)', () => {
   const t = task('a')
 

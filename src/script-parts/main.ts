@@ -23,20 +23,43 @@ export function guestMain(): string {
   return String.raw`// One wave, at most limit tasks in flight. Entries carry the *plan* position so
 // the panel's group header (任务 n · 标题) stays the task's plan position rather
 // than its position inside the wave, and the upstream block its worker receives.
-function runWave(tasks, positions, limit, upstreamById) {
+// One dependency wave is advanced in attempt rounds. Every round has three
+// barriers: all workers settle, then all verifiers settle, then all supervisors.
+// A failed task may enter the next round only after the current round is complete.
+async function runWave(tasks, positions, limit, upstreamById) {
   const entries = [];
   for (let i = 0; i < tasks.length; i++) {
     entries.push({
       task: tasks[i],
       index: typeof positions[tasks[i].id] === 'number' ? positions[tasks[i].id] : i,
       writesPaths: tasks[i].writesPaths,
-      upstream: upstreamById && typeof upstreamById[tasks[i].id] === 'string' ? upstreamById[tasks[i].id] : ''
+      upstream: upstreamById && typeof upstreamById[tasks[i].id] === 'string' ? upstreamById[tasks[i].id] : '',
+      slot: i
     });
   }
-  const runner = function (entry) { return runTask(entry.task, entry.index, entry.upstream); };
-  return hasDeclaredPaths(tasks)
-    ? mapLimitIsolated(entries, limit, runner)
-    : mapLimit(entries, limit, runner);
+  const states = entries.map(createTaskState);
+  const results = new Array(entries.length);
+  let active = states;
+  const isolated = hasDeclaredPaths(tasks);
+  for (let attempt = 1; attempt <= maxRetries + 1 && active.length > 0; attempt++) {
+    for (let i = 0; i < active.length; i++) beginTaskAttempt(active[i], attempt);
+    // Worker writes remain conflict-aware; checks and reviews are read-only stages.
+    if (isolated) await mapLimitIsolated(active, limit, runTaskWorkerSafely);
+    else await mapLimit(active, limit, runTaskWorkerSafely);
+    // A barrier between every stage is intentional: mapLimit resolves only after
+    // every task in this stage has settled, including tasks with no execution result.
+    await mapLimit(active, limit, runTaskVerifierSafely);
+    await mapLimit(active, limit, runTaskSupervisorSafely);
+    const retry = [];
+    for (let i = 0; i < active.length; i++) {
+      const state = active[i];
+      const result = finishTaskAttempt(state);
+      if (result) results[state.slot] = result;
+      else retry.push(state);
+    }
+    active = retry;
+  }
+  return results;
 }
 
 // The waves of one plan, as task lists. Falls back to a single wave for a plan
@@ -193,24 +216,69 @@ async function runWaves(waves, positions, limit, stopOnFailure) {
   return { results: ordered, waves: current, version: version, replans: replans };
 }
 
-async function runTaskUnsafe(task, taskIndex, upstreamText) {
-  // The pool hands out a 0-based slot; the group header numbers tasks from 1 and
-  // that position is what makes a group stable and unique (Issue #22 P1-1).
-  const taskPosition = (typeof taskIndex === 'number' && taskIndex >= 0 ? taskIndex : 0) + 1;
-  const attempts = [];
-  const maxAttempts = maxRetries + 1;
-  let lastError = '';
-  let lastFailure = null;
-  let previous = null;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    let execution = null;
-    let verification = null;
-    let executionError = '';
-    let verifyError = '';
-    let attemptRoute = '';
-    let attemptFailure = null;
+function createTaskState(entry) {
+  const task = entry.task;
+  const index = typeof entry.index === 'number' && entry.index >= 0 ? entry.index : 0;
+  return {
+    task: task,
+    taskPosition: index + 1,
+    upstreamText: entry.upstream,
+    writesPaths: entry.writesPaths,
+    slot: entry.slot,
+    attempts: [],
+    maxAttempts: maxRetries + 1,
+    attempt: 0,
+    lastError: '',
+    lastFailure: null,
+    previous: null
+  };
+}
+
+function beginTaskAttempt(state, attempt) {
+  state.attempt = attempt;
+  state.execution = null;
+  state.verification = null;
+  state.executionError = '';
+  state.verifyError = '';
+  state.attemptRoute = '';
+  state.attemptFailure = null;
+  state.workerResubmitted = false;
+  state.judgeRetried = false;
+}
+
+// Stage 1: perform the task's work. Worker format repair belongs to this stage;
+// it must finish before any task in the wave enters verification.
+async function runTaskWorker(state) {
+  const task = state.task;
+  const attempt = state.attempt;
+  const taskPosition = state.taskPosition;
+  try {
+    const worker = await callRole('worker', workerPrompt(task, attempt, state.previous, state.upstreamText), {
+      schema: EXECUTION_SCHEMA,
+      label: memberLabel('worker', attempt),
+      phase: taskGroupTitle(taskPosition, task.title),
+      attempt: attempt,
+      writesPaths: task.writesPaths,
+      taskId: task.id
+    });
+    if (worker.ok) {
+      state.attemptRoute = worker.label;
+      state.execution = normalizeExecution(worker.value);
+      if (!state.execution) {
+        state.executionError = 'worker returned no valid structured result';
+        state.attemptFailure = { role: 'worker', class: 'format-error', reason: state.executionError, switchModel: false, setup: false, category: 'infrastructure' };
+      }
+    } else {
+      state.attemptFailure = worker.failure;
+      state.executionError = 'worker failed on every route: [' + worker.failure.class + '] ' + worker.failure.reason;
+    }
+  } catch (error) {
+    state.executionError = 'worker failed: ' + safeError(error);
+    state.attemptFailure = classifyCallFailure('worker', error);
+  }
+  if (!state.execution && state.attemptFailure && state.attemptFailure.class === 'format-error' && !state.attemptFailure.setup) {
     try {
-      const worker = await callRole('worker', workerPrompt(task, attempt, previous, upstreamText), {
+      const resubmit = await callRole('worker', resubmitPrompt(task, attempt, state.previous, state.upstreamText), {
         schema: EXECUTION_SCHEMA,
         label: memberLabel('worker', attempt),
         phase: taskGroupTitle(taskPosition, task.title),
@@ -218,356 +286,288 @@ async function runTaskUnsafe(task, taskIndex, upstreamText) {
         writesPaths: task.writesPaths,
         taskId: task.id
       });
-      if (worker.ok) {
-        attemptRoute = worker.label;
-        execution = normalizeExecution(worker.value);
-        if (!execution) {
-          executionError = 'worker returned no valid structured result';
-          attemptFailure = { role: 'worker', class: 'format-error', reason: executionError, switchModel: false, setup: false, category: 'infrastructure' };
+      if (resubmit.ok) {
+        const resubmittedExecution = normalizeExecution(resubmit.value);
+        if (resubmittedExecution) {
+          state.execution = resubmittedExecution;
+          state.workerResubmitted = true;
+          if (state.attemptRoute === '') state.attemptRoute = resubmit.label;
+          state.attemptFailure = null;
+          state.executionError = '';
+          log('task ' + task.id + ' attempt ' + attempt + ' resubmitted structured result');
         }
-      } else {
-        attemptFailure = worker.failure;
-        executionError = 'worker failed on every route: [' + worker.failure.class + '] ' + worker.failure.reason;
       }
     } catch (error) {
-      // Only an unexpected throw (a bug in this script, not a child failure)
-      // arrives here; it is still recorded per attempt instead of aborting.
-      executionError = 'worker failed: ' + safeError(error);
-      attemptFailure = classifyCallFailure('worker', error);
+      // The original worker format failure remains authoritative.
     }
-    // Resubmission (A): the worker call produced no structured result, so this
-    // attempt has nothing to verify yet. Before spending a retry, ask once more
-    // in the SAME attempt: the prompt forbids redoing completed work, so a
-    // child that already fetched its data only pays one short submit call
-    // instead of a full retry. Only format gaps qualify — a transport/model
-    // failure, a setup fault, or an explicit non-format failure keeps its
-    // original path. One resubmit per attempt at most; a second miss records
-    // the attempt as failed and the normal retry policy applies.
-    let resubmitted = false;
-    let judgeRetried = false;
-    if (!execution && attemptFailure && attemptFailure.class === 'format-error' && !attemptFailure.setup) {
-      try {
-        const resubmit = await callRole('worker', resubmitPrompt(task, attempt, previous, upstreamText), {
-          schema: EXECUTION_SCHEMA,
-          label: memberLabel('worker', attempt),
-          phase: taskGroupTitle(taskPosition, task.title),
-          attempt: attempt,
-          writesPaths: task.writesPaths,
-          taskId: task.id
-        });
-        if (resubmit.ok) {
-          const resubmittedExecution = normalizeExecution(resubmit.value);
-          if (resubmittedExecution) {
-            execution = resubmittedExecution;
-            resubmitted = true;
-            if (attemptRoute === '') attemptRoute = resubmit.label;
-            attemptFailure = null;
-            executionError = '';
-            log('task ' + task.id + ' attempt ' + attempt + ' resubmitted structured result');
-          }
-        }
-        // A failed or still-empty resubmit keeps the original failure: the
-        // attempt below records it and the retry policy is untouched.
-      } catch (error) {
-        // The resubmit itself must never create a new failure mode; the
-        // original format failure stands and the attempt fails normally.
-      }
-    }
-    if (execution) {
-      try {
-        const verifier = await callRole('verifier', verifierPrompt(task, execution, attempt), {
-          schema: VERIFICATION_SCHEMA,
-          label: memberLabel('verifier', attempt),
-          phase: taskGroupTitle(taskPosition, task.title),
-          attempt: attempt,
-          writesPaths: task.writesPaths,
-          taskId: task.id
-        });
-        if (verifier.ok) {
-          if (attemptRoute === '') attemptRoute = verifier.label;
-          verification = normalizeVerification(verifier.value);
-          if (!verification) {
-            verifyError = 'verifier returned no valid structured result';
-            attemptFailure = { role: 'verifier', class: 'format-error', reason: verifyError, switchModel: false, setup: false, category: 'infrastructure' };
-          } else {
-            const failed = verificationFailure(task, execution, verification, 'verifier');
-            if (failed) {
-              // Content failure: the same route is retried, because another
-              // model would be given the same evidence.
-              verifyError = failed.reason;
-              attemptFailure = failed;
-            }
-          }
-        } else {
-          attemptFailure = verifier.failure;
-          verifyError = 'verifier failed on every route: [' + verifier.failure.class + '] ' + verifier.failure.reason;
-        }
-      } catch (error) {
-        verifyError = 'verifier failed: ' + safeError(error);
-        attemptFailure = classifyCallFailure('verifier', error);
-      }
-      // Re-fire (D): the judging leg DIED of a transport failure — the route
-      // timed out, dropped the connection, answered 5xx, or answered a 429 while
-      // the operator's switch keeps it on its route — so no judgement was made at
-      // all. The worker's execution result is still the work that was done, so
-      // spending the retry would re-run the expensive leg for a verdict nobody
-      // made: ask the same judge once more inside the SAME attempt. Only the
-      // route-health families qualify; a missing form is corridor B's case below,
-      // and a negative verdict is the judge's own answer.
-      if (!verification && judgeLegTransportDeath(attemptFailure, 'verifier')) {
-        judgeRetried = true;
-        log('task ' + task.id + ' attempt ' + attempt + ' verifier re-fired after ' + judgeLegDeathWord(attemptFailure));
-        try {
-          const refire = await callRole('verifier', verifierResubmitPrompt(task, execution, attempt, true), {
-            schema: VERIFICATION_SCHEMA,
-            label: memberLabel('verifier', attempt),
-            phase: taskGroupTitle(taskPosition, task.title),
-            attempt: attempt,
-            writesPaths: task.writesPaths,
-            taskId: task.id
-          });
-          if (refire.ok) {
-            const refiredVerification = normalizeVerification(refire.value);
-            if (refiredVerification) {
-              verification = refiredVerification;
-              if (attemptRoute === '') attemptRoute = refire.label;
-              attemptFailure = null;
-              verifyError = '';
-              const failed = verificationFailure(task, execution, verification, 'verifier');
-              if (failed) {
-                verifyError = failed.reason;
-                attemptFailure = failed;
-              }
-            } else {
-              // Nothing usable came back: that is the form gap corridor B already
-              // owns, so record it as such and let the corridor below ask once.
-              verifyError = 'verifier returned no valid structured result';
-              attemptFailure = { role: 'verifier', class: 'format-error', reason: verifyError, switchModel: false, setup: false, category: 'infrastructure' };
-            }
-          }
-          // A re-fire that died again keeps the original transport failure: the
-          // attempt below records it and the retry policy is untouched.
-        } catch (error) {
-          // The re-fire itself must never create a new failure mode; the original
-          // transport failure stands and the attempt fails normally.
-        }
-      }
-      // Resubmission (B): the verifier produced no usable judgement. The engine
-      // hands back null whenever a child's structured output cannot be parsed —
-      // one unescaped ASCII double quote inside a JSON string is enough — and
-      // session-6cd6053d lost a verdict that was really pass that way. Judging
-      // is not the work, so a missing form spends no retry: ask once in the SAME
-      // attempt for the same verdict and the same evidence, quoted safely.
-      if (!verification && attemptFailure && attemptFailure.role === 'verifier' && attemptFailure.class === 'format-error' && !attemptFailure.setup) {
-        try {
-          const resubmit = await callRole('verifier', verifierResubmitPrompt(task, execution, attempt), {
-            schema: VERIFICATION_SCHEMA,
-            label: memberLabel('verifier', attempt),
-            phase: taskGroupTitle(taskPosition, task.title),
-            attempt: attempt,
-            writesPaths: task.writesPaths,
-            taskId: task.id
-          });
-          if (resubmit.ok) {
-            const resubmittedVerification = normalizeVerification(resubmit.value);
-            if (resubmittedVerification) {
-              verification = resubmittedVerification;
-              if (attemptRoute === '') attemptRoute = resubmit.label;
-              attemptFailure = null;
-              verifyError = '';
-              log('task ' + task.id + ' attempt ' + attempt + ' verifier resubmitted structured result');
-              const failed = verificationFailure(task, execution, verification, 'verifier');
-              if (failed) {
-                verifyError = failed.reason;
-                attemptFailure = failed;
-              }
-            }
-          }
-          // A failed or still-empty resubmit keeps the original failure: the
-          // attempt below records it and the retry policy is untouched.
-        } catch (error) {
-          // The resubmit itself must never create a new failure mode; the
-          // original format failure stands and the attempt fails normally.
+  }
+}
+// Stage 2: check the execution evidence. Re-fire and format resubmission remain
+// inside this stage, so a review cannot start while any check is still pending.
+async function runTaskVerifier(state) {
+  const task = state.task;
+  const attempt = state.attempt;
+  const taskPosition = state.taskPosition;
+  const execution = state.execution;
+  if (!execution) {
+    state.verifyError = 'verification skipped: no execution result';
+    return;
+  }
+  try {
+    const verifier = await callRole('verifier', verifierPrompt(task, execution, attempt), {
+      schema: VERIFICATION_SCHEMA,
+      label: memberLabel('verifier', attempt),
+      phase: taskGroupTitle(taskPosition, task.title),
+      attempt: attempt,
+      writesPaths: task.writesPaths,
+      taskId: task.id
+    });
+    if (verifier.ok) {
+      if (state.attemptRoute === '') state.attemptRoute = verifier.label;
+      state.verification = normalizeVerification(verifier.value);
+      if (!state.verification) {
+        state.verifyError = 'verifier returned no valid structured result';
+        state.attemptFailure = { role: 'verifier', class: 'format-error', reason: state.verifyError, switchModel: false, setup: false, category: 'infrastructure' };
+      } else {
+        const failed = verificationFailure(task, execution, state.verification, 'verifier');
+        if (failed) {
+          state.verifyError = failed.reason;
+          state.attemptFailure = failed;
         }
       }
     } else {
-      verifyError = 'verification skipped: no execution result';
+      state.attemptFailure = verifier.failure;
+      state.verifyError = 'verifier failed on every route: [' + verifier.failure.class + '] ' + verifier.failure.reason;
     }
-    // Supervisor gate (per task per attempt, same cadence as the verifier):
-    // runs after verify and only when a supervisor chain is configured, so a
-    // run without one behaves exactly as before. It can only fail an attempt,
-    // never pass one: a verifier failure stands even when supervision passes.
-    if (execution && roleRoutes.supervisor.length > 0) {
-      try {
-        const supervision = await callRole('supervisor', supervisorPrompt(task, execution, verification, attempt), {
-          schema: VERIFICATION_SCHEMA,
-          label: memberLabel('supervisor'),
-          phase: taskGroupTitle(taskPosition, task.title),
-          attempt: attempt,
-          writesPaths: task.writesPaths,
-          taskId: task.id
-        });
-        if (supervision.ok) {
-          const supervised = normalizeVerification(supervision.value);
-          if (!supervised) {
-            verifyError = 'supervisor returned no valid structured result';
-            attemptFailure = { role: 'supervisor', class: 'format-error', reason: verifyError, switchModel: false, setup: false, category: 'infrastructure' };
-          } else {
-            const failed = verificationFailure(task, execution, supervised, 'supervisor');
-            if (failed) {
-              verifyError = failed.reason;
-              attemptFailure = failed;
-            }
+  } catch (error) {
+    state.verifyError = 'verifier failed: ' + safeError(error);
+    state.attemptFailure = classifyCallFailure('verifier', error);
+  }
+  if (!state.verification && judgeLegTransportDeath(state.attemptFailure, 'verifier')) {
+    state.judgeRetried = true;
+    log('task ' + task.id + ' attempt ' + attempt + ' verifier re-fired after ' + judgeLegDeathWord(state.attemptFailure));
+    try {
+      const refire = await callRole('verifier', verifierResubmitPrompt(task, execution, attempt, true), {
+        schema: VERIFICATION_SCHEMA,
+        label: memberLabel('verifier', attempt),
+        phase: taskGroupTitle(taskPosition, task.title),
+        attempt: attempt,
+        writesPaths: task.writesPaths,
+        taskId: task.id
+      });
+      if (refire.ok) {
+        const refiredVerification = normalizeVerification(refire.value);
+        if (refiredVerification) {
+          state.verification = refiredVerification;
+          if (state.attemptRoute === '') state.attemptRoute = refire.label;
+          state.attemptFailure = null;
+          state.verifyError = '';
+          const failed = verificationFailure(task, execution, state.verification, 'verifier');
+          if (failed) {
+            state.verifyError = failed.reason;
+            state.attemptFailure = failed;
           }
         } else {
-          attemptFailure = supervision.failure;
-          verifyError = 'supervisor failed on every route: [' + supervision.failure.class + '] ' + supervision.failure.reason;
-        }
-      } catch (error) {
-        verifyError = 'supervisor failed: ' + safeError(error);
-        attemptFailure = classifyCallFailure('supervisor', error);
-      }
-      // Re-fire (D) for the supervision leg: same rule as the verifier — a
-      // supervision call that died of the transport made no judgement, so it is
-      // asked again inside the SAME attempt instead of re-running the worker.
-      if (judgeLegTransportDeath(attemptFailure, 'supervisor')) {
-        judgeRetried = true;
-        log('task ' + task.id + ' attempt ' + attempt + ' supervisor re-fired after ' + judgeLegDeathWord(attemptFailure));
-        try {
-          const refire = await callRole('supervisor', supervisorResubmitPrompt(task, execution, verification, attempt, true), {
-            schema: VERIFICATION_SCHEMA,
-            label: memberLabel('supervisor'),
-            phase: taskGroupTitle(taskPosition, task.title),
-            attempt: attempt,
-            writesPaths: task.writesPaths,
-            taskId: task.id
-          });
-          if (refire.ok) {
-            const refiredSupervision = normalizeVerification(refire.value);
-            if (refiredSupervision) {
-              if (attemptRoute === '') attemptRoute = refire.label;
-              attemptFailure = null;
-              verifyError = '';
-              const failed = verificationFailure(task, execution, refiredSupervision, 'supervisor');
-              if (failed) {
-                verifyError = failed.reason;
-                attemptFailure = failed;
-              }
-            } else {
-              // Same handling as the verifier: the form gap corridor C owns below.
-              verifyError = 'supervisor returned no valid structured result';
-              attemptFailure = { role: 'supervisor', class: 'format-error', reason: verifyError, switchModel: false, setup: false, category: 'infrastructure' };
-            }
-          }
-          // A re-fire that died again keeps the original transport failure; the
-          // attempt below records it and the retry policy is untouched.
-        } catch (error) {
-          // The re-fire itself must never create a new failure mode.
+          state.verifyError = 'verifier returned no valid structured result';
+          state.attemptFailure = { role: 'verifier', class: 'format-error', reason: state.verifyError, switchModel: false, setup: false, category: 'infrastructure' };
         }
       }
-      // Resubmission (C): same rule as the verifier — a supervision judgement
-      // that arrived in an unparsable form is a missing form, not missing work.
-      if (attemptFailure && attemptFailure.role === 'supervisor' && attemptFailure.class === 'format-error' && !attemptFailure.setup) {
-        try {
-          const resubmit = await callRole('supervisor', supervisorResubmitPrompt(task, execution, verification, attempt), {
-            schema: VERIFICATION_SCHEMA,
-            label: memberLabel('supervisor'),
-            phase: taskGroupTitle(taskPosition, task.title),
-            attempt: attempt,
-            writesPaths: task.writesPaths,
-            taskId: task.id
-          });
-          if (resubmit.ok) {
-            const resubmitted = normalizeVerification(resubmit.value);
-            if (resubmitted) {
-              if (attemptRoute === '') attemptRoute = resubmit.label;
-              attemptFailure = null;
-              verifyError = '';
-              log('task ' + task.id + ' attempt ' + attempt + ' supervisor resubmitted structured result');
-              const failed = verificationFailure(task, execution, resubmitted, 'supervisor');
-              if (failed) {
-                verifyError = failed.reason;
-                attemptFailure = failed;
-              }
-            }
-          }
-          // A failed or still-empty resubmit keeps the original failure; the
-          // attempt below records it and the retry policy is untouched.
-        } catch (error) {
-          // The resubmit itself must never create a new failure mode.
-        }
-      }
+    } catch (error) {
+      // The original verifier transport failure remains authoritative.
     }
-    const passed = Boolean(verification) && verifyError === '';
-    const attemptRecord = {
-      attempt: attempt,
-      execution: execution,
-      verification: verification,
-      passed: passed
-    };
-    if (attemptRoute !== '') attemptRecord.route = attemptRoute;
-    if (resubmitted) attemptRecord.resubmitted = true;
-    if (judgeRetried) attemptRecord.judgeRetried = true;
-    if (attemptFailure) {
-      attemptRecord.failure = { class: attemptFailure.class, reason: routeReason(attemptFailure.reason), category: attemptFailure.category };
-      // Carried to the task row below: the report keeps one category per failed
-      // task, so the incomplete list says who has to fix it (G-4).
-      lastFailure = attemptRecord.failure;
-    }
-    attemptRecord.error = executionError || verifyError || '';
-    attempts.push(attemptRecord);
-    if (passed) {
-      log('task ' + task.id + ' verified on attempt ' + attempt);
-      return { task: task, status: 'verified', attempts: attempts, error: '' };
-    }
-    lastError = redactPromptText(executionError || verifyError || 'verification failed');
-    previous = { execution: execution, verification: verification, error: lastError };
-    if (attemptFailure && attemptFailure.setup) {
-      // A setup fault repeats by definition (a cap, a bad option, a bad schema):
-      // spending the remaining attempts would only burn budget.
-      log('task ' + task.id + ' stopped after a setup fault: ' + attemptFailure.class);
-      break;
-    }
-    if (attempt < maxAttempts) log('task ' + task.id + ' attempt ' + attempt + ' failed; retrying');
   }
-  return { task: task, status: 'failed', attempts: attempts, error: lastError, failure: lastFailure };
+  if (!state.verification && state.attemptFailure && state.attemptFailure.role === 'verifier' && state.attemptFailure.class === 'format-error' && !state.attemptFailure.setup) {
+    try {
+      const resubmit = await callRole('verifier', verifierResubmitPrompt(task, execution, attempt), {
+        schema: VERIFICATION_SCHEMA,
+        label: memberLabel('verifier', attempt),
+        phase: taskGroupTitle(taskPosition, task.title),
+        attempt: attempt,
+        writesPaths: task.writesPaths,
+        taskId: task.id
+      });
+      if (resubmit.ok) {
+        const resubmittedVerification = normalizeVerification(resubmit.value);
+        if (resubmittedVerification) {
+          state.verification = resubmittedVerification;
+          if (state.attemptRoute === '') state.attemptRoute = resubmit.label;
+          state.attemptFailure = null;
+          state.verifyError = '';
+          log('task ' + task.id + ' attempt ' + attempt + ' verifier resubmitted structured result');
+          const failed = verificationFailure(task, execution, state.verification, 'verifier');
+          if (failed) {
+            state.verifyError = failed.reason;
+            state.attemptFailure = failed;
+          }
+        }
+      }
+    } catch (error) {
+      // The original verifier format failure remains authoritative.
+    }
+  }
 }
-
-// One synthetic attempt for a task whose runner crashed before it could record
-// anything. Report validation requires at least one attempt per task row, and a
-// report that fails validation is rejected wholesale — every other task's
-// evidence dies with it (G-4). The attempt carries the classified failure, so
-// the summary still says what happened, and its class stays "unknown" for a bug
-// in this script instead of blaming the provider.
-function abortedAttempt(failure, errorText) {
-  return {
-    attempt: 1,
-    execution: null,
-    verification: null,
-    passed: false,
-    failure: { class: failure.class, reason: routeReason(failure.reason), category: failure.category },
-    error: errorText
-  };
-}
-
-// A task's own failure never escapes this function: the per-task report (and
-// every other task's result) must survive an infrastructure fault (G-4). The
-// only way to reach the catch is a bug in runTaskUnsafe, which is still
-// reported as that task's failure rather than as a bare exception.
-async function runTask(task, index, upstreamText) {
+// Stage 3: optional independent review. It is only entered after every verifier
+// in the wave has settled; a supervisor can fail an attempt but cannot pass one
+// whose verifier did not pass.
+async function runTaskSupervisor(state) {
+  const task = state.task;
+  const attempt = state.attempt;
+  const taskPosition = state.taskPosition;
+  const execution = state.execution;
+  const verification = state.verification;
+  if (!execution || roleRoutes.supervisor.length === 0) return;
   try {
-    return await runTaskUnsafe(task, index, upstreamText);
+    const supervision = await callRole('supervisor', supervisorPrompt(task, execution, verification, attempt), {
+      schema: VERIFICATION_SCHEMA,
+      label: memberLabel('supervisor'),
+      phase: taskGroupTitle(taskPosition, task.title),
+      attempt: attempt,
+      writesPaths: task.writesPaths,
+      taskId: task.id
+    });
+    if (supervision.ok) {
+      const supervised = normalizeVerification(supervision.value);
+      if (!supervised) {
+        state.verifyError = 'supervisor returned no valid structured result';
+        state.attemptFailure = { role: 'supervisor', class: 'format-error', reason: state.verifyError, switchModel: false, setup: false, category: 'infrastructure' };
+      } else {
+        const failed = verificationFailure(task, execution, supervised, 'supervisor');
+        if (failed) {
+          state.verifyError = failed.reason;
+          state.attemptFailure = failed;
+        }
+      }
+    } else {
+      state.attemptFailure = supervision.failure;
+      state.verifyError = 'supervisor failed on every route: [' + supervision.failure.class + '] ' + supervision.failure.reason;
+    }
   } catch (error) {
-    const failure = classifyCallFailure('worker', error);
-    const text = redactPromptText('task aborted before any attempt: [' + failure.class + '/' + failure.category + '] ' + failure.reason);
-    return {
-      task: task,
-      status: 'failed',
-      attempts: [abortedAttempt(failure, text)],
-      error: text,
-      failure: failure
-    };
+    state.verifyError = 'supervisor failed: ' + safeError(error);
+    state.attemptFailure = classifyCallFailure('supervisor', error);
   }
+  if (judgeLegTransportDeath(state.attemptFailure, 'supervisor')) {
+    state.judgeRetried = true;
+    log('task ' + task.id + ' attempt ' + attempt + ' supervisor re-fired after ' + judgeLegDeathWord(state.attemptFailure));
+    try {
+      const refire = await callRole('supervisor', supervisorResubmitPrompt(task, execution, verification, attempt, true), {
+        schema: VERIFICATION_SCHEMA,
+        label: memberLabel('supervisor'),
+        phase: taskGroupTitle(taskPosition, task.title),
+        attempt: attempt,
+        writesPaths: task.writesPaths,
+        taskId: task.id
+      });
+      if (refire.ok) {
+        const refiredSupervision = normalizeVerification(refire.value);
+        if (refiredSupervision) {
+          if (state.attemptRoute === '') state.attemptRoute = refire.label;
+          state.attemptFailure = null;
+          state.verifyError = '';
+          const failed = verificationFailure(task, execution, refiredSupervision, 'supervisor');
+          if (failed) {
+            state.verifyError = failed.reason;
+            state.attemptFailure = failed;
+          }
+        } else {
+          state.verifyError = 'supervisor returned no valid structured result';
+          state.attemptFailure = { role: 'supervisor', class: 'format-error', reason: state.verifyError, switchModel: false, setup: false, category: 'infrastructure' };
+        }
+      }
+    } catch (error) {
+      // The original supervisor transport failure remains authoritative.
+    }
+  }
+  if (state.attemptFailure && state.attemptFailure.role === 'supervisor' && state.attemptFailure.class === 'format-error' && !state.attemptFailure.setup) {
+    try {
+      const resubmit = await callRole('supervisor', supervisorResubmitPrompt(task, execution, verification, attempt), {
+        schema: VERIFICATION_SCHEMA,
+        label: memberLabel('supervisor'),
+        phase: taskGroupTitle(taskPosition, task.title),
+        attempt: attempt,
+        writesPaths: task.writesPaths,
+        taskId: task.id
+      });
+      if (resubmit.ok) {
+        const resubmitted = normalizeVerification(resubmit.value);
+        if (resubmitted) {
+          if (state.attemptRoute === '') state.attemptRoute = resubmit.label;
+          state.attemptFailure = null;
+          state.verifyError = '';
+          log('task ' + task.id + ' attempt ' + attempt + ' supervisor resubmitted structured result');
+          const failed = verificationFailure(task, execution, resubmitted, 'supervisor');
+          if (failed) {
+            state.verifyError = failed.reason;
+            state.attemptFailure = failed;
+          }
+        }
+      }
+    } catch (error) {
+      // The original supervisor format failure remains authoritative.
+    }
+  }
+}
+
+async function runTaskWorkerSafely(state) {
+  try {
+    await runTaskWorker(state);
+  } catch (error) {
+    state.executionError = 'worker failed: ' + safeError(error);
+    state.attemptFailure = classifyCallFailure('worker', error);
+  }
+}
+
+async function runTaskVerifierSafely(state) {
+  try {
+    await runTaskVerifier(state);
+  } catch (error) {
+    state.verifyError = 'verifier failed: ' + safeError(error);
+    state.attemptFailure = classifyCallFailure('verifier', error);
+  }
+}
+
+async function runTaskSupervisorSafely(state) {
+  try {
+    await runTaskSupervisor(state);
+  } catch (error) {
+    state.verifyError = 'supervisor failed: ' + safeError(error);
+    state.attemptFailure = classifyCallFailure('supervisor', error);
+  }
+}
+
+function finishTaskAttempt(state) {
+  const task = state.task;
+  const attempt = state.attempt;
+  const passed = Boolean(state.verification) && state.verifyError === '';
+  const attemptRecord = {
+    attempt: attempt,
+    execution: state.execution,
+    verification: state.verification,
+    passed: passed
+  };
+  if (state.attemptRoute !== '') attemptRecord.route = state.attemptRoute;
+  if (state.workerResubmitted) attemptRecord.resubmitted = true;
+  if (state.judgeRetried) attemptRecord.judgeRetried = true;
+  if (state.attemptFailure) {
+    attemptRecord.failure = { class: state.attemptFailure.class, reason: routeReason(state.attemptFailure.reason), category: state.attemptFailure.category };
+    state.lastFailure = attemptRecord.failure;
+  }
+  attemptRecord.error = state.executionError || state.verifyError || '';
+  state.attempts.push(attemptRecord);
+  if (passed) {
+    log('task ' + task.id + ' verified on attempt ' + attempt);
+    return { task: task, status: 'verified', attempts: state.attempts, error: '' };
+  }
+  state.lastError = redactPromptText(state.executionError || state.verifyError || 'verification failed');
+  state.previous = { execution: state.execution, verification: state.verification, error: state.lastError };
+  if (state.attemptFailure && state.attemptFailure.setup) {
+    log('task ' + task.id + ' stopped after a setup fault: ' + state.attemptFailure.class);
+    return { task: task, status: 'failed', attempts: state.attempts, error: state.lastError, failure: state.lastFailure };
+  }
+  if (attempt < state.maxAttempts) {
+    log('task ' + task.id + ' attempt ' + attempt + ' failed; retrying');
+    return null;
+  }
+  return { task: task, status: 'failed', attempts: state.attempts, error: state.lastError, failure: state.lastFailure };
 }
 
 phase(phaseLabel('plan'));
@@ -740,7 +740,7 @@ try {
     return {
       task: task,
       status: 'failed',
-      attempts: [abortedAttempt(failure, text)],
+      attempts: [{ attempt: 1, execution: null, verification: null, passed: false, failure: { class: failure.class, reason: failure.reason, category: failure.category }, error: text }],
       error: text,
       failure: failure
     };
