@@ -20,7 +20,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   cacheDisabled,
   handleUpdateRoute,
@@ -73,6 +73,15 @@ function fakeRequest(method: string, body?: unknown): never {
     url: UPDATE_ROUTE_PATH,
     destroy: () => {},
   }) as never
+}
+
+/**
+ * The shape `discoverReleaseTags` reads off a fetch: `ok`, then a body holding a JSON
+ * array of `{ name }` — the browser-side stand-in for the tags API, so the shipped
+ * discovery runs unmodified instead of being replaced by a test double.
+ */
+function tagListResponse(names: readonly string[]): { ok: true, text(): Promise<string> } {
+  return { ok: true, text: async () => JSON.stringify(names.map((name) => ({ name }))) }
 }
 
 interface Row { name: string, version?: string, source?: string }
@@ -443,26 +452,54 @@ describe('the mounted route uses the cache without changing any answer', () => {
     expect(reads).toBe(2)
   })
 
-  it('honours the env switch through the production wiring', async () => {
-    let reads = 0
+  it('reads once per request when the env switch is off', async () => {
+    // Nothing is injected: the route builds its own cache over the shipped discovery, and
+    // that discovery's one network step is `fetch`. Counting fetches therefore counts the
+    // reads the switch is supposed to govern.
+    let fetches = 0
     const previous = process.env[UPDATE_CACHE_ENV]
     process.env[UPDATE_CACHE_ENV] = 'off'
     try {
-      const { ctx, routes } = wiringContext()
-      installUpdateRoute({
-        ctx,
-        discover: async () => {
-          reads += 1
-          return ['v0.13.31', 'v0.13.32']
-        },
+      vi.stubGlobal('fetch', async () => {
+        fetches += 1
+        return tagListResponse(['v0.13.31', 'v0.13.32'])
       })
+      const { ctx, routes } = wiringContext()
+      installUpdateRoute({ ctx })
       const one = fakeResponse()
       await routes[0]!.handler(fakeRequest('GET', undefined) as never, one)
       const two = fakeResponse()
       await routes[0]!.handler(fakeRequest('GET', undefined) as never, two)
-      expect(reads).toBe(2)
+      expect(fetches).toBe(2)
       expect(JSON.parse(one.body)).toMatchObject({ ok: true, update: { latest: '0.13.32' } })
+      expect(JSON.parse(two.body)).toMatchObject({ ok: true, update: { latest: '0.13.32' } })
     } finally {
+      vi.unstubAllGlobals()
+      if (previous === undefined) delete process.env[UPDATE_CACHE_ENV]
+      else process.env[UPDATE_CACHE_ENV] = previous
+    }
+  })
+
+  it('serves the second request from the route-built cache when the env switch is unset', async () => {
+    let fetches = 0
+    const previous = process.env[UPDATE_CACHE_ENV]
+    delete process.env[UPDATE_CACHE_ENV]
+    try {
+      vi.stubGlobal('fetch', async () => {
+        fetches += 1
+        return tagListResponse(['v0.13.31', 'v0.13.32'])
+      })
+      const { ctx, routes } = wiringContext()
+      installUpdateRoute({ ctx })
+      const one = fakeResponse()
+      await routes[0]!.handler(fakeRequest('GET', undefined) as never, one)
+      const two = fakeResponse()
+      await routes[0]!.handler(fakeRequest('GET', undefined) as never, two)
+      expect(fetches).toBe(1)
+      expect(JSON.parse(one.body)).toMatchObject({ ok: true, update: { latest: '0.13.32' } })
+      expect(JSON.parse(two.body)).toMatchObject({ ok: true, update: { latest: '0.13.32' } })
+    } finally {
+      vi.unstubAllGlobals()
       if (previous === undefined) delete process.env[UPDATE_CACHE_ENV]
       else process.env[UPDATE_CACHE_ENV] = previous
     }
