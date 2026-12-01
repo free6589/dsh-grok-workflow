@@ -202,7 +202,8 @@ $ git diff --stat 6c36cadd e807291b
 1. **`CHANGELOG.md` 缺 #84 条目**（用户可见：报错文案从「不是合法任务」变成「wave 2 task 1: title 为空」）。
    当前 `[Unreleased]` 只有一条降级兼容说明。发版写 `[0.13.73]` 段时应补中英各一条。
 2. `package.json` / `package-lock.json` 仍是 `0.13.72`，未 bump——属于发版任务的步骤，不是本 PR 的缺失。
-3. `fix/plan-diag-2026-12-01` 分支已合并，按 AGENTS §5 应在 24 小时内删除。
+3. ~~`fix/plan-diag-2026-12-01` 分支已合并，按 AGENTS §5 应在 24 小时内删除。~~
+   已在本次收尾里删掉（本地 `git branch -d`，远端 `git push origin --delete`，两处 exit 0）。
 
 ## 9. 明确未做（NOT_RUN）
 
