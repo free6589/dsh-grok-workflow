@@ -1221,6 +1221,11 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     const inFlight = inFlightNow()
     return deliverReport(report, {
       diagnostics: FIXED_SHOW_DIAGNOSTICS,
+      // C-P2-1: the copy language was already read once per run for the panel
+      // naming; the human block used to miss it and fall back to the shipped
+      // zh default, so an en-locale host got a Chinese answer under an English
+      // panel. Same value, same fallback semantics (zh when no preference).
+      lang: namingLanguage,
       ...guard === undefined ? {} : { guard },
       ...inFlight === 0 ? {} : { inFlight },
     })
