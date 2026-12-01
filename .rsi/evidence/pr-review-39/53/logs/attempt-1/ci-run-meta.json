@@ -1,0 +1,4 @@
+# QUERY AT 2026-11-30T00:57:18+08:00
+# cmd: gh api repos/free6589/dsh-grok-workflow/actions/runs/46284311234
+{"conclusion":"success","created_at":"2026-11-29T16:29:41Z","event":"pull_request","head_branch":"fix/bound-global-block-previews","head_sha":"bd852a6465bca84130f8bf56233ff4c686547bad","html_url":"https://github.com/free6589/dsh-grok-workflow/actions/runs/46284311234","id":46284311234,"name":"CI","run_attempt":1,"status":"completed","updated_at":"2026-11-29T16:31:10Z"}
+exit=0

@@ -5,6 +5,194 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [0.13.71] - 2026-12-01
+
+### Fixed / 修复
+
+- **会话面板的折叠按钮终于和它控制的内容连上了 / The session-panel disclosure buttons now point at the panels they control** —
+  Run 和阶段的两个折叠按钮早就有「展开/收起」状态，却没有 `aria-controls`，读屏软件按下去只能听到状态变了，找不到改变的是哪一块。
+  现在每个 Run 和每个阶段都有一份固定的 DOM id，按钮指向它，收起时目标容器仍然留在页面上、只是隐藏，指向不会落空。
+  / The Run and phase disclosure buttons already announced expanded/collapsed but carried no `aria-controls`, so a screen reader
+  could hear the state change without being able to reach the region that changed. Every run and every phase now owns a stable
+  DOM id, the button points at it, and a collapsed target stays in the DOM as hidden so the reference never dangles.
+- **成员状态不再被按钮名字盖掉 / A member's status is no longer swallowed by the button name** —
+  成员行是一个带显式名称的按钮，「打开某某成员」这句名字覆盖了按钮里的文字，于是旁边那个「已完成/失败」读不出来。现在状态文字有自己的 id，用
+  `aria-describedby` 挂到按钮描述上，按钮名字和视觉布局都不变。
+  / A member row is a button with an explicit name, and that name overrode the button's own text, so the visible finished/failed
+  state was never announced. The status text now has its own id and rides on the button as `aria-describedby`, leaving both the
+  name and the layout as they were.
+- **键盘用户能把焦点放到流程图上并横向滚动 / Keyboard users can focus the flow diagram and scroll it sideways** —
+  窄屏下流程图靠横向滚动，但容器本身不能 Tab 聚焦，键盘用户进不去。现在外层滚动容器是 `role=region`、有可读名称、可聚焦，并带一条独立的焦点框；
+  中英文名称都已补上。
+  / On a narrow window the diagram scrolls sideways, but the container could not take keyboard focus, so keyboard users could not
+  scroll it. The scrolling container is now a `role=region` with a readable name, `tabIndex=0` and its own focus ring in both
+  languages.
+- **会话面板的按钮有了看得见的键盘焦点 / Session-panel buttons now show a visible keyboard focus ring** —
+  这三个按钮原来只有内联样式，宿主的重置样式可能把键盘焦点吃掉。现在面板根节点注入一条严格限定在面板内 button 的 `:focus-visible` 轮廓，
+  面板外的控件不受影响。
+  / Those buttons carried only inline styles, so the host reset could swallow the focus indicator. The panel root now injects a
+  `:focus-visible` outline scoped to buttons inside the panel; controls outside it are untouched.
+- **窄屏设置页的路由行不再挤成一团 / Settings route rows no longer crush together on a narrow screen** —
+  一条路由行里有序号、Provider、Model、并发上限和删除按钮，窄屏下全挤在一行，输入框被压得很窄。560px 以下现在允许换行：Provider 和 Model 各占半行，
+  并发上限与删除按钮落到下一行。
+  / A route row holds an index, Provider, Model, a concurrency cap and a remove button; on a narrow window they were squeezed into
+  one line and the inputs shrank. Below 560px the row wraps: Provider and Model keep half a row each, and the cap and remove
+  button move to the next line.
+- **设置页的无效输入现在会告诉辅助技术「这个字段不对」 / Invalid settings inputs now tell assistive technology they are invalid** —
+  模型为空、并发上限越界时输入框会变红，但没有 `aria-invalid`，读屏只知道红了看不见。现在模型控件与并发控件在自身无效或所属路由被标记为无效时都带上
+  `aria-invalid`。
+  / An empty model or an out-of-range cap turned the field red without `aria-invalid`, so the colour was the only signal. The model
+  and concurrency controls now carry `aria-invalid` when the field itself is bad or its route is marked invalid.
+- **设置页的开关变化会被主动播报 / Settings switches now announce their effect** —
+  顶部的会话默认状态会随开关实时更新，但只是一段普通文字，读屏不会主动说。现在它是 `role=status` 的温和播报区，颜色与排版不变。
+  / The session-default status at the top of the settings page updates as switches move but was plain text, so nothing was
+  announced. It is now a polite `role=status` live region with the same colour and typography.
+- **进度服务出问题会被立刻播报 / Progress-service failures are announced immediately** —
+  进度服务没提供或启动失败时页面会提醒，但普通段落不会主动播报。现在服务失败用 `role=alert` 的强播报，服务不可用用温和播报，两种都整段更新。
+  / When the progress service is missing or failed, the settings page showed a notice that a screen reader never announced. A
+  service failure is now an assertive `role=alert`; an unavailable service is a polite status. Both update atomically.
+- **流程图按钮的名字带上了节点状态 / Progress node buttons name their state** —
+  节点状态原来只挂在外层列表项上，真正可聚焦的按钮读不出「等待/执行/完成」。现在节点名称、徽标和状态合成一份可访问名称，同时放在列表项和按钮上。
+  / The node's state used to live on the outer list item only, so the focusable button could announce the label and badge but not
+  whether the node was waiting, running or done. Label, badge and state now form one accessible name carried by both the row and
+  the button.
+- **当前正在跑的节点被标成当前步骤 / The running node is marked as the current step** —
+  只有一个运行中的节点会带 `aria-current="step"`，其余节点不带，读屏能直接跳到进度所在的位置。
+  / Exactly the one active progress node now carries `aria-current="step"`; every other node omits it, so a screen reader can jump
+  straight to where the run currently stands.
+- **设置页的无障碍与主题一致性修了一轮 / A round of settings accessibility and theme-consistency fixes** —
+  常规设置字段用真实 label 关联，开关、数字输入、模板文本框和枚举控件都有稳定的可访问名称；Provider / Model / 并发上限带上了角色、行号和字段上下文，
+  增删按钮的名字不再重复；路由行改用组件层稳定身份，删掉中间一行不会重建后续行，身份也不会写进配置；设置页颜色改用语义 token，路由控件与文本框补齐
+  悬停、键盘焦点和禁用样式。
+  / Ordinary settings fields are tied to real labels; switches, number inputs, template boxes and enum controls have stable
+  accessible names; Provider / Model / cap carry role, row number and field context, and add/remove names no longer repeat; route
+  rows use a component-level stable identity so removing a middle row does not remount the rows after it and the identity never
+  reaches the config; settings colours use semantic tokens, and route controls and text boxes gain hover, focus and disabled states.
+- **会话面板的长名字可以用鼠标看全 / Long session-panel labels are readable on hover** —
+  Run 标题、阶段名、阶段任务数、阶段状态、成员名、成员状态和 Run 状态都带上了完整的 `title` 文本；单行省略和面板尺寸不变，DOM 文本仍然完整。
+  / Run title, phase name, member count, phase status, member name, member status and run status all carry the full text as a
+  `title`. The single-line ellipsis and panel size are unchanged, and the DOM text stays complete.
+- **进度页的浏览器折叠改成索引查找 / Progress folding in the browser now uses indexed lookups** —
+  重复成员检查、图片行查找、完成查找和结算对账不再反复扫成员数组，而是按序号索引和去重集合查。这是第一块性能改动，不是全仓库重写；
+  没有跑前后基准，因此不声称提速 2 倍。新增 512 个成员的逐事件回归测试。
+  / Duplicate member checks, image-row lookup, completion lookup and settlement reconciliation no longer rescan the member array;
+  they use a sequence index and a dedupe set. This is a first performance slice, not a repository-wide rewrite; no benchmark was
+  run, so no speedup is claimed. A 512-member event-by-event regression test covers it.
+- **进度更新改为逐事件增量应用 / Progress updates are applied incrementally per event** —
+  实时更新处理器不再重建历史再整段重放，而是逐事件改一份写时复制的状态：成员表、结算表和违规去重集合各就各位，Guardian、计划更新、图片、总结与结束都直接处理。
+  已有快照不会被后续事件改写。新增增量与批量折叠的一致性对照，以及防止整段重放回到更新处理器的源码守卫。
+  / The live update handler no longer rebuilds history and replays a full fold; it applies each event to copy-on-write state with a
+  member map, a settlement map and a violation set, handling Guardian, plan updates, images, summary and run-end directly.
+  Already-published snapshots are never mutated by later events. Per-event parity against the batch fold and a source guard
+  against full replay returning are both in the tests.
+- **同时安装两个插件不会再互相踩 / Two concurrent installs no longer trample each other** —
+  安装的「读状态→装→回读→回滚」整段事务现在按插件管理器串行化，读不出已装状态时的失败关闭守卫保留。新增一个确定性的并发安装回归测试。
+  / The whole read / install / read-back / rollback transaction is now serialized per plugin-manager instance, keeping the
+  fail-closed guard for an unreadable installed state. A deterministic concurrent-install regression test covers it.
+
+### Changed / 变更
+
+- **新增一份 UI 专项审查记录 / A UI audit record is added** —
+  设置页、会话任务面板、流程图与样式的 12 项问题被逐条记到 `docs/knowledge/evidence/ui-audit-2026-12-01/`，上面大部分修复都对着这份清单做。
+  / Twelve settings, session-panel and visual issues are recorded under `docs/knowledge/evidence/ui-audit-2026-12-01/`;
+  most of the fixes above work from that list.
+
+## [0.13.70] - 2026-12-01
+
+### Fixed / 修复
+
+- **后台受理回执不再让首次响应崩掉 / A background-run admission receipt no longer breaks the first response** —
+  主工具现在一接到后台运行申请就先回一张「受理回执」，渲染器却还按旧格式等一份完整报告，读到回执里没有的字段就当场失败。
+  现在回执按运行状态渲染；运行落定没有报告时给安全兜底，带报告时照常渲染已验证报告。
+  / The primary tool now answers a background admission with an immediate receipt, but its renderer still expected a full
+  workflow report and crashed on fields the receipt does not have. The receipt now renders as a run status; a run that
+  settles without a report shows a safe fallback, and a validated report still renders when the view carries one.
+- **/grok status 不再看错检查点 / /grok status no longer reads the wrong checkpoint** —
+  状态读法以前先按目录顺序切出前 24 条再按修改时间排，新写的检查点可能刚好被切在外面，于是报出旧状态；
+  会话过滤时还可能接受没有会话号的旧检查点，把别的会话的状态算进当前会话；两个运行同时写时，
+  状态行还可能把运行 A 的检查点配到运行 B 的名字和任务上。现在检查点查找按最新修改时间扫描，
+  会话过滤拒绝无会话号的旧检查点，并且绑定到日志里最新运行的运行号。
+  / The status reader used to slice the first 24 directory entries before sorting by time, so a fresh checkpoint could
+  fall outside the slice and stale state got reported; a session filter could also accept a legacy checkpoint with no
+  session id and count another chat's state; and with two runs writing at once, a status line could pair run A's
+  checkpoint with run B's name and tasks. Checkpoint lookup now scans newest-first by mtime, rejects session-less legacy
+  checkpoints under a session filter, and binds to the journal's latest run id.
+- **已装版本读不出来时，更新失败关闭 / Update fails closed when the installed version cannot be read** —
+  更新接口以前把「读不出已装清单」当成「没装」，于是还会继续去装，可能顶掉一个版本其实查不出来的旧安装。
+  现在读不出时直接回 503 update/current，不再调安装；清单能读且确实为空时照常允许首装。
+  / The update route used to treat an unreadable installed-bundle list as "not installed" and still reach install,
+  racing or replacing an install whose current version could not be verified. It now fails closed with 503
+  update/current when the list cannot be read; a readable empty list still allows a genuine first install.
+- **超过 Node 计时上限的期限照样到点执行 / Deadlines past Node's timer ceiling still fire on time** —
+  运行期限是任意非负安全整数，但只要比 Node 的一次性计时上限（2^31−1 毫秒）大一点点，代码就把它当成不限时，
+  于是配置的期限被悄悄违反。现在期限拆成合法计时片照常执行；0 仍然明确表示不限时。
+  / A run deadline is any non-negative safe integer, but the runner only armed it up to Node's 2^31−1 timer ceiling;
+  just above that it silently treated the deadline as unlimited. The deadline is now split into legal timer slices and
+  still enforced at the requested time; 0 remains explicitly unlimited.
+- **恢复检查点经过一次存档不再自己变坏 / A resume checkpoint no longer fails its own check after a save** —
+  检查点摘要以前把值为 undefined 的字段也计入，这些字段落盘时会消失，于是没改过的检查点经过一次 JSON 往返
+  就可能过不了自检，被报成损坏。规范化器现在按 JSON 语义跳过 undefined 字段，与任务板和实际存档表示一致。
+  / The checkpoint digest used to include object fields whose value was undefined, which vanish when the file is written,
+  so an unchanged checkpoint could fail its own integrity check after a JSON round-trip and be reported corrupted.
+  The canonicalizer now follows JSON semantics and omits undefined fields, matching the taskboard canonicalizer and
+  the stored form.
+- **引擎登记窗口里完成的外来子代理不再从进度里消失 / A foreign child finishing inside the engine-claim window no longer vanishes** —
+  外部子代理桥以前在父运行有引擎登记进行中时，把未知子代理的每个事件都丢弃，以免和引擎自己的认领撞车；
+  可要是某个真正外来的子代理整个生命周期（开始→图片/工具结果→结束）都落在这个窗口里，它就从父进度视图里彻底消失。
+  现在窗口开着时只缓冲必要的生命周期和图片事件，窗口一关：被引擎认领的照常丢弃，真正外来的按正常桥路径回放，
+  已销毁的缓冲子代理退役不再冒成幽灵行；缓冲区按单个子代理和总数量都有上限，不是转写缓存。
+  / The foreign-child bridge used to drop every event from an unknown child while the parent had an engine claim in
+  flight, to avoid racing the engine's own claim; but a genuinely foreign child whose whole lifecycle
+  (start → image/tool result → end) happened inside that window vanished from the parent progress view. The bridge now
+  buffers only the essential lifecycle and image events while the window is open; when it closes, engine-claimed
+  children are dropped safely, genuinely foreign children are replayed through the normal path, and disposed buffered
+  children are retired so they cannot reappear as ghost rows. The buffer is bounded per child and by child count, so it
+  is not a transcript cache.
+- **任务板不再抢走还活着的写者锁 / The taskboard no longer steals a live writer's lock** —
+  任务板锁以前只看 mtime 年龄就认定写者已崩；一次合法的「读→改→写」若超过 lockStaleMs，就可能被另一进程当成被抛弃，
+  删掉活锁去抢写，和第一个进程的整体重写赛跑，造成丢失更新。锁文件本来就带属主 PID，现在过时判定先查这个 PID
+  是否还活着，活着就保留锁，哪怕 mtime 很旧。
+  / The taskboard lock used mtime age alone to declare a writer crashed; a legitimate read→mutate→persist longer than
+  lockStaleMs could be treated as abandoned, and another process would delete the live lock and race the first writer's
+  whole-file rewrite, losing updates. The lock already stores the owner PID, and the stale check now verifies that PID
+  is still alive before reclaiming; a live PID keeps the lock even with an old mtime.
+- **重载后旧循环不再偷听会话事件 / A stale loop no longer listens after reload** —
+  循环启动时直接在宿主上挂 session-stop 和 session-archived 两个监听，却丢掉了返回的取消器；插件重载后旧循环实例
+  可能还订阅着，于是会话停止/归档时新实例之外又跑一遍过期清理。现在两个监听装进 effect，effect 释放时两个取消器都会被调用。
+  / installLoop attached session-stop and session-archived listeners straight to the host but discarded the disposers;
+  after a reload the old loop instance could stay subscribed and run stale cleanup alongside the new one. Both listeners
+  now install inside an effect, and both disposers are called when it is disposed.
+
+## [0.13.69] - 2026-11-30
+
+### Fixed / 修复
+
+- **外部子代理满员时，正在跑的那行不再被挤掉 / A full roster no longer evicts a child that is still running** —
+  以前「外部子代理」的行数一到上限，就把最早的那行顶掉，哪怕它还在跑，它的图、它的收尾也跟着断了。
+  现在只有已经收工或已经结束的行才让位；正在跑的保住位置，新来的等有空位再由它后来的事件补进来。
+  / The roster used to push out its oldest row at the cap even when that child was still working, which cut off
+  its pictures and its ending. Only a settled or finished row is retired now; running children keep their
+  place, and a newcomer is admitted once a slot frees up.
+- **块预览跨会话也有总数上限，内存不再一直涨 / Block previews are now capped across sessions** —
+  单个会话里的预览早就有上限，但会话一多，总数没有天花板，越开越占内存。现在全机最多留 256 条，
+  超出就按最早的一条让位；过期没用的预览照旧留到这一刻，所以「预览已过期」的提示还在，
+  真被让位的那些才会变成「找不到预览」。
+  / Previews were capped per session but not in total, so many sessions kept growing the process-wide map.
+  A global cap of 256 now retires the oldest entry; expired previews are still kept until then, so
+  "preview expired" still reports as before, while evicted ones report as not found.
+- **已经判为卡住的任务，重复下令不会再被派一次 / An already blocked task is no longer blocked a second time** —
+  同一个任务已经停在「卡住」，再对它下同样的令不再被默默接受，而是当场说明它已经卡住了、
+  想重试得先把它重新指派回待办。以前这条令会悄无声息地通过，看着像处理过，其实还卡在原处。
+  / Sending the same order at a task that already sits at blocked is refused outright instead of silently
+  passing; the refusal says to reassign it back to pending before another attempt.
+- **缓存吃紧时，正在跑的那场运行不会从记录里掉出去 / A live run no longer falls out of the record cache** —
+  翻译层按最近使用记住每个会话的运行状态，缓存满了就按最旧淘汰，被淘汰的可能正是你正在看的那场。
+  现在只有已经收工的会话才当牺牲品；还有活跑着的会话被钉住，晚到的外部子代理仍然归到那场父运行下面，
+  不会另起一条孤零零的行。
+  / The translation layer caches recent conversation state by recency and used to evict the oldest even when
+  a run was still live there. Finished conversations are the only ones sacrificed now; a conversation with
+  work in flight is pinned, so a late foreign child still lands under its parent run, not on its own row.
+
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 

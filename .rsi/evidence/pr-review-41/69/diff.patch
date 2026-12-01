@@ -1,0 +1,170 @@
+diff --git a/lib/client.js b/lib/client.js
+index 218b23c2..9a7f42e3 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -2559,8 +2559,9 @@ window.__ModuleLoader__.load({
+           key: 'label',
+           style: mode === undefined ? panelStyles.memberLabel : panelStyles.memberLabelLink,
+           'data-member-label': true,
++          title: name,
+         }, name),
+-        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
++        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true, title: statusText }, statusText),
+       ]
+       if (mode === undefined) {
+         return h('div', {
+@@ -2624,11 +2625,12 @@ window.__ModuleLoader__.load({
+             onClick: () => togglePhase(phase.key),
+           },
+           h('span', { style: panelStyles.chevron }, phaseOpen ? '▾' : '▸'),
+-          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true }, title),
++          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true, title }, title),
+           h('span', { style: panelStyles.separator }),
+-          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true },
++          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true,
++            title: t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length }) },
+             t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length })),
+-          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true }, panelPhaseSummary(phase.members, t))),
++          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true, title: panelPhaseSummary(phase.members, t) }, panelPhaseSummary(phase.members, t))),
+           phaseOpen
+             ? h('div', { style: panelStyles.members },
+               phase.members.map((member) => PanelMemberRow(member, navigable.get(member.childId), props.sessionId, props.openSession, t)))
+@@ -2648,11 +2650,12 @@ window.__ModuleLoader__.load({
+         onClick: () => setOpen(!open),
+       },
+       h('span', { style: panelStyles.chevron }, open ? '▾' : '▸'),
+-      h('span', { style: panelStyles.runTitle, 'data-run-title': true }, data.name),
++      h('span', { style: panelStyles.runTitle, 'data-run-title': true, title: data.name }, data.name),
+       h('span', { style: panelStyles.separator }),
+-      h('span', { style: panelStyles.runSummary, 'data-run-summary': true },
++      h('span', { style: panelStyles.runSummary, 'data-run-summary': true,
++        title: t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total }) },
+         t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total })),
+-      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true },
++      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true, title: panelStatusText(data.status, t) },
+         h('span', { style: { ...panelStyles.dot, background: panelStatusColor(data.status) } }),
+         h('span', { style: { marginLeft: '4px' } },
+           panelStatusText(data.status, t)))),
+diff --git a/src/client/index.js b/src/client/index.js
+index 218b23c2..9a7f42e3 100644
+--- a/src/client/index.js
++++ b/src/client/index.js
+@@ -2559,8 +2559,9 @@ window.__ModuleLoader__.load({
+           key: 'label',
+           style: mode === undefined ? panelStyles.memberLabel : panelStyles.memberLabelLink,
+           'data-member-label': true,
++          title: name,
+         }, name),
+-        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
++        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true, title: statusText }, statusText),
+       ]
+       if (mode === undefined) {
+         return h('div', {
+@@ -2624,11 +2625,12 @@ window.__ModuleLoader__.load({
+             onClick: () => togglePhase(phase.key),
+           },
+           h('span', { style: panelStyles.chevron }, phaseOpen ? '▾' : '▸'),
+-          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true }, title),
++          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true, title }, title),
+           h('span', { style: panelStyles.separator }),
+-          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true },
++          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true,
++            title: t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length }) },
+             t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length })),
+-          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true }, panelPhaseSummary(phase.members, t))),
++          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true, title: panelPhaseSummary(phase.members, t) }, panelPhaseSummary(phase.members, t))),
+           phaseOpen
+             ? h('div', { style: panelStyles.members },
+               phase.members.map((member) => PanelMemberRow(member, navigable.get(member.childId), props.sessionId, props.openSession, t)))
+@@ -2648,11 +2650,12 @@ window.__ModuleLoader__.load({
+         onClick: () => setOpen(!open),
+       },
+       h('span', { style: panelStyles.chevron }, open ? '▾' : '▸'),
+-      h('span', { style: panelStyles.runTitle, 'data-run-title': true }, data.name),
++      h('span', { style: panelStyles.runTitle, 'data-run-title': true, title: data.name }, data.name),
+       h('span', { style: panelStyles.separator }),
+-      h('span', { style: panelStyles.runSummary, 'data-run-summary': true },
++      h('span', { style: panelStyles.runSummary, 'data-run-summary': true,
++        title: t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total }) },
+         t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total })),
+-      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true },
++      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true, title: panelStatusText(data.status, t) },
+         h('span', { style: { ...panelStyles.dot, background: panelStatusColor(data.status) } }),
+         h('span', { style: { marginLeft: '4px' } },
+           panelStatusText(data.status, t)))),
+diff --git a/src/client/task-panel.js b/src/client/task-panel.js
+index 013d53b1..4b56b4cc 100644
+--- a/src/client/task-panel.js
++++ b/src/client/task-panel.js
+@@ -335,8 +335,9 @@
+           key: 'label',
+           style: mode === undefined ? panelStyles.memberLabel : panelStyles.memberLabelLink,
+           'data-member-label': true,
++          title: name,
+         }, name),
+-        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true }, statusText),
++        h('span', { key: 'status', style: panelStyles.memberStatus, 'data-member-status-text': true, title: statusText }, statusText),
+       ]
+       if (mode === undefined) {
+         return h('div', {
+@@ -400,11 +401,12 @@
+             onClick: () => togglePhase(phase.key),
+           },
+           h('span', { style: panelStyles.chevron }, phaseOpen ? '▾' : '▸'),
+-          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true }, title),
++          h('span', { style: panelStyles.phaseTitle, 'data-phase-title': true, title }, title),
+           h('span', { style: panelStyles.separator }),
+-          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true },
++          h('span', { style: panelStyles.phaseCount, 'data-phase-count': true,
++            title: t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length }) },
+             t(phase.members.length === 1 ? 'run.members.one' : 'run.members.other', { count: phase.members.length })),
+-          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true }, panelPhaseSummary(phase.members, t))),
++          h('span', { style: panelStyles.phaseStatus, 'data-phase-status-text': true, title: panelPhaseSummary(phase.members, t) }, panelPhaseSummary(phase.members, t))),
+           phaseOpen
+             ? h('div', { style: panelStyles.members },
+               phase.members.map((member) => PanelMemberRow(member, navigable.get(member.childId), props.sessionId, props.openSession, t)))
+@@ -424,11 +426,12 @@
+         onClick: () => setOpen(!open),
+       },
+       h('span', { style: panelStyles.chevron }, open ? '▾' : '▸'),
+-      h('span', { style: panelStyles.runTitle, 'data-run-title': true }, data.name),
++      h('span', { style: panelStyles.runTitle, 'data-run-title': true, title: data.name }, data.name),
+       h('span', { style: panelStyles.separator }),
+-      h('span', { style: panelStyles.runSummary, 'data-run-summary': true },
++      h('span', { style: panelStyles.runSummary, 'data-run-summary': true,
++        title: t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total }) },
+         t(total === 1 ? 'run.members.one' : 'run.members.other', { count: total })),
+-      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true },
++      h('span', { style: panelStyles.statusTail, 'data-run-status-text': true, title: panelStatusText(data.status, t) },
+         h('span', { style: { ...panelStyles.dot, background: panelStatusColor(data.status) } }),
+         h('span', { style: { marginLeft: '4px' } },
+           panelStatusText(data.status, t)))),
+diff --git a/test/panel-links.spec.ts b/test/panel-links.spec.ts
+index 084240ec..55201849 100644
+--- a/test/panel-links.spec.ts
++++ b/test/panel-links.spec.ts
+@@ -206,6 +206,24 @@ describe('chat task list: a finished subtask stays clickable', () => {
+     }
+   })
+ 
++  it('exposes full run, phase, member and status text when visual labels are ellipsized', () => {
++    const data = runData('completed', 'completed')
++    data.name = 'A deliberately long workflow run title that will be truncated in the compact chat header'
++    const phases = data.phases as Array<{ phase: string, members: Array<{ label: string }> }>
++    phases[0]!.phase = 'A deliberately long planning phase title that exceeds the compact phase heading'
++    phases[0]!.members[0]!.label = 'A deliberately long planner member name that cannot fit in the narrow chat row'
++    const { element } = render(data)
++    const nodes = walk(element)
++    expect(nodes.find(node => node.props['data-run-title'] === true)?.props['title']).toBe(data.name)
++    expect(nodes.find(node => node.props['data-phase-title'] === true)?.props['title']).toBe(phases[0]!.phase)
++    expect(nodes.find(node => node.props['data-member-label'] === true)?.props['title']).toBe(phases[0]!.members[0]!.label)
++    const memberStatus = nodes.find(node => node.props['data-member-status-text'] === true)
++    expect(typeof memberStatus?.props['title']).toBe('string')
++    expect((memberStatus?.props['title'] as string).length).toBeGreaterThan(0)
++    const runStatus = nodes.find(node => node.props['data-run-status-text'] === true)
++    expect(typeof runStatus?.props['title']).toBe('string')
++    expect((runStatus?.props['title'] as string).length).toBeGreaterThan(0)
++  })
+   it('keeps the link on a completed subtask (the reported regression)', () => {
+     const { rows } = render(runData('completed', 'completed'))
+     expect(rows).toHaveLength(2)

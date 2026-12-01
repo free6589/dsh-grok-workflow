@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/wt-pr41-72
+
+ ✓ test/panel-links.spec.ts (17 tests) 22ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  06:16:28
+   Duration  890ms (transform 251ms, setup 0ms, import 340ms, tests 22ms, environment 0ms)
+
+npm notice
+npm notice New major version of npm available! 11.19.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+EXIT_SPEC=0

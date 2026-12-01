@@ -571,6 +571,26 @@ describe('taskboard crash recovery', () => {
     expect((await openTaskboard(dir)).get('unlocked').status).toBe('pending')
   })
 
+  it('does not steal a live writer lock merely because its mtime is older than the stale window', async () => {
+    const dir = join(scratch, 'live-stale-lock')
+    const progress = join(scratch, 'live-stale-lock.log')
+    const writer = spawnWriter(dir, 'hold-lock', progress)
+    try {
+      await waitFor(async () => ((await progressLines(progress)) >= 1 ? true : undefined), 'the live held lock')
+
+      const board = await openTaskboard(dir, { lockStaleMs: 20, lockTimeoutMs: 100 })
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      const blocked = await board.create({ id: 'must-not-steal', title: 'Must not steal' }).catch((cause: unknown) => cause)
+
+      expect(isTaskboardError(blocked, 'io')).toBe(true)
+      expect((blocked as TaskboardError).message).toContain('held by another writer')
+      expect(await lockPresent(dir)).toBe(true)
+    } finally {
+      writer.child.kill('SIGKILL')
+    }
+    expect(await writer.done).toBe('SIGKILL')
+  })
+
   it('keeps a fresh lock respected and fails the mutation when the wait runs out', async () => {
     const dir = join(scratch, 'crash-lock-live')
     const board = await openTaskboard(dir, { lockStaleMs: 60_000, lockTimeoutMs: 40 })

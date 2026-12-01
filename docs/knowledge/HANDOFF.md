@@ -1,3 +1,12 @@
+## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）
+
+- **状态**：PR #55 `fix(progress): retain live parent run state under cache pressure`，分支 `fix/retain-live-external-run-state`，代码与产物验证 head `1a2321f811653200704472b86643dfec8df41d70`；后续提交只补证据与交接文档，不改实现和 lib；open、mergeable、未合并。
+- **Bug**：父会话仍有 open workflow run 时，旧 64 项 FIFO 缓存仍会淘汰它。64 个其他会话经过后，外部子代理被误判为 standalone run，导致进度归属错误；家规开启时还可能出现误报。
+- **修复**：LRU 更新已访问项顺序，只淘汰 `open.length === 0` 的空闲会话；不为守住缓存上限而丢弃活跃运行。新增一条 64 会话压力回归测试。
+- **红绿证据**：旧实现先红（Actions `46284744743`，Node 22/24 都是同一断言失败）；修复并重建 lib 后，Actions `46284999113` 两个 Node 版本均成功，131 个测试文件通过，typecheck/lint/build/lib diff/npm pack 全绿。详细记录见 `.rsi/evidence/live-parent-run-cache-2026-11-30/README.md`。
+- **没做**：本地命令未运行（当前环境无法访问 GitHub 克隆仓库）；隔离 DSH profile 与真实模型 soak `NOT_RUN`；不碰 live profile、不重启 3080、不合并、不发版、不打 tag。
+- **下一步**：由 lead/维护者 review PR #55；合并前继续检查 taskboard lock 的 PID 复用与并发回收问题。
+
 ## 2026-11-29 — 进度页图片重放修复（`fix/preserve-progress-images-on-update`，等待 PR CI）
 
 - **问题**：客户端每次收到进度事件都会重建事件流；成员行里的图片是追加事实，但此前重放列表遗漏 `agent-image`，所以后续 `agent-end` 或 `run-end` 会清掉已经收到的图片引用。
@@ -7233,3 +7242,23 @@ Issue #1 状态评论 issuecomment-6927842856。
 - 证据：真实 Chromium（1440×900，滚动列 + 底部输入框卡，注入真产物 + 真样式，React 用最小替身）：改前点任务 `scrollTop 0→206`、流程图 `top 110→-96`、抽屉 inline `771px`、记录一次 `scrollTop=`；改后点规划/点任务 `scrollTop` 恒 0、流程图 `top` 恒 110、抽屉 h=193/335 无 inline 高、程序滚动 0 次、`consoleErrors: []`。新增 `test/progress-no-jump.spec.ts`（源码钉 + 真点击钉，红先绿后）。证据 `.rsi/evidence/panel-fixes-37/no-jump/`（README、harness、readings.before/after、shots、gate）。
 - 门禁：`tsc` EXIT 0、`lint` 14w0e（222 文件）、八份相关 spec 281 绿、`npm test` 127 文件 / 2237 全绿；`cmp src/client/index.js lib/client.js` 相同。
 - 留给下一手：① 调用栏不再贴输入框上沿（D-182 那条作废，两者不可同时成立，操作者要「不滚」）；抽屉是内容高，内容多时抽屉内滚。② 合流只在主代理做；本块没合、没推、没打 tag、没抬版本，也没碰 live。③ `NOT_RUN`：Firefox/Safari、读屏软件、live 档案升级（红线）。
+
+
+## 2026-12-01 — 进度页折叠器索引优化（perf/progress-fold-indexing-2026-12-01，PR 待审）
+
+- **已做**：浏览器进度记录折叠器以 Map 按成员编号定位，替代重复的数组 find/some；以 Set 去重违规子代理；结算回填也走编号索引。更新了九段客户端拼装源中的对应片段，并同步重建两个浏览器包；新增 512 成员逐事件回放测试。
+- **边界**：实时 update 目前仍从当前状态重建记录并重新折叠，本 PR 没有移除这层全量重放；因此没有证据声称整体速度达到 2 倍。总代码量也没有减少 50%。这只是已识别热点的第一阶段修复。
+- **验证**：GitHub API 读取源码并校验九段拼装结果与两个浏览器包原字节一致；本地 typecheck/lint/test、性能基准、隔离 DSH soak 均未执行（NOT_RUN）。以 PR 远端 CI 为下一道验证。
+- **下一步**：看 PR CI；若测试通过，建立可重复的 1/16/64/256/512 成员基准，再单独评估把 update 改成增量 reducer 的风险与收益。不要把本 PR 当作整体重构完成或发布许可。
+
+
+## 2026-12-01 — 进度实时更新改为增量 reducer（perf/progress-incremental-reducer-2026-12-01，PR 待审，叠在 #67 上）
+
+- **已做**：移除 live update 每次重建 records 数组并调用 foldProgressEvents 的路径。每个事件直接更新自己的 run state；成员行通过 Map 定位，乱序到达的 settlement 先暂存在 Map，成员后到时补上 outcome；违规 childId 用 Set 去重。Guardian、计划、图片、汇总结论和 run-end 都有各自的增量分支。
+- **快照**：进度节点用私有 revision token 标记可见变化，ProgressSnapshotBuilder 不再对整份 members 做 JSON.stringify；普通 Builder 输入仍保留 JSON 比较，维持原有值相等语义。
+- **回归**：新增逐事件 parity 测试，把每一步增量状态与批量 fold 结果对比，覆盖乱序 settlement、重复事件、Guardian、plan、violation、图片、summary 及 run-end；另有源码钉防止全量 replay 回流。
+- **边界**：视图仍然需要把成员数组交给 UI，复杂节点渲染本身仍会遍历内容；未跑运行时 benchmark，因此不能声称达到 2 倍。50% 代码缩减仍未实现。PR #67 必须先合并，随后将本 PR base 改回 main。
+- **验证**：本地运行未执行，等待 Node 22/24 GitHub Actions；未碰 live DSH、未发布版本。
+
+
+- **快照不可变性补充（本轮 #70 修正）**：实时更新采用 copy-on-write 替换成员数组、受影响成员对象、索引 Map、settlement Map、违规 Set 和违规列表；之前发布的 Builder snapshot 不会被后续事件原地改写。另补了「定稿后又收到同稿重交」的对照事件，保证只有最新一行保留定稿标记。

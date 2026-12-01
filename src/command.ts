@@ -219,6 +219,7 @@ export function grokStatusText(session: Session | undefined, checkpointDirOverri
   const latest = readLatestCheckpointSync({
     ...checkpointDirOverride === undefined ? {} : { dir: checkpointDirOverride },
     ...sessionId === undefined ? {} : { sessionId },
+    ...facts.runId === undefined ? {} : { runId: facts.runId },
   })
   const lines: string[] = ['Grok workflow status:']
   lines.push(`- Toggle: ${toggle === undefined ? 'never set in this session' : toggle.enabled ? 'on' : 'off'}`)

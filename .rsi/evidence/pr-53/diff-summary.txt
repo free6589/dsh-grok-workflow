@@ -1,0 +1,18 @@
+# git diff --stat gh-main..pr53-head
+ lib/block/preview.d.ts.map |  2 +-
+ lib/block/preview.js       | 20 ++++++++++++++++++++
+ lib/block/preview.js.map   |  2 +-
+ lib/block/types.d.ts       |  2 ++
+ lib/block/types.d.ts.map   |  2 +-
+ lib/block/types.js         |  2 ++
+ lib/block/types.js.map     |  2 +-
+ src/block/preview.ts       | 19 +++++++++++++++++++
+ src/block/types.ts         |  2 ++
+ test/block-preview.spec.ts | 10 ++++++++++
+ 10 files changed, 59 insertions(+), 4 deletions(-)
+
+# git log gh-main..pr53-head
+bd852a6 chore(ci): remove temporary generated-build workflow
+cfc6780 build: regenerate block preview artifacts
+8c1930e ci: generate matching block preview build artifacts
+aca8af6 fix(block-intake): cap retained previews across sessions

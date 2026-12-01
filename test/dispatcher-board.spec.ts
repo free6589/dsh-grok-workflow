@@ -107,6 +107,33 @@ describe('DispatcherSession on the TaskBoard store', () => {
     })
   })
 
+  it('refuses a second mark-blocked on an already-blocked row without throwing or changing its reason', async () => {
+    const session = createDispatcherSession()
+    expect((await handleDispatcherIntent(session, {
+      op: 'create',
+      id: 'blocked-twice',
+      title: 'Blocked twice',
+    })).ok).toBe(true)
+    expect((await handleDispatcherIntent(session, {
+      op: 'mark-blocked',
+      id: 'blocked-twice',
+      reason: 'first reason',
+    })).ok).toBe(true)
+
+    const second = await handleDispatcherIntent(session, {
+      op: 'mark-blocked',
+      id: 'blocked-twice',
+      reason: 'replacement reason',
+    })
+    expect(second.ok).toBe(false)
+    if (second.ok) return
+    expect(second.code).toBe('invalid:already-blocked')
+    expect(session.get('blocked-twice')).toMatchObject({
+      status: 'blocked',
+      blockedReason: 'first reason',
+    })
+  })
+
   it('clears the floor on stop: reads empty until resume restores truth', async () => {
     const dir = join(scratch, 'stop-clears')
     const session = createDispatcherSession(dir)

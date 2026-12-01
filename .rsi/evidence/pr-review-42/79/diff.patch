@@ -1,0 +1,100 @@
+diff --git a/lib/client.js b/lib/client.js
+index 218b23c2..de0da7b3 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -1538,11 +1538,13 @@ window.__ModuleLoader__.load({
+         ? h('input', {
+           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         })
+         : h('select', {
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: model, disabled,
+           'data-route-model': `${role}-${index}`,
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         },
+         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
+@@ -1556,6 +1558,7 @@ window.__ModuleLoader__.load({
+             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
+             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
+             'data-route-cap': `${role}-${index}`,
++            'aria-invalid': badCap || invalid === true,
+             'aria-label': t('roles.capLabel'),
+             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
+           })),
+diff --git a/src/client/index.js b/src/client/index.js
+index 218b23c2..de0da7b3 100644
+--- a/src/client/index.js
++++ b/src/client/index.js
+@@ -1538,11 +1538,13 @@ window.__ModuleLoader__.load({
+         ? h('input', {
+           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         })
+         : h('select', {
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: model, disabled,
+           'data-route-model': `${role}-${index}`,
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         },
+         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
+@@ -1556,6 +1558,7 @@ window.__ModuleLoader__.load({
+             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
+             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
+             'data-route-cap': `${role}-${index}`,
++            'aria-invalid': badCap || invalid === true,
+             'aria-label': t('roles.capLabel'),
+             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
+           })),
+diff --git a/src/client/settings-page.js b/src/client/settings-page.js
+index f2cc7771..55be301f 100644
+--- a/src/client/settings-page.js
++++ b/src/client/settings-page.js
+@@ -200,11 +200,13 @@
+         ? h('input', {
+           type: 'text', placeholder: t('roles.modelPlaceholder'), value: model, disabled,
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         })
+         : h('select', {
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, value: model, disabled,
+           'data-route-model': `${role}-${index}`,
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         },
+         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
+@@ -218,6 +220,7 @@
+             type: 'number', placeholder: t('roles.capPlaceholder'), value: capText, disabled,
+             style: badCap ? { ...styles.input, textAlign: 'center', borderColor: STATUS_COLOR.failed } : { ...styles.input, textAlign: 'center' }, min: ROUTE_INFLIGHT_MIN, max: ROUTE_INFLIGHT_MAX, step: 1,
+             'data-route-cap': `${role}-${index}`,
++            'aria-invalid': badCap || invalid === true,
+             'aria-label': t('roles.capLabel'),
+             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
+           })),
+diff --git a/test/client.spec.ts b/test/client.spec.ts
+index 3d02c83a..0cead706 100644
+--- a/test/client.spec.ts
++++ b/test/client.spec.ts
+@@ -1371,6 +1371,17 @@ describe('client settings page: reading, failure and retry', () => {
+     }
+   })
+ 
++  it('exposes invalid model and concurrency-cap fields to assistive technology', () => {
++    const base = READY.view as { namespaces: Array<{ ns: string, revision: number, value: Record<string, unknown> }> }
++    const value = { ...base.namespaces[0]!.value, roles: { planner: [{ provider: 'provider-a', model: '', maxInFlight: 0 }] } }
++    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
++    const { component, props } = mounted(faceFor(snapshot))
++    const tree = walk(renderPage(component, props).run())
++    const model = tree.find(element => element.props['data-route-model'] === 'planner-0')
++    const cap = tree.find(element => element.props['data-route-cap'] === 'planner-0')
++    expect(model?.props['aria-invalid']).toBe(true)
++    expect(cap?.props['aria-invalid']).toBe(true)
++  })
+   it('saves the 429 switch as exactly one set op through the face', async () => {
+     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
+     const { component, props } = mounted(faceFor({

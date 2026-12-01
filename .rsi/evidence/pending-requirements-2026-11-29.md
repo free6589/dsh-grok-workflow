@@ -50,6 +50,10 @@
 - 带图行重放丢图：update 重放不带 agent-image，带图的外部子代理行在下一事件重折时丢图（agent-88 收尾时发现的相邻缺陷，属外部出图块，未修）。
 - 落地状态：§8 后台跑/双记修复、§9 开关家规（含防自带团队三道）、§10 值班表、§11 重跑变蓝+实时刷新，全部随 v0.13.68 发版（主线 fbb4df0，本地+远端全绿，线上已钉 v0.13.68 读回）。
 
+## 13. v0.13.68 上线夜发现的两个新毛病（2026-11-30 凌晨，已处置/待修）
+- 规划工钉错模型：插件配置里 planner/synthesizer 钉在 hy4，那台 180 秒吐不出字（38 次超时），两轮规划全折；已改线上配置把 planner/synthesizer 钉到 deepseek-v4.1-flash（备份 cordis.patch.yml.bak-20261130），卸载重装插件生效。待办：把默认配置改对（仓库源码里的默认 roles 不应再指 hy4），随下版发。
+- 宿主渲染崩：grok_workflow 改后台模式后返回新格式，宿主渲染器不认识（output.render failed: Cannot read properties of undefined (reading 'filter')），报错盖住真返回（运行号看不见，用户侧以为没跑成）。归因：宿主显示层没适配新契约；插件侧可做的兼容（返回体带上宿主期待的字段）留待下版，属宿主适配问题也要上报宿主侧。
+
 ## 1. 守卫：右上角无棱角正方形，状态灯/颜色展示，不弹窗
 - 平时：右上角一个正方形（直角、无圆角），里面用状态灯或颜色表示守卫状态。
 - 不要弹窗：点开也不弹小块（之前说的弹窗作废）。
@@ -81,3 +85,10 @@
 - 已定：汇总后验收拆三格——账面验（齐不齐）+ 真机验（装机跑一遍）+ 用户视角验（认不认得）；真机不过不发版。
 - 真机做法：每次 fork 用户当前 profile（只读拷一份），装新版、跑一遍、删干净；线上不动不重启。
 - 权限要求：工作区内修改模式下真机验收不弹权限验证；能 fork profile 且用 dsh key 登录 dsh 页面；密钥只读存在性、不打印值。
+
+## 14. 名额预算没封顶到引擎上限（2026-12-01 发现，待修）
+- 现象：grok_workflow 规划器把 6 个 PR 拆成很多任务时，算出的 maxTotalAgents=1388 超过引擎硬上限 1000，运行被引擎直接拒绝（连规划都没跑）。
+- 根因：src/script-parts/main.ts 的 maxTotalAgentsFor 按最坏情况累加（planLeg*waitFactor + synthesizer*waitFactor + 每任务 attemptBlock*...），没有 clamp 到 team-engine.ts:159 的 TWIN_ENGINE_DEFAULTS.maxTotalAgents=1000。
+- 影响：任务拆得越细越容易触发；11 个 PR 拆 4 个任务时能跑，拆 17 个任务时爆。
+- 修法：maxTotalAgentsFor 的结果与引擎上限取小；或在 buildWorkflowRequest 里 clamp。补回归测试：任务数很大时算出的名额必须 ≤1000。
+- 短期绕过：派活时在 objective 里限定"最多拆 N 个任务"，控制粒度。

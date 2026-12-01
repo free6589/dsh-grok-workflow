@@ -1,0 +1,108 @@
+diff --git a/lib/client.js b/lib/client.js
+index 218b23c2..400c825e 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -6312,6 +6312,7 @@ window.__ModuleLoader__.load({
+       const t = props.t
+       const badge = progressPanelBadge(node, props.shippedDraft, t)
+       const stateWord = t(PROGRESS_PLAN_KEY[node.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[node.state])
++      const spokenName = [node.label, badge, stateWord].filter((part) => part !== '').join(' ')
+       const open = props.opened.indexOf(node.id) !== -1
+       const traced = props.tracedNodes.has(node.id)
+       const onClick = () => props.onNodeClick(node.id)
+@@ -6360,7 +6361,7 @@ window.__ModuleLoader__.load({
+         // Position and width come from the layout; the height is left to the box, so what
+         // the page measures next is what a reader is really looking at.
+         style: { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px` },
+-        'aria-label': [node.label, badge, stateWord].filter((part) => part !== '').join(' '),
++        'aria-label': spokenName,
+         // A card that carries a button answers the click on that button; a card that does
+         // not is still the thing a reader points at, so the trace lives on the mark itself.
+         ...node.openable ? {} : { onClick },
+@@ -6371,6 +6372,7 @@ window.__ModuleLoader__.load({
+           type: 'button',
+           className: 'gw-progress-pnode-body',
+           'data-gw-progress-pnode-open': node.id,
++          'aria-label': spokenName,
+           'aria-expanded': open,
+           'aria-controls': progressPanelCallsId(node.id),
+           // The affordance is discoverable only where there is a line to read.
+diff --git a/src/client/index.js b/src/client/index.js
+index 218b23c2..400c825e 100644
+--- a/src/client/index.js
++++ b/src/client/index.js
+@@ -6312,6 +6312,7 @@ window.__ModuleLoader__.load({
+       const t = props.t
+       const badge = progressPanelBadge(node, props.shippedDraft, t)
+       const stateWord = t(PROGRESS_PLAN_KEY[node.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[node.state])
++      const spokenName = [node.label, badge, stateWord].filter((part) => part !== '').join(' ')
+       const open = props.opened.indexOf(node.id) !== -1
+       const traced = props.tracedNodes.has(node.id)
+       const onClick = () => props.onNodeClick(node.id)
+@@ -6360,7 +6361,7 @@ window.__ModuleLoader__.load({
+         // Position and width come from the layout; the height is left to the box, so what
+         // the page measures next is what a reader is really looking at.
+         style: { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px` },
+-        'aria-label': [node.label, badge, stateWord].filter((part) => part !== '').join(' '),
++        'aria-label': spokenName,
+         // A card that carries a button answers the click on that button; a card that does
+         // not is still the thing a reader points at, so the trace lives on the mark itself.
+         ...node.openable ? {} : { onClick },
+@@ -6371,6 +6372,7 @@ window.__ModuleLoader__.load({
+           type: 'button',
+           className: 'gw-progress-pnode-body',
+           'data-gw-progress-pnode-open': node.id,
++          'aria-label': spokenName,
+           'aria-expanded': open,
+           'aria-controls': progressPanelCallsId(node.id),
+           // The affordance is discoverable only where there is a line to read.
+diff --git a/src/client/progress-tab.js b/src/client/progress-tab.js
+index f07d40c4..f8dbf17c 100644
+--- a/src/client/progress-tab.js
++++ b/src/client/progress-tab.js
+@@ -3609,6 +3609,7 @@
+       const t = props.t
+       const badge = progressPanelBadge(node, props.shippedDraft, t)
+       const stateWord = t(PROGRESS_PLAN_KEY[node.state] === undefined ? 'progress.plan.waiting' : PROGRESS_PLAN_KEY[node.state])
++      const spokenName = [node.label, badge, stateWord].filter((part) => part !== '').join(' ')
+       const open = props.opened.indexOf(node.id) !== -1
+       const traced = props.tracedNodes.has(node.id)
+       const onClick = () => props.onNodeClick(node.id)
+@@ -3657,7 +3658,7 @@
+         // Position and width come from the layout; the height is left to the box, so what
+         // the page measures next is what a reader is really looking at.
+         style: { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px` },
+-        'aria-label': [node.label, badge, stateWord].filter((part) => part !== '').join(' '),
++        'aria-label': spokenName,
+         // A card that carries a button answers the click on that button; a card that does
+         // not is still the thing a reader points at, so the trace lives on the mark itself.
+         ...node.openable ? {} : { onClick },
+@@ -3668,6 +3669,7 @@
+           type: 'button',
+           className: 'gw-progress-pnode-body',
+           'data-gw-progress-pnode-open': node.id,
++          'aria-label': spokenName,
+           'aria-expanded': open,
+           'aria-controls': progressPanelCallsId(node.id),
+           // The affordance is discoverable only where there is a line to read.
+diff --git a/test/progress-screen-walk.spec.ts b/test/progress-screen-walk.spec.ts
+index bf33894f..a0a79989 100644
+--- a/test/progress-screen-walk.spec.ts
++++ b/test/progress-screen-walk.spec.ts
+@@ -190,6 +190,16 @@ describe('screen-reader walk: landmarks, names and reading order', () => {
+     }
+   })
+ 
++  it('speaks the progress state on the actual node button, not only its list item', () => {
++    const page = pageOf(runningRun())
++    const candidates = hooksOf(page, 'data-gw-progress-pnode')
++    const node = candidates.find(item => walk(item).some(child => child.props['data-gw-progress-pnode-open'] !== undefined))
++    expect(node).toBeDefined()
++    const button = walk(node!).find(child => child.props['data-gw-progress-pnode-open'] !== undefined)
++    expect(button?.type).toBe('button')
++    expect(attr(button!, 'aria-label')).toBe(attr(node!, 'aria-label'))
++    expect(attr(button!, 'aria-label')).toContain('在做')
++  })
+   it('announces the figure as one labelled group on entry', () => {
+     for (const run of [waitingRun(), runningRun(), doneRun()]) {
+       const graph = hookOf(pageOf(run), 'data-gw-progress-graph')

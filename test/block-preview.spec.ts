@@ -309,6 +309,16 @@ describe('会话内预览记忆', () => {
     expect(previewById(ids.at(-1) ?? '')).toBeDefined()
   })
 
+  it(`跨会话预览总数超过 ${BLOCK_INTAKE_LIMITS.previewsTotal} 时，淘汰全局最旧项`, () => {
+    const ids: string[] = []
+    for (let index = 0; index < BLOCK_INTAKE_LIMITS.previewsTotal + 1; index += 1) {
+      ids.push(previewBlocks(previewInput({ sessionId: `session-${index}` })).previewId)
+    }
+    expect(previewById(ids[0] ?? '')).toBeUndefined()
+    expect(previewById(ids[1] ?? '')).toBeDefined()
+    expect(previewById(ids.at(-1) ?? '')).toBeDefined()
+  })
+
   it('一个会话的淘汰不影响另一个会话的预览', () => {
     const other = previewBlocks(previewInput({ sessionId: 'sess-2' }))
     for (let index = 0; index < BLOCK_INTAKE_LIMITS.previewsPerSession + 1; index += 1) {

@@ -1370,7 +1370,6 @@ no history is rewritten, and no round is force-pushed.
   `docs/RELEASING.md` "A code commit does not automatically mean a new public version"）。
   `package.json` 保持 `0.12.15`，`CHANGELOG.md` `[Unreleased]` 保持空。
 - **status:** OK
-
 ## 2026-11-29 — progress image replay fix
 
 - **Theme:** Preserve external-child image references when the progress view re-folds after later events.
@@ -1379,3 +1378,13 @@ no history is rewritten, and no round is force-pushed.
 - **Verification:** baseline fragment assembly matched `src/client/index.js`; baseline `src/client/index.js` matched `lib/client.js`; after the update, remote reads confirmed assembled index and shipped lib are identical. Regression test added for image retention after `agent-end` and `run-end`.
 - **Not run:** local typecheck, lint, tests, full CI, isolated live-profile soak. The current execution environment cannot resolve `github.com`; no local clone/dependencies are available. Remote PR CI is pending.
 - **Release:** none. No tag or version change; do not release until PR review and CI are complete.
+
+## Round 42 — 2026-11-30 — 外部子代理活跃会话状态不能被 FIFO 缓存淘汰（`CONFIRMED`，PR #55）
+
+- **主题**：父会话仍有未结束工作流时，64 项 FIFO 缓存仍会淘汰它。之后外部子代理错误地开出 `external:<childId>` 独立运行，而不是加入原工作流；家规开启时还可能被误记为绕过工作流。
+- **改动**：`src/external.ts` 将已访问会话移至 LRU 尾部，只淘汰 `open` 为空的会话；新增 64 个无关会话轮转后的归属回归测试；同步 `lib/external.js` 与 source maps。
+- **红证据**：旧代码上的回归测试在 GitHub Actions `46284744743` 的 Node 22/24 均失败；断言明确显示实际 `external:child-after-session-cache-eviction`、预期 `run-live-cache`。
+- **绿证据**：GitHub Actions `46284999113` Node 22/24 均成功；typecheck、lint、build、lib diff、npm test、npm pack 全绿；每套 131 个测试文件通过。证据 `.rsi/evidence/live-parent-run-cache-2026-11-30/README.md`。
+- **未验证**：本地完整命令与隔离 DSH/live-model soak `NOT_RUN`；未碰 live、未重启服务。
+- **版本建议**：不发版；PR 尚未合并。
+- **status**：OK（代码与远端 CI 已验证，等待 review）。

@@ -1,0 +1,4 @@
+merge HEAD: 54f25fd7cee2d3d8f3058b7703825c1f67fe3f23
+merge parents: 2edfc932d152c6ea4cbe485c4403cb4c4e388e4a 30490ef4b11bab1b99c3cae2b0e60c9e8a838b87
+conflict resolved in test/client.spec.ts (insert PR block + main blocks, all kept)
+spec after merge: 165 passed

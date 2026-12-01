@@ -1,0 +1,5 @@
+=== BEFORE: live plugin row ===
+14:    "dsh-grok-workflow": "github:free6589/dsh-grok-workflow#v0.13.69",
+45:        "dsh-grok-workflow",
+=== BEFORE: installed version ===
+0.13.69

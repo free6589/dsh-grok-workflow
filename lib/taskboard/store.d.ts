@@ -159,7 +159,7 @@ export declare class TaskBoard {
      * rewrite from two writers would silently drop one of them.
      */
     private withLock;
-    /** Remove a lock left by a crashed writer; false while it is still young. */
+    /** Remove a lock left by a crashed writer; a live owner is never stolen. */
     private clearAbandonedLock;
     private load;
     /**

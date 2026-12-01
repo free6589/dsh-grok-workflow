@@ -1373,6 +1373,96 @@ describe('client settings page: reading, failure and retry', () => {
     }
   })
 
+  it('exposes invalid model and concurrency-cap fields to assistive technology', () => {
+    const base = READY.view as { namespaces: Array<{ ns: string, revision: number, value: Record<string, unknown> }> }
+    const value = { ...base.namespaces[0]!.value, roles: { planner: [{ provider: 'provider-a', model: '', maxInFlight: 0 }] } }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const tree = walk(renderPage(component, props).run())
+    const model = tree.find(element => element.props['data-route-model'] === 'planner-0')
+    const cap = tree.find(element => element.props['data-route-cap'] === 'planner-0')
+    expect(model?.props['aria-invalid']).toBe(true)
+    expect(cap?.props['aria-invalid']).toBe(true)
+  })
+
+  it('wraps provider/model route controls before they overflow a narrow settings panel', () => {
+    const value = { ...(READY.view as { namespaces: Array<{ value: Record<string, unknown> }> }).namespaces[0]!.value,
+      roles: { planner: [{ provider: '', model: 'model-a' }] } }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const tree = walk(renderPage(component, props).run())
+    const route = tree.find(element => element.props['className'] === 'gw-route-row')
+    expect(route?.props['className']).toBe('gw-route-row')
+    expect(tree.some(element => element.props['className'] === 'gw-route-provider-wrap')).toBe(true)
+    expect(tree.some(element => element.props['className'] === 'gw-route-model-wrap')).toBe(true)
+    const stylesheet = tree.find(element => element.type === 'style')
+    expect(stylesheet?.children.join('')).toContain('.gw-route-row { flex-wrap: wrap;')
+  })
+
+  it('announces progress-service failures immediately and missing services politely', () => {
+    const { component, props } = mounted(faceFor(READY))
+    props.progressStatus = {
+      subscribe: () => () => {},
+      getSnapshot: () => 'failed',
+      getMessage: () => 'connection lost',
+    }
+    const tree = walk(renderPage(component, props).run())
+    const note = tree.find(element => element.props['data-progress-note'] === 'failed')
+    expect(note?.props['role']).toBe('alert')
+    expect(note?.props['aria-live']).toBe('assertive')
+    expect(note?.props['aria-atomic']).toBe('true')
+  })
+
+  it('announces the live session-default preview as one polite status', () => {
+    const { component, props } = mounted(faceFor(READY))
+    const tree = walk(renderPage(component, props).run())
+    const status = tree.find(element => element.props['data-settings-status'] === true)
+    expect(status?.props['role']).toBe('status')
+    expect(status?.props['aria-live']).toBe('polite')
+    expect(status?.props['aria-atomic']).toBe('true')
+  })
+
+  it('associates field labels with their primary controls and names numeric steppers', () => {
+    const { component, props } = mounted(faceFor(READY))
+    const tree = walk(renderPage(component, props).run())
+    const fieldKeys = ['grokDefault', 'switchOnRateLimit', 'loopEnabled', 'replan', 'maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin', 'iterateIntervalMin', 'iterateTemplate']
+    for (const key of fieldKeys) {
+      const id = 'gw-field-' + key
+      expect(tree.some(element => element.type === 'label' && element.props['htmlFor'] === id), key).toBe(true)
+      expect(tree.some(element => element.props['id'] === id), key + ' control id').toBe(true)
+    }
+    for (const key of ['maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs']) {
+      const label = zh('field.' + key)
+      const down = tree.find(element => element.props['data-step'] === key + '-down')
+      const up = tree.find(element => element.props['data-step'] === key + '-up')
+      expect(down?.props['aria-label']).toBe(label + ' · ' + zh('action.decrease'))
+      expect(up?.props['aria-label']).toBe(label + ' · ' + zh('action.increase'))
+    }
+  })
+
+  it('gives route controls contextual names and preserves row identity after a middle removal', async () => {
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value: {
+      roles: { planner: [{ provider: 'p1', model: 'm1' }, { provider: 'p2', model: 'm2' }, { provider: 'p3', model: 'm3' }], worker: [{ provider: 'p4', model: 'm4' }] },
+    } }] }, error: null }
+    const { component, props } = mounted(faceFor(snapshot))
+    const view = renderPage(component, props)
+    const beforeTree = walk(view.run())
+    const routeIds = beforeTree.filter(element => element.props['data-route-id'] !== undefined).map(element => element.props['data-route-id'])
+    expect(routeIds).toHaveLength(4)
+    const routeControls = beforeTree.filter(element => element.props['data-route-provider'] !== undefined || element.props['data-route-model'] !== undefined)
+    expect(routeControls.length).toBeGreaterThanOrEqual(8)
+    for (const control of routeControls) { expect(typeof control.props['aria-label']).toBe('string'); expect((control.props['aria-label'] as string).length).toBeGreaterThan(4) }
+    const removeButtons = beforeTree.filter(element => element.props['data-remove-route'] !== undefined)
+    const removeNames = removeButtons.map(element => element.props['aria-label'])
+    expect(new Set(removeNames).size).toBe(removeNames.length)
+    const addButtons = beforeTree.filter(element => element.props['data-add-route'] !== undefined)
+    expect(addButtons.find(element => element.props['data-add-route'] === 'planner')?.props['aria-label']).toContain(zh('role.planner'))
+    const middle = removeButtons.find(element => element.props['data-remove-route'] === 'planner-1')
+    expect(middle).toBeDefined()
+    await view.click(middle!)
+    const afterIds = walk(view.run()).filter(element => element.props['data-route-id'] !== undefined).map(element => element.props['data-route-id'])
+    expect(afterIds).toEqual([routeIds[0], routeIds[2], routeIds[3]])
+  })
   it('saves the 429 switch as exactly one set op through the face', async () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const { component, props } = mounted(faceFor({
@@ -2333,6 +2423,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       'progress.panel.stuck.rejected',
       'progress.panel.tasks',
       'progress.panel.trace',
+      'progress.panel.viewport',
     ])
     for (const key of Object.keys(zh).filter((entry) => entry.startsWith('progress.panel.'))) {
       expect(key in en, `en ${key}`).toBe(true)
@@ -2926,6 +3017,98 @@ describe('client progress tab: the flowchart (three screens)', () => {
       }
     }
 
+    it('matches the batch fold while applying each live event incrementally', () => {
+      const runId = 'incremental-parity'
+      const record = (type: string, data: Record<string, unknown>, seq: number, time: number) => ({ type, data: { runId, ...data }, seq, time })
+      const image = { attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 4, name: 'shot.png' }
+      const events = [
+        record('plugin:grok-workflow/progress/run-start', { name: '增量运行' }, 10, 10_000),
+        record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'heartbeat-loss', action: 'rescue', reason: 'late heartbeat', atMs: 10_100 }, 11, 10_100),
+        record('plugin:grok-workflow/progress/agent-end', { seq: 2, outcome: 'failed' }, 12, 10_200),
+        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'old', phase: '旧计划' }] }, 13, 10_300),
+        record('plugin:grok-workflow/progress/guardian-start', { armed: true, budgetMs: 300_000 }, 14, 10_400),
+        record('plugin:grok-workflow/progress/violation', { childId: 'foreign-1', label: '外部子代理' }, 15, 10_500),
+        record('plugin:grok-workflow/progress/violation', { childId: 'foreign-1', label: '重复记录' }, 16, 10_600),
+        record('plugin:grok-workflow/progress/guardian-end', { cancelled: false }, 17, 10_700),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 2, label: '执行', phase: '任务 1 · 修复', childId: 'child-2' }, 18, 10_800),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 2, label: '不应覆盖', phase: '其他', childId: 'duplicate' }, 19, 10_900),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 3, label: '汇总·第1稿', phase: '汇总', childId: 'summary-1' }, 20, 11_000),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 4, label: '汇总·第1稿', phase: '汇总', childId: 'summary-2' }, 21, 11_100),
+        record('plugin:grok-workflow/progress/agent-image', { seq: 2, images: [image] }, 22, 11_200),
+        record('plugin:grok-workflow/progress/agent-image', { seq: 2, images: [image] }, 23, 11_300),
+        record('plugin:grok-workflow/progress/agent-end', { seq: 2, outcome: 'completed' }, 24, 11_400),
+        record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'timeout', action: 'observe', reason: 'still running' }, 25, 11_500),
+        record('plugin:grok-workflow/progress/summary-final', { draft: 1 }, 26, 11_600),
+        record('plugin:grok-workflow/progress/summary-final', { draft: 2 }, 27, 11_700),
+        record('plugin:grok-workflow/progress/agent-start', { seq: 5, label: '汇总·第1稿', phase: '汇总', childId: 'summary-3' }, 28, 11_750),
+        record('plugin:grok-workflow/progress/summary-rejected', { drafts: 1, stage: 'verify', reason: 'stale rejection' }, 29, 11_800),
+        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'new', phase: '新计划' }] }, 30, 11_900),
+        record('plugin:grok-workflow/progress/run-end', { stopReason: 'completed' }, 31, 12_000),
+        record('plugin:grok-workflow/progress/run-end', { stopReason: 'error' }, 32, 12_100),
+      ]
+      const publicFields = (run: Record<string, unknown>) => ({
+        runId: run.runId, name: run.name, anchorSeq: run.anchorSeq, members: run.members,
+        plan: run.plan, guardian: run.guardian, violations: run.violations,
+        startedAt: run.startedAt, endedAt: run.endedAt, stopReason: run.stopReason,
+        summaryFinalDraft: run.summaryFinalDraft, summaryRejected: run.summaryRejected,
+      })
+      const tab = shell()
+      for (let index = 0; index < events.length; index += 1) {
+        expect(tab.feed(events[index]!)).not.toBe('dropped')
+        const actual = tab.run() as unknown as Record<string, unknown>
+        const expected = progress.fold(events.slice(0, index + 1) as unknown as Array<Record<string, unknown>>)[0] as unknown as Record<string, unknown>
+        expect(publicFields(actual)).toEqual(publicFields(expected))
+      }
+      const final = tab.run() as unknown as Record<string, unknown>
+      expect(Object.keys(final)).not.toContain('memberBySeq')
+      expect(Object.keys(final)).not.toContain('settlements')
+      expect(Object.keys(final)).not.toContain('violationChildIds')
+    })
+
+    it('does not replay or rebuild run history inside the live update handler', () => {
+      const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
+      const start = source.indexOf('const progressEventDefinition =')
+      const update = source.indexOf('update: (context, match) => updateProgressState', start)
+      const build = source.indexOf('buildViewNode: (context) =>', update)
+      expect(start).toBeGreaterThanOrEqual(0)
+      expect(update).toBeGreaterThan(start)
+      expect(build).toBeGreaterThan(update)
+      const liveUpdate = source.slice(update, build)
+      expect(liveUpdate).not.toContain('foldProgressEvents')
+      expect(liveUpdate).not.toContain('const records =')
+    })
+    it('indexes members across a large live event stream', () => {
+      const tab = shell()
+      const runId = 'large-live-run'
+      expect(tab.feed({
+        type: 'plugin:grok-workflow/progress/run-start',
+        data: { runId, name: 'large live run' },
+        seq: 1,
+        time: 1_000,
+      })).toBe('start')
+
+      const count = 512
+      for (let index = 1; index <= count; index += 1) {
+        expect(tab.feed({
+          type: 'plugin:grok-workflow/progress/agent-start',
+          data: { runId, seq: index, label: 'worker ' + index, childId: 'child-' + index },
+          seq: index + 1,
+          time: 1_000 + index,
+        })).toBe('update')
+        expect(tab.feed({
+          type: 'plugin:grok-workflow/progress/agent-end',
+          data: { runId, seq: index, outcome: 'completed' },
+          seq: count + index + 1,
+          time: 2_000 + index,
+        })).toBe('update')
+      }
+
+      const run = tab.run()
+      expect(run.members).toHaveLength(count)
+      expect(run.members[0]).toMatchObject({ seq: 1, outcome: 'completed' })
+      expect(run.members[count - 1]).toMatchObject({ seq: count, outcome: 'completed' })
+      expect(run.members.every((member) => member.outcome === 'completed')).toBe(true)
+    })
     it('carries the shipped draft from summary-final through the run-end that follows it', () => {
       // The real order: the gate names a draft, then the run ends. `run-end` is the event
       // that used to erase the mark, because the re-fold it triggers rebuilt the run from
@@ -3452,6 +3635,10 @@ describe('client progress tab: the button fills the box instead of sending', () 
     // handler, and no tab stop it did not claim.
     for (const element of tree) {
       if (element.props['onClick'] !== undefined) continue
+      if (element.props['data-gw-progress-figure'] === true) {
+        expect(element.props['tabIndex']).toBe(0)
+        continue
+      }
       expect(element.props['tabIndex']).toBeUndefined()
     }
     // …and no click on any of them wrote anything: this page has no side effect but the dock.
@@ -4664,7 +4851,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     expect(toggle.props['aria-checked']).toBe(false)
     expect(noteText(tree)).toBe(zhDict['mode.switch.off'])
     expect(lampIn(tree)).toBe('off')
-    expect((toggle.props['style'] as Record<string, unknown>)['background']).toBe('#d1d5db')
+    expect((toggle.props['style'] as Record<string, unknown>)['background']).toBe('var(--dsw-alias-state-idle-primary, #d1d5db)')
     // The state line, not the whole row: the label carries 开 as part of its own word.
     const note = walk(tree).find((element) => element.props['data-mode-note'] !== undefined)
     expect(note, 'the switch renders its state line').toBeDefined()
@@ -5090,7 +5277,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     // Word, lamp and pill agree, and all three say the same thing: nothing was decided yet.
     // A green pill next to "not set yet" would be the same lie in a different colour.
     expect(toggleIn(tree).props['aria-checked']).toBe(false)
-    expect((toggleIn(tree).props['style'] as Record<string, unknown>)['background']).toBe('#d1d5db')
+    expect((toggleIn(tree).props['style'] as Record<string, unknown>)['background']).toBe('var(--dsw-alias-state-idle-primary, #d1d5db)')
     expect(lampIn(tree)).toBe('off')
     expect(noteText(tree)).toBe(zhDict['mode.switch.notOn'])
 

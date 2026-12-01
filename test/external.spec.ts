@@ -14,10 +14,12 @@ import{ Session, SESSION_FORMAT_VERSION, appendPluginRecord, pluginRecordOf } fr
 import{ describe, expect, it } from 'vitest'
 import {
   EXTERNAL_SEQ_BASE,
+  EXTERNAL_SESSION_LIMIT,
   externalImagesOf,
   externalImageRefOf,
   externalParentOf,
   externalRunId,
+  EXTERNAL_CHILD_LIMIT,
   externalStopReason,
   externalTurnOutcome,
   installExternalBridge,
@@ -25,6 +27,7 @@ import {
   nextExternalSeq,
 } from '../src/external.js'
 import {
+  PROGRESS_AGENT_END,
   PROGRESS_AGENT_IMAGE,
   PROGRESS_VIOLATION,
   PROGRESS_AGENT_START,
@@ -251,6 +254,30 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(run?.members[0]).toMatchObject({ label: LABEL, childId: 'child-alone', outcome: 'completed' })
   })
 
+  it('keeps a live parent run when other conversations rotate through the bounded state cache', () => {
+    const { host, parent } = setUp()
+    host.record(parent, PROGRESS_RUN_START, { runId: 'run-live-cache', name: '任务团队' })
+
+    // Sixty-four closed conversations are enough to pressure the bounded cache.
+    // None should displace the still-open run belonging to parent-1.
+    for (let index = 0; index < EXTERNAL_SESSION_LIMIT; index += 1) {
+      const otherId = `other-parent-${index}`
+      const other = Session.create(otherId as never)
+      host.sessions.set(otherId, other)
+      const runId = `other-run-${index}`
+      host.record(other, PROGRESS_RUN_START, { runId, name: 'Other workflow' })
+      host.record(other, PROGRESS_RUN_END, { runId, stopReason: 'completed' })
+    }
+
+    const kid = child(host, 'child-after-session-cache-eviction')
+    host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+
+    const start = recordsOf(parent).find((record) =>
+      record.type === PROGRESS_AGENT_START && record.data['childId'] === 'child-after-session-cache-eviction')
+    expect(start?.data['runId']).toBe('run-live-cache')
+    expect(recordsOf(parent).filter((record) => record.type === PROGRESS_RUN_START)).toHaveLength(1)
+  })
+
   it('gives a second foreign child its own run instead of folding it into the first', () => {
     const{ host, parent } = setUp()
     const first = child(host, 'child-a')
@@ -259,6 +286,34 @@ describe('foreign-child bridge: one live conversation', () => {
     host.emit('session/event', second, { type: 'turn/start', data: { turn: 1 } })
     const starts = recordsOf(parent).filter((record) => record.type === PROGRESS_RUN_START)
     expect(starts.map((record) => record.data['runId'])).toEqual([externalRunId('child-a'), externalRunId('child-b')])
+  })
+
+  it('keeps active child rows tracked at the limit and only admits an overflow child after a slot frees', () => {
+    const { host, parent } = setUp()
+    const first = child(host, 'child-active-first')
+    host.emit('session/event', first, { type: 'turn/start', data: { turn: 1 } })
+    for (let index = 0; index < EXTERNAL_CHILD_LIMIT; index += 1) {
+      const kid = child(host, `child-active-${index}`)
+      host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
+    }
+    const overflow = child(host, 'child-active-overflow')
+    host.emit('session/event', overflow, { type: 'turn/start', data: { turn: 1 } })
+
+    host.emit('session/event', first, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+    // The overflow child's later event may now be admitted, but the first child
+    // must not be resurrected as a second row when its settlement arrives.
+    host.emit('session/event', overflow, { type: 'assistant/message', data: { content: [{ type: 'text', text: 'done' }] } })
+
+    const records = recordsOf(parent)
+    const firstStarts = records.filter((record) =>
+      record.type === PROGRESS_AGENT_START && record.data['childId'] === 'child-active-first')
+    const firstEnds = records.filter((record) =>
+      record.type === PROGRESS_AGENT_END && record.data['runId'] === externalRunId('child-active-first'))
+    const overflowStarts = records.filter((record) =>
+      record.type === PROGRESS_AGENT_START && record.data['childId'] === 'child-active-overflow')
+    expect(firstStarts).toHaveLength(1)
+    expect(firstEnds).toHaveLength(1)
+    expect(overflowStarts).toHaveLength(1)
   })
 
   it('carries the pictures into the folded row the page draws', () => {
@@ -323,6 +378,32 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(starts[0]?.data).toMatchObject({ runId: 'run-37', seq: 1, label: '执行', childId: 'af937915-253b-43d0-b135-38f9bafaab51' })
     // No settle of the bridge's own may exist either: the race wrote its failed 外部子代理 end.
     expect(recordsOf(raced.parent).some((record) => record.type === 'plugin:grok-workflow/progress/agent-end')).toBe(false)
+  })
+
+  it('replays a truly foreign child whose whole turn ends during an engine spawn window', () => {
+    const mixed = setUp()
+    rememberPendingEngineSpawn('parent-1')
+    const foreign = child(mixed.host, 'child-inside-window')
+    mixed.host.emit('session/event', foreign, { type: 'turn/start', data: { turn: 1 } })
+    mixed.host.emit('session/event', foreign, {
+      type: 'tool/result',
+      data: {
+        meta: {
+          images: [{ attachment_id: 'inside-window', media_type: 'image/png', bytes: 4, width: 2, height: 2 }],
+        },
+      },
+    })
+    mixed.host.emit('session/event', foreign, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+
+    expect(recordsOf(mixed.parent).filter((record) => record.type === PROGRESS_AGENT_START)).toHaveLength(0)
+    releasePendingEngineSpawn('parent-1')
+
+    const records = recordsOf(mixed.parent)
+    const start = records.find((record) => record.type === PROGRESS_AGENT_START)
+    expect(start?.data).toMatchObject({ childId: 'child-inside-window', label: LABEL })
+    expect(records.filter((record) => record.type === PROGRESS_AGENT_IMAGE)).toHaveLength(1)
+    const end = records.find((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    expect(end?.data).toMatchObject({ outcome: 'completed' })
   })
 
   it('still writes a truly foreign child that spoke during an engine spawn window', () => {

@@ -1,0 +1,55 @@
+=== NEGATIVE CONTROL 2026-11-30T00:56:22+08:00 base=55ea5e1 cwd=/tmp/pr52-base-4kBT
+=== spec file = PR head ccabe66a version, source = baseline 55ea5e1
+=== sha256 of spec: 30fda6ba821908777feb6e457876ca49e2e65f99ceaf9c2c2b99742222af70a2  test/external.spec.ts
+
+ RUN  v4.1.12 /tmp/pr52-base-4kBT
+
+ ❯ test/external.spec.ts (19 tests | 1 failed) 33ms
+     ✓ recognises only a subagent child with a parent, and never guesses one 2ms
+     ✓ names a standalone run by its child, and recognises its own runs 0ms
+     ✓ reads one image reference in both spellings and drops anything half-written 1ms
+     ✓ collects pictures from tool meta, a message and a user block, deduplicated and bounded 2ms
+     ✓ maps every turn-end reason this build knows, and never invents one 0ms
+     ✓ allocates a member seq above the engine range and above anything already written 0ms
+     ✓ joins the run the reader is looking at instead of displacing it 4ms
+     ✓ opens a standalone run when the conversation has none open, and closes it with the turn 2ms
+     ✓ gives a second foreign child its own run instead of folding it into the first 1ms
+     × keeps active child rows tracked at the limit and only admits an overflow child after a slot frees 13ms
+     ✓ carries the pictures into the folded row the page draws 1ms
+     ✓ skips a child this plugin opened itself, by either witness 1ms
+     ✓ writes one row per engine child even when its first event beats every claim (panel-fixes-37 race) 1ms
+     ✓ still writes a truly foreign child that spoke during an engine spawn window 0ms
+     ✓ ignores a top-level session, and a child whose parent cannot be reached 0ms
+     ✓ settles a row honestly when the child disappears mid-turn 1ms
+     ✓ records a house-rule violation for a bare child when the switch is on, and nothing when off or joined 1ms
+     ✓ writes nothing at all for a conversation with no foreign activity 0ms
+     ✓ drops both listeners and all tracking state on dispose 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/external.spec.ts > foreign-child bridge: one live conversation > keeps active child rows tracked at the limit and only admits an overflow child after a slot frees
+AssertionError: expected [ { …(2) }, { …(2) } ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ test/external.spec.ts:289:25
+    287|     const overflowStarts = records.filter((record) =>
+    288|       record.type === PROGRESS_AGENT_START && record.data['childId'] =…
+    289|     expect(firstStarts).toHaveLength(1)
+       |                         ^
+    290|     expect(firstEnds).toHaveLength(1)
+    291|     expect(overflowStarts).toHaveLength(1)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  00:56:22
+   Duration  462ms (transform 220ms, setup 0ms, import 262ms, tests 33ms, environment 0ms)
+
+NEGCTL_SPEC_EXIT=1

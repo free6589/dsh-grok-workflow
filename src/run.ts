@@ -24,7 +24,7 @@ import {
 import { BackgroundRuns } from './background.js'
 import { buildWorkflowRequest } from './script.js'
 import { inheritanceForSession } from './carryover.js'
-import { childOutcomeCause, childOutcomeLog, teamWorkflowEngine } from './team-engine.js'
+import { childOutcomeCause, childOutcomeLog, teamWorkflowEngine, workflowEngineMaxTotalAgents } from './team-engine.js'
 import { reclassifyNullCollapses } from './child-outcomes.js'
 import { createCheckpointRecorder, findResumableCheckpoint, unloadCheckpointRecorders, resumeCarryover } from './checkpoint/wiring.js'
 import { createRunGuardian, guardianChildBudgetMs, openRunGuardianChildren, unloadRunGuardians } from './guardian.js'
@@ -52,6 +52,43 @@ import { RELAY_SOURCE_KIND } from './answer.js'
 import { redactDeep, redactError, redactSecrets } from './redact.js'
 import { closeSteering, mintSteeringToken, openSteering } from './steering.js'
 import type { FailureCategory, FinalStatus, IncompleteItem, NormalizedTask, ResolvedConfig, StopCause, WorkflowReport } from './types.js'
+
+/**
+ * Arm a run deadline without passing an overflowing delay to Node's timer API.
+ *
+ * Node clamps delays above {@link MAX_TIMER_DELAY_MS} to a near-immediate timer.
+ * The config contract intentionally permits any safe non-negative integer, so long
+ * deadlines are split into legal timer slices instead of silently becoming
+ * unlimited. Returns a disposer that cancels the current slice and all future slices.
+ */
+export function armRunDeadline(deadlineMs: number, onDeadline: () => void): (() => void) | undefined {
+  if (!Number.isFinite(deadlineMs) || deadlineMs <= 0) return undefined
+  let remaining = Math.floor(deadlineMs)
+  let cancelled = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const schedule = (): void => {
+    if (cancelled) return
+    const slice = Math.min(remaining, MAX_TIMER_DELAY_MS)
+    remaining -= slice
+    timer = setTimeout(() => {
+      timer = undefined
+      if (remaining <= 0) {
+        onDeadline()
+        return
+      }
+      schedule()
+    }, slice)
+    timer.unref?.()
+  }
+
+  schedule()
+  return () => {
+    cancelled = true
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+  }
+}
 
 /** Minimal logger surface used by the runtime modules. */
 export interface WorkflowLogger {
@@ -1055,6 +1092,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     steeringToken,
     // Round-071: what the captain remembers about this user and this history.
     options.captainBrief,
+    workflowEngineMaxTotalAgents(ctx),
   )
 
   const timeoutController = new AbortController()
@@ -1066,22 +1104,19 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
   // waiting, so a deadline always produces a report on time whether or not the
   // engine honours the abort.
   //
-  // The deadline is user-configurable (0 = unlimited). With 0 — or with a value
-  // above MAX_TIMER_DELAY_MS, which Node would fire immediately instead of after
-  // the delay — no timer is armed at all: `deadline` never resolves and the
-  // startup race omits the deadline branch below.
+  // The deadline is user-configurable (0 = unlimited). Long deadlines are split
+  // into legal timer slices so a value above Node's timer ceiling is still enforced.
   const deadlineMs = config.timeoutMs
-  const deadlineArmed = deadlineMs > 0 && deadlineMs <= MAX_TIMER_DELAY_MS
+  const deadlineArmed = deadlineMs > 0
   let hitDeadline: (() => void) | undefined
   const deadline = new Promise<'deadline'>(resolve => { hitDeadline = () => resolve('deadline') })
-  const timer = deadlineArmed
-    ? setTimeout(() => {
+  const cancelDeadline = deadlineArmed
+    ? armRunDeadline(deadlineMs, () => {
       timedOut = true
       timeoutController.abort()
       hitDeadline?.()
-    }, deadlineMs)
+    })
     : undefined
-  timer?.unref?.()
   const combined = anySignal([state.controller.signal, timeoutController.signal, ...options.signals ?? []])
   const signal = combined.signal
   // The category tells a reader who failed: a deadline or a broken engine is
@@ -1765,7 +1800,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
         )
       }
     }
-    if (timer !== undefined) clearTimeout(timer)
+    cancelDeadline?.()
     if (cancelOnAbort !== undefined) signal.removeEventListener('abort', cancelOnAbort)
     // Settle the resident guardian first. Its findings are diagnostic
     // supervision events, not task failures, so they remain in the progress

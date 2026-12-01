@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { childLabelFromPrompt, rewriteActivationLabel, teamWorkflowEngine } from '../src/team-engine.js'
+import { childLabelFromPrompt, rewriteActivationLabel, teamWorkflowEngine, workflowEngineMaxTotalAgents } from '../src/team-engine.js'
+import { HARD_LIMITS } from '../src/config.js'
 import { hasPendingEngineSpawn, isOwnedChild } from '../src/records.js'
 import { WORKFLOW_SCRIPT } from '../src/script.js'
 import { createEngineHarness } from './engine-harness.js'
@@ -75,6 +76,13 @@ describe('rewriteActivationLabel', () => {
 })
 
 describe('teamWorkflowEngine', () => {
+  it('reads the mirrored engine ceiling and falls back for invalid values', () => {
+    expect(HARD_LIMITS.maxTotalAgents).toBe(1000)
+    expect(workflowEngineMaxTotalAgents({} as never)).toBe(HARD_LIMITS.maxTotalAgents)
+    expect(workflowEngineMaxTotalAgents({ workflowEngine: { config: { maxTotalAgents: 250 } } } as never)).toBe(250)
+    expect(workflowEngineMaxTotalAgents({ workflowEngine: { config: { maxTotalAgents: 0 } } } as never)).toBe(HARD_LIMITS.maxTotalAgents)
+  })
+
   it('returns a non-PTC injected engine unchanged', () => {
     const fake = { start: async () => { throw new Error('not used') } }
     const ctx = { workflowEngine: fake } as never

@@ -1,0 +1,11 @@
+
+ RUN  v4.1.12 /home/fish/projects_mine/dsh-grok-workflow/.tmp/pr-review-51/clone
+
+ ✓ test/taskboard.spec.ts (27 tests | 26 skipped) 282ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 26 skipped (27)
+   Start at  00:42:48
+   Duration  716ms (transform 178ms, setup 0ms, import 218ms, tests 282ms, environment 0ms)
+
+EXIT:0

@@ -1,0 +1,107 @@
+diff --git a/lib/client.js b/lib/client.js
+index d956e5df..1858796f 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -1561,6 +1561,7 @@ window.__ModuleLoader__.load({
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
+           id: 'gw-route-' + identity + '-model',
+           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         })
+         : h('select', {
+@@ -1568,6 +1569,7 @@ window.__ModuleLoader__.load({
+           'data-route-model': `${role}-${index}`,
+           id: 'gw-route-' + identity + '-model',
+           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         },
+         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
+@@ -1583,6 +1585,7 @@ window.__ModuleLoader__.load({
+             'data-route-cap': `${role}-${index}`,
+             id: 'gw-route-' + identity + '-cap',
+             'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.capLabel'),
++            'aria-invalid': badCap || invalid === true,
+             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
+           })),
+         h('button', {
+diff --git a/src/client/index.js b/src/client/index.js
+index d956e5df..1858796f 100644
+--- a/src/client/index.js
++++ b/src/client/index.js
+@@ -1561,6 +1561,7 @@ window.__ModuleLoader__.load({
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
+           id: 'gw-route-' + identity + '-model',
+           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         })
+         : h('select', {
+@@ -1568,6 +1569,7 @@ window.__ModuleLoader__.load({
+           'data-route-model': `${role}-${index}`,
+           id: 'gw-route-' + identity + '-model',
+           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         },
+         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
+@@ -1583,6 +1585,7 @@ window.__ModuleLoader__.load({
+             'data-route-cap': `${role}-${index}`,
+             id: 'gw-route-' + identity + '-cap',
+             'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.capLabel'),
++            'aria-invalid': badCap || invalid === true,
+             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
+           })),
+         h('button', {
+diff --git a/src/client/settings-page.js b/src/client/settings-page.js
+index 20b87304..e504c911 100644
+--- a/src/client/settings-page.js
++++ b/src/client/settings-page.js
+@@ -208,6 +208,7 @@
+           style: badStyle === null ? styles.input : { ...styles.input, ...badStyle }, 'data-route-model': `${role}-${index}`,
+           id: 'gw-route-' + identity + '-model',
+           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         })
+         : h('select', {
+@@ -215,6 +216,7 @@
+           'data-route-model': `${role}-${index}`,
+           id: 'gw-route-' + identity + '-model',
+           'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.modelLabel'),
++          'aria-invalid': missingModel || invalid === true,
+           onChange: (event) => onUpdate({ model: event.target.value }),
+         },
+         h('option', { key: '', value: '' }, t('roles.modelPlaceholder')),
+@@ -230,6 +232,7 @@
+             'data-route-cap': `${role}-${index}`,
+             id: 'gw-route-' + identity + '-cap',
+             'aria-label': t(['role', role].join('.')) + ' · ' + (index + 1) + ' · ' + t('roles.capLabel'),
++            'aria-invalid': badCap || invalid === true,
+             onChange: (event) => onUpdate({ maxInFlight: event.target.value === '' ? undefined : Number(event.target.value) }),
+           })),
+         h('button', {
+diff --git a/test/client.spec.ts b/test/client.spec.ts
+index 0d790468..74b2cbba 100644
+--- a/test/client.spec.ts
++++ b/test/client.spec.ts
+@@ -1371,6 +1371,18 @@ describe('client settings page: reading, failure and retry', () => {
+     }
+   })
+ 
++  it('exposes invalid model and concurrency-cap fields to assistive technology', () => {
++    const base = READY.view as { namespaces: Array<{ ns: string, revision: number, value: Record<string, unknown> }> }
++    const value = { ...base.namespaces[0]!.value, roles: { planner: [{ provider: 'provider-a', model: '', maxInFlight: 0 }] } }
++    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
++    const { component, props } = mounted(faceFor(snapshot))
++    const tree = walk(renderPage(component, props).run())
++    const model = tree.find(element => element.props['data-route-model'] === 'planner-0')
++    const cap = tree.find(element => element.props['data-route-cap'] === 'planner-0')
++    expect(model?.props['aria-invalid']).toBe(true)
++    expect(cap?.props['aria-invalid']).toBe(true)
++  })
++
+   it('wraps provider/model route controls before they overflow a narrow settings panel', () => {
+     const value = { ...(READY.view as { namespaces: Array<{ value: Record<string, unknown> }> }).namespaces[0]!.value,
+       roles: { planner: [{ provider: '', model: 'model-a' }] } }

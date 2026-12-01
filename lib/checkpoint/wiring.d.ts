@@ -105,12 +105,12 @@ export declare const CHECKPOINT_WIRING_LIMITS: {
         readonly default: 120000;
     };
     /**
-     * Files the synchronous status reader inspects per call, newest mtime first.
+     * Files the synchronous status reader parses per call, newest mtime first.
      *
-     * `/grok status` must answer in one tick, so it looks at a bounded window of the
-     * directory rather than walking a long history; the newest run is the one being
-     * asked about, and an older file that is not in the window is not a status
-     * answer worth stalling a command for.
+     * `/grok status` identifies the newest window by statting directory entries, then
+     * parses only that bounded window rather than walking a long history; the newest
+     * run is the one being asked about, and an older file outside the window is not a
+     * status answer worth stalling a command for.
      */
     readonly statusScan: 24;
 };
@@ -146,12 +146,11 @@ export declare function checkpointFile(runId: string, options?: CheckpointDirect
  *
  * `/grok status` is a command handler: it settles a string in the same tick, so it
  * cannot await the async reader. The read is the same file, the same schema check
- * and the same integrity check the async path uses, just synchronous, and every
- * failure (unreadable directory, half-written file, checksum mismatch) returns
- * `undefined` instead of throwing into the command. The scan is bounded to
- * {@link CHECKPOINT_WIRING_LIMITS.statusFiles} files, newest first, so a directory
- * full of history cannot make a status call walk all of it.
- * @param options - directory override plus an optional session filter.
+ * and the same integrity check the async path uses, just synchronous. Directory
+ * entries are statted to establish true mtime order, but only the bounded newest
+ * window is parsed; every failure (unreadable directory, half-written file,
+ * checksum mismatch) returns `undefined` instead of throwing into the command.
+ * @param options - directory override plus optional session/run filters.
  * @returns The newest whole checkpoint, or undefined when none is readable.
  */
 export declare function readLatestCheckpointSync(options?: StatusReadOptions): {
@@ -162,6 +161,8 @@ export declare function readLatestCheckpointSync(options?: StatusReadOptions): {
 export interface StatusReadOptions extends CheckpointDirectoryOptions {
     /** Keep only a checkpoint written for this session. */
     sessionId?: string;
+    /** When present, locate only this run instead of another concurrent run's checkpoint. */
+    runId?: string;
 }
 /**
  * Map a script phase *title* (what `phase()` actually emits) to a checkpoint

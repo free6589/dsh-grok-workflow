@@ -10380,7 +10380,6 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 | 真机 soak（fork 隔离实例） | — | `NOT_RUN`：本块未 fork live 档案、未装隔离 home、未碰 live、未重启 3080；真实浏览器布局已在注入真产物的 Chromium 里量到 |
 
 （如实记：清跑前有一次与其它 vitest + 无头 Chromium 并发时，`test/reliability.spec.ts` 的「deliberate stop」偶发 `run did not start`；该文件单独跑 19/19 绿，无并发清跑整套 127/2237 绿，结论以清跑为准。）
-
 ## 2026-11-29 — Progress image replay regression
 
 - Status: implementation pushed to `fix/preserve-progress-images-on-update`; remote PR CI pending.
@@ -10391,3 +10390,26 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 - Local typecheck/lint/test: **NOT_RUN**. The execution environment could not resolve `github.com`, so a local clone and dependency install were unavailable. Do not interpret the new regression test as already executed.
 - Remote CI: **PENDING** PR workflow completion.
 - Live profile soak: **NOT_RUN**. No running DSH service or profile was touched.
+
+## 2026-11-30 — 外部子代理活跃会话缓存（PR #55，fix/retain-live-external-run-state）
+
+| state | command / evidence | result |
+| --- | --- | --- |
+| 先红 | GitHub Actions `46284744743`，Node 22 + Node 24，新增 `test/external.spec.ts` 回归用例 | 两个版本都失败在同一断言：预期子代理归属 `run-live-cache`，实际归属 `external:child-after-session-cache-eviction`；其它 external spec 通过。`CONFIRMED` |
+| 后绿 | GitHub Actions `46284999113`，Node 22 + Node 24 | 两个 job 均成功；`npm ci`、typecheck、lint、build、`git diff --exit-code -- lib/`、`npm test`、`npm pack --dry-run` 全通过；每个 Node 版本 131 个测试文件通过。`CONFIRMED` |
+| 产物 | 同一 CI build | `lib/external.js`、source map 与 TypeScript 源码同步；提交的 lib 与重新构建结果一致。`CONFIRMED` |
+| 本地与真机 | 本地 `npm run ci`；隔离 profile/live model soak | `NOT_RUN`：当前工具环境无法访问 GitHub 克隆仓库；未触碰 live DSH profile、未重启服务。 |
+| 状态 | PR #55 | open、mergeable、未合并；未打 tag、未发版。`CONFIRMED` |
+
+详细复现、失败与最终门禁记录：`.rsi/evidence/live-parent-run-cache-2026-11-30/README.md`。
+
+
+# 2026-12-01 — Progress fold indexing
+
+- **Source inspection:** confirmed the browser fold used linear array lookups for member duplicate checks, member settlement/image lookup and violation deduplication. The typed fold already used a member Map. CONFIRMED (source read).
+- **Change:** browser fold now keeps a member Map and violation Set; settlement reconciliation uses the Map. Added a 512-member one-event-at-a-time regression test.
+- **Bundle consistency:** fetched and compared the nine committed client fragments against both committed browser bundle files before editing; all three matched byte-for-byte. Regenerated both browser bundle files from the same nine fragments. CONFIRMED (content comparison).
+- **Tests:** local typecheck, lint, Vitest and verify-lib = NOT_RUN (no local repository execution in this session). Remote CI = pending.
+- **Performance:** no before/after runtime benchmark has been run. 2x target = NOT_CONFIRMED.
+- **Code size:** 50% reduction has not been attempted or measured. Target = NOT_CONFIRMED.
+- **Live DSH acceptance:** isolated profile / real model soak = NOT_RUN; live profile was not touched.

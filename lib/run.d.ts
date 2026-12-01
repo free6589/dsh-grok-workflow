@@ -14,6 +14,15 @@ import { BackgroundRuns } from './background.js';
 import type { DeliveryView } from './delivery/index.js';
 import type { DisposeRecord, ProgressPlanAnnounceTask } from './records.js';
 import type { NormalizedTask, ResolvedConfig, WorkflowReport } from './types.js';
+/**
+ * Arm a run deadline without passing an overflowing delay to Node's timer API.
+ *
+ * Node clamps delays above {@link MAX_TIMER_DELAY_MS} to a near-immediate timer.
+ * The config contract intentionally permits any safe non-negative integer, so long
+ * deadlines are split into legal timer slices instead of silently becoming
+ * unlimited. Returns a disposer that cancels the current slice and all future slices.
+ */
+export declare function armRunDeadline(deadlineMs: number, onDeadline: () => void): (() => void) | undefined;
 /** Minimal logger surface used by the runtime modules. */
 export interface WorkflowLogger {
     warn(message: string): void;
