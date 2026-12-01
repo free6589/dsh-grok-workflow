@@ -8,6 +8,25 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 
+## [0.13.73] - 2026-12-01
+
+### Fixed / 修复
+
+- **计划被打回时会说清是哪一项不合格 / A rejected plan now says which field broke** —
+  以前规划出的任务只要有一处不合规，整份计划就被打回，理由只有一句「不是合法任务」，看不出是哪一项、也看不出为什么。
+  现在报错直接点名字段和原因，还带着任务位置，例如 `wave 2 task 1: acceptanceCriteria is empty`、`task 3: title is longer than 120 characters`，
+  拿到就能照着改。缺字段、写太长、列表里哪一项不合格，这几种情况分开说，因为改法不一样。
+  / A refused plan used to come back with nothing but "not a valid task", so the message named neither the field nor the reason. The refusal
+  now names the field and the reason and keeps the task position in front — `wave 2 task 1: acceptanceCriteria is empty`,
+  `task 3: title is longer than 120 characters` — so the plan can be fixed instead of guessed at. A missing field, an over-long one, and a
+  bad list entry stay distinct because each asks for a different repair.
+- **代码检查警告清零 / The lint gate is back to zero warnings** —
+  积压的代码检查警告这一版全部清掉（未使用的导入与变量、多余的展开、无必要的转义），只是把检查器一直提醒的东西收拾干净，行为没有任何变化。
+  / The outstanding lint warnings are gone this release — unused imports and variables, redundant spreads, needless escapes. Nothing but
+  cleanup the linter had been pointing at; behaviour is unchanged.
+
+**升级须知：不用迁移任何东西。** / **Upgrade note: nothing to migrate.**
+
 ## [0.13.72] - 2026-12-01
 
 ### Fixed / 修复
