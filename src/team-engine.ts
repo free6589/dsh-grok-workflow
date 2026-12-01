@@ -86,22 +86,6 @@ function specRouteOptions(spec: ActivationSpecView): { provider?: unknown, model
 }
 
 /**
- * The parent of an activation, whichever shape it arrived in.
- *
- * The installed engine's `startChild` nests it under `request` next to the
- * prompt; a flat-spec host mirror carries it at the top level. The spawn window
- * is keyed by the parent's session id, so a shape read alone would mark no
- * window at all — the exact failure the seam test samples at the fake's seam.
- * @param spec - the activation spec as the engine built it.
- * @returns The parent object, or `undefined` when neither shape carries one.
- */
-function activationParent(spec: ActivationSpecView): unknown {
-  if (spec.parent !== null && typeof spec.parent === 'object') return spec.parent
-  const nested = spec.request?.parent
-  return nested !== null && typeof nested === 'object' ? nested : undefined
-}
-
-/**
  * The spec the underlying `startActivation` receives: the engine's own, with
  * the parent exposed at the flat level when only the nested shape carried it.
  *

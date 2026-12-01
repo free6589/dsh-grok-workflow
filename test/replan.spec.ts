@@ -16,7 +16,7 @@ import {
 import { teamWorkflowEngine } from '../src/team-engine.js'
 import type { NormalizedTask, WorkflowReport } from '../src/types.js'
 import { createEngineHarness, type ChildAnswer, type ChildCall } from './engine-harness.js'
-import { execution, task, verification } from './fixtures.js'
+import { execution, verification } from './fixtures.js'
 import { roleOf, runWorkflowScript, settledWithin, taskFromPrompt, type ScriptAgent } from './helpers.js'
 
 /**

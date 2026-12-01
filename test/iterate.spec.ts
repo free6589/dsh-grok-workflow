@@ -4,7 +4,6 @@ import {
   DEFAULT_LOOP_INTERVAL_MINUTES,
   ITERATE_TASK_TITLE,
   LOOP_TASK_TITLE,
-  LoopError,
   createLoopService,
   isLoopSlot,
   loopPolicyFromConfig,

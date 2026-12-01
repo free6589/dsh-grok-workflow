@@ -47,7 +47,9 @@ class Bus {
   }
 
   emit(name: string, ...args: unknown[]): void {
-    for (const listener of [...this.handlers.get(name) ?? []]) listener(...args)
+    // A snapshot, not the live set: a listener that unsubscribes another must
+    // not change the iteration this emit is walking.
+    for (const listener of Array.from(this.handlers.get(name) ?? [])) listener(...args)
   }
 }
 

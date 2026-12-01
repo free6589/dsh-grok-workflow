@@ -216,13 +216,34 @@ function boundedText(value, max) {
   return trimmed.length <= max ? trimmed : null;
 }
 
-function boundedTextList(value, maxItems, maxChars) {
-  if (!Array.isArray(value) || value.length > maxItems) return null;
+// Record the cause of a refusal under a field name. The field is optional: the
+// replan leg normalizes the same shapes with no task position to report, so a
+// call without a field name leaves the variable untouched and keeps the old
+// silent-null behaviour.
+function noteCause(field, cause) {
+  if (field !== undefined) taskRejection = field + ' ' + cause;
+}
+
+function boundedTextList(value, maxItems, maxChars, field) {
+  if (!Array.isArray(value)) {
+    noteCause(field, 'is not a list');
+    return null;
+  }
+  if (value.length > maxItems) {
+    noteCause(field, 'has more than ' + maxItems + ' items');
+    return null;
+  }
   const out = [];
   for (let i = 0; i < value.length; i++) {
-    if (typeof value[i] !== 'string') return null;
+    if (typeof value[i] !== 'string') {
+      noteCause(field, 'item ' + (i + 1) + ' is not a string');
+      return null;
+    }
     const item = value[i].trim();
-    if (item.length > maxChars) return null;
+    if (item.length > maxChars) {
+      noteCause(field, 'item ' + (i + 1) + ' is longer than ' + maxChars + ' characters');
+      return null;
+    }
     if (item) out.push(item);
   }
   return out;
@@ -298,15 +319,32 @@ function hasDeclaredPaths(tasks) {
 // A dependency declaration is validated, never repaired: an unknown or malformed
 // id would silently turn into "no dependency", which is exactly the failure mode
 // that lets a downstream task run against work that never happened.
-function normalizeDependsOn(value) {
+function normalizeDependsOn(value, field) {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value) || value.length > DEPENDS_ON_LIMIT) return null;
+  if (!Array.isArray(value)) {
+    noteCause(field, 'is not a list');
+    return null;
+  }
+  if (value.length > DEPENDS_ON_LIMIT) {
+    noteCause(field, 'has more than ' + DEPENDS_ON_LIMIT + ' entries');
+    return null;
+  }
   const out = [];
   const seen = {};
   for (let i = 0; i < value.length; i++) {
-    if (typeof value[i] !== 'string') return null;
+    if (typeof value[i] !== 'string') {
+      noteCause(field, 'item ' + (i + 1) + ' is not a string');
+      return null;
+    }
     const id = value[i].trim();
-    if (id === '' || id.length > 64) return null;
+    if (id === '') {
+      noteCause(field, 'item ' + (i + 1) + ' is empty');
+      return null;
+    }
+    if (id.length > 64) {
+      noteCause(field, 'item ' + (i + 1) + ' is longer than 64 characters');
+      return null;
+    }
     if (seen[id]) continue;
     seen[id] = true;
     out.push(id);
@@ -314,32 +352,67 @@ function normalizeDependsOn(value) {
   return out;
 }
 
+// Why the last task was refused, in the terms a planner can act on: the field
+// and the reason, never "not a valid task". The position ("wave 2 task 1" or
+// "task 3") belongs to the plan shape, so the call sites compose it and this
+// variable carries the cause alone.
+let taskRejection = '';
+
+function rejectTask(cause) {
+  taskRejection = cause;
+  return null;
+}
+
+// One bounded text field of a task. A required field may not be empty after
+// trimming; no field may be longer than its bound. "Missing", "too long" and
+// "empty" are kept apart because each asks for a different fix.
+function taskText(value, max, field, required) {
+  if (typeof value !== 'string') return rejectTask(field + (required ? ' is missing or not a string' : ' is not a string'));
+  const trimmed = value.trim();
+  if (trimmed.length > max) return rejectTask(field + ' is longer than ' + max + ' characters');
+  if (required && trimmed === '') return rejectTask(field + ' is empty');
+  return trimmed;
+}
+
+// The cause as it should read after the position prefix. Every refusal records
+// one; the fallback keeps a future bare "return null" from leaving a blank tail
+// or a cause that belongs to an earlier task.
+function taskRejectionText() {
+  return taskRejection === '' ? 'the task shape was not recognized' : taskRejection;
+}
+
 function normalizeTask(value, index) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const title = boundedText(value.title, TASK_LIMITS.titleChars);
-  const taskObjective = boundedText(value.objective, TASK_LIMITS.taskTextChars);
-  const expectedOutput = boundedText(value.expectedOutput, TASK_LIMITS.taskTextChars);
-  const context = value.context === undefined ? '' : boundedText(value.context, TASK_LIMITS.taskTextChars);
-  const acceptanceCriteria = boundedTextList(value.acceptanceCriteria, TASK_LIMITS.criteriaItems, TASK_LIMITS.criteriaChars);
+  taskRejection = '';
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return rejectTask('not an object');
+  const title = taskText(value.title, TASK_LIMITS.titleChars, 'title', true);
+  if (title === null) return null;
+  const taskObjective = taskText(value.objective, TASK_LIMITS.taskTextChars, 'objective', true);
+  if (taskObjective === null) return null;
+  const expectedOutput = taskText(value.expectedOutput, TASK_LIMITS.taskTextChars, 'expectedOutput', true);
+  if (expectedOutput === null) return null;
+  const context = value.context === undefined ? '' : taskText(value.context, TASK_LIMITS.taskTextChars, 'context', false);
+  if (context === null) return null;
+  const acceptanceCriteria = boundedTextList(value.acceptanceCriteria, TASK_LIMITS.criteriaItems, TASK_LIMITS.criteriaChars, 'acceptanceCriteria');
+  if (acceptanceCriteria === null) return null;
+  if (acceptanceCriteria.length === 0) return rejectTask('acceptanceCriteria is empty');
   const constraints = value.constraints === undefined
     ? []
-    : boundedTextList(value.constraints, TASK_LIMITS.constraintItems, TASK_LIMITS.constraintChars);
-  if (title === null || !title || taskObjective === null || !taskObjective || expectedOutput === null || !expectedOutput) return null;
-  if (context === null || acceptanceCriteria === null || acceptanceCriteria.length === 0 || constraints === null) return null;
-  if (new Set(acceptanceCriteria).size !== acceptanceCriteria.length) return null;
+    : boundedTextList(value.constraints, TASK_LIMITS.constraintItems, TASK_LIMITS.constraintChars, 'constraints');
+  if (constraints === null) return null;
+  if (new Set(acceptanceCriteria).size !== acceptanceCriteria.length) return rejectTask('acceptanceCriteria repeats an entry');
   // Fail-safe: a malformed declaration becomes "unknown" (null) instead of
   // rejecting the task, because dropping the task would be worse than serializing
   // it; validation cannot be a reason to lose the work item.
   const writesPaths = normalizeWritesPaths(value.writesPaths);
   const criterionKeys = acceptanceCriteria.map(criterionKey);
-  if (new Set(criterionKeys).size !== criterionKeys.length) return null;
-  let id = value.id === undefined ? '' : boundedText(value.id, 64);
+  if (new Set(criterionKeys).size !== criterionKeys.length) return rejectTask('acceptanceCriteria repeats an entry after normalization');
+  let id = value.id === undefined ? '' : taskText(value.id, 64, 'id', false);
   if (id === null) return null;
   if (!id) id = 'task-' + (index + 1);
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id)) return null;
-  const originGoalId = value.originGoalId === undefined ? undefined : boundedText(value.originGoalId, 64);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id)) return rejectTask('id has invalid characters');
+  const originGoalId = value.originGoalId === undefined ? undefined : taskText(value.originGoalId, 64, 'originGoalId', false);
   if (originGoalId === null) return null;
-  const dependsOn = normalizeDependsOn(value.dependsOn);
+  const dependsOn = normalizeDependsOn(value.dependsOn, 'dependsOn');
   if (dependsOn === null) return null;
   return {
     id: id,
@@ -465,6 +538,10 @@ function wavesOf(tasks) {
 
 function normalizePlan(raw, source) {
   planRejection = '';
+  // A resubmitted plan must not inherit the reason the previous answer was
+  // refused: normalizeTask sets this on every refusal, and an accepted plan
+  // leaves the previous cause behind otherwise.
+  taskRejection = '';
   if (!raw || typeof raw !== 'object') {
     planRejection = 'plan is not an object';
     return null;
@@ -496,7 +573,7 @@ function normalizePlan(raw, source) {
         }
         const task = normalizeTask(group[i], tasks.length);
         if (!task) {
-          planRejection = 'wave ' + (w + 1) + ' task ' + (i + 1) + ' is not a valid task';
+          planRejection = 'wave ' + (w + 1) + ' task ' + (i + 1) + ': ' + taskRejectionText();
           return null;
         }
         if (ids.has(task.id)) {
@@ -527,7 +604,7 @@ function normalizePlan(raw, source) {
   for (let i = 0; i < rawTasks.length; i++) {
     const task = normalizeTask(rawTasks[i], i);
     if (!task) {
-      planRejection = 'task ' + (i + 1) + ' is not a valid task';
+      planRejection = 'task ' + (i + 1) + ': ' + taskRejectionText();
       return null;
     }
     if (ids.has(task.id)) {

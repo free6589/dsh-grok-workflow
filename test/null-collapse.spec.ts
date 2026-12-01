@@ -8,7 +8,6 @@ import {
   childFailureClass,
   classifyChildFailureText,
   createChildOutcomeLog,
-  failureClassForCode,
   reclassifyNullCollapses,
   type ChildOutcome,
 } from '../src/child-outcomes.js'

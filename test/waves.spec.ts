@@ -302,7 +302,7 @@ describe('A4: an upstream failure blocks downstream instead of verifying it', ()
         onVerifier: (taskValue) => failingVerification(taskValue, 'no artifact produced'),
       },
     )
-    const run = await runWorkflowScript(WORKFLOW_SCRIPT, args(), agent)
+    await runWorkflowScript(WORKFLOW_SCRIPT, args(), agent)
     // `a` spends its bounded retry (maxRetries 1 → two attempts); `b` never runs.
     expect(workerCalls.filter(id => id === 'a')).toHaveLength(2)
     expect(workerCalls.filter(id => id === 'b')).toHaveLength(0)

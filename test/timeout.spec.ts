@@ -334,7 +334,7 @@ describe('the generated script enforces the child budget', () => {
       return verification(taskValue as never)
     }
     const deadline = 30_000
-    const { args: runArgs, config: runConfig } = argsFor(deadline, { guardianModel: { model: 'guardian-x' } })
+    const { args: _runArgs, config: _runConfig } = argsFor(deadline, { guardianModel: { model: 'guardian-x' } })
     const budgeted = resolveConfig({ maxConcurrency: 2, maxTasks: 4, timeoutMs: deadline, childTimeoutMs: 1_000, roles: { worker: [{ model: 'guardian-x' }] } } as never)
     const budgetedRequest = buildWorkflowRequest(OBJECTIVE, [task('a')], budgeted)
     const budgetedArgs = { ...budgetedRequest.args, guardianModel: { model: 'guardian-x' } }

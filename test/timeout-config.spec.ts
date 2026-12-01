@@ -287,11 +287,6 @@ describe('timeoutMs tool registration (defineTool field)', () => {
 describe('timeoutMs report parity (args, limits, Deadline line)', () => {
   const OBJECTIVE = 'Ship the verified result'
 
-  interface TaskRow {
-    id: string
-    criteria: string[]
-  }
-
   function executionResult(): Record<string, unknown> {
     return {
       summary: 'done',
