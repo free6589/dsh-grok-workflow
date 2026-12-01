@@ -87,6 +87,11 @@ export declare function childLabelFromPrompt(prompt: unknown, fallback: string):
  */
 export declare function rewriteActivationLabel<T extends ActivationSpecView>(spec: T): T;
 /**
+ * Read the total-child ceiling from the same engine configuration used by the
+ * PTC twin. The workflow request must never ask for more than this value.
+ */
+export declare function workflowEngineMaxTotalAgents(ctx: Context): number;
+/**
  * What this seam reads out of an activation spec: the child's title line and the
  * route it asked for.
  *

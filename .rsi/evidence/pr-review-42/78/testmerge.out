@@ -1,0 +1,14 @@
+Auto-merging lib/client.js
+CONFLICT (content): Merge conflict in lib/client.js
+Auto-merging src/client/index.js
+CONFLICT (content): Merge conflict in src/client/index.js
+Auto-merging src/client/settings-page.js
+CONFLICT (content): Merge conflict in src/client/settings-page.js
+Auto-merging src/client/styles.js
+Auto-merging test/client.spec.ts
+CONFLICT (content): Merge conflict in test/client.spec.ts
+Recorded preimage for 'lib/client.js'
+Recorded preimage for 'src/client/index.js'
+Recorded preimage for 'src/client/settings-page.js'
+Recorded preimage for 'test/client.spec.ts'
+Automatic merge failed; fix conflicts and then commit the result.

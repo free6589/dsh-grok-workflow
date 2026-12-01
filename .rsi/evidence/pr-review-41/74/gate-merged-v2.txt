@@ -1,0 +1,25 @@
+== typecheck ==
+npm notice
+npm notice New major version of npm available! 11.19.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+EXIT_TYPECHECK=0
+== lint ==
+Found 20 warnings and 0 errors.
+Finished in 481ms on 231 files with 96 rules using 6 threads.
+EXIT_LINT=0
+== verify:lib ==
+client bundle: 498506 bytes → lib/client.js
+lib/ at 651f7c88 is the build of src/ at 651f7c88 (357 files, byte-identical)
+EXIT_VERIFYLIB=0
+== full test suite ==
+   Start at  06:36:35
+   Duration  94.06s (transform 3.64s, setup 0ms, import 15.54s, tests 58.05s, environment 19ms)
+
+npm notice
+npm notice New major version of npm available! 11.19.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+EXIT_VITEST=0

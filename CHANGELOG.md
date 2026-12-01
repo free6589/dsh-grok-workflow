@@ -5,6 +5,98 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [0.13.71] - 2026-12-01
+
+### Fixed / 修复
+
+- **会话面板的折叠按钮终于和它控制的内容连上了 / The session-panel disclosure buttons now point at the panels they control** —
+  Run 和阶段的两个折叠按钮早就有「展开/收起」状态，却没有 `aria-controls`，读屏软件按下去只能听到状态变了，找不到改变的是哪一块。
+  现在每个 Run 和每个阶段都有一份固定的 DOM id，按钮指向它，收起时目标容器仍然留在页面上、只是隐藏，指向不会落空。
+  / The Run and phase disclosure buttons already announced expanded/collapsed but carried no `aria-controls`, so a screen reader
+  could hear the state change without being able to reach the region that changed. Every run and every phase now owns a stable
+  DOM id, the button points at it, and a collapsed target stays in the DOM as hidden so the reference never dangles.
+- **成员状态不再被按钮名字盖掉 / A member's status is no longer swallowed by the button name** —
+  成员行是一个带显式名称的按钮，「打开某某成员」这句名字覆盖了按钮里的文字，于是旁边那个「已完成/失败」读不出来。现在状态文字有自己的 id，用
+  `aria-describedby` 挂到按钮描述上，按钮名字和视觉布局都不变。
+  / A member row is a button with an explicit name, and that name overrode the button's own text, so the visible finished/failed
+  state was never announced. The status text now has its own id and rides on the button as `aria-describedby`, leaving both the
+  name and the layout as they were.
+- **键盘用户能把焦点放到流程图上并横向滚动 / Keyboard users can focus the flow diagram and scroll it sideways** —
+  窄屏下流程图靠横向滚动，但容器本身不能 Tab 聚焦，键盘用户进不去。现在外层滚动容器是 `role=region`、有可读名称、可聚焦，并带一条独立的焦点框；
+  中英文名称都已补上。
+  / On a narrow window the diagram scrolls sideways, but the container could not take keyboard focus, so keyboard users could not
+  scroll it. The scrolling container is now a `role=region` with a readable name, `tabIndex=0` and its own focus ring in both
+  languages.
+- **会话面板的按钮有了看得见的键盘焦点 / Session-panel buttons now show a visible keyboard focus ring** —
+  这三个按钮原来只有内联样式，宿主的重置样式可能把键盘焦点吃掉。现在面板根节点注入一条严格限定在面板内 button 的 `:focus-visible` 轮廓，
+  面板外的控件不受影响。
+  / Those buttons carried only inline styles, so the host reset could swallow the focus indicator. The panel root now injects a
+  `:focus-visible` outline scoped to buttons inside the panel; controls outside it are untouched.
+- **窄屏设置页的路由行不再挤成一团 / Settings route rows no longer crush together on a narrow screen** —
+  一条路由行里有序号、Provider、Model、并发上限和删除按钮，窄屏下全挤在一行，输入框被压得很窄。560px 以下现在允许换行：Provider 和 Model 各占半行，
+  并发上限与删除按钮落到下一行。
+  / A route row holds an index, Provider, Model, a concurrency cap and a remove button; on a narrow window they were squeezed into
+  one line and the inputs shrank. Below 560px the row wraps: Provider and Model keep half a row each, and the cap and remove
+  button move to the next line.
+- **设置页的无效输入现在会告诉辅助技术「这个字段不对」 / Invalid settings inputs now tell assistive technology they are invalid** —
+  模型为空、并发上限越界时输入框会变红，但没有 `aria-invalid`，读屏只知道红了看不见。现在模型控件与并发控件在自身无效或所属路由被标记为无效时都带上
+  `aria-invalid`。
+  / An empty model or an out-of-range cap turned the field red without `aria-invalid`, so the colour was the only signal. The model
+  and concurrency controls now carry `aria-invalid` when the field itself is bad or its route is marked invalid.
+- **设置页的开关变化会被主动播报 / Settings switches now announce their effect** —
+  顶部的会话默认状态会随开关实时更新，但只是一段普通文字，读屏不会主动说。现在它是 `role=status` 的温和播报区，颜色与排版不变。
+  / The session-default status at the top of the settings page updates as switches move but was plain text, so nothing was
+  announced. It is now a polite `role=status` live region with the same colour and typography.
+- **进度服务出问题会被立刻播报 / Progress-service failures are announced immediately** —
+  进度服务没提供或启动失败时页面会提醒，但普通段落不会主动播报。现在服务失败用 `role=alert` 的强播报，服务不可用用温和播报，两种都整段更新。
+  / When the progress service is missing or failed, the settings page showed a notice that a screen reader never announced. A
+  service failure is now an assertive `role=alert`; an unavailable service is a polite status. Both update atomically.
+- **流程图按钮的名字带上了节点状态 / Progress node buttons name their state** —
+  节点状态原来只挂在外层列表项上，真正可聚焦的按钮读不出「等待/执行/完成」。现在节点名称、徽标和状态合成一份可访问名称，同时放在列表项和按钮上。
+  / The node's state used to live on the outer list item only, so the focusable button could announce the label and badge but not
+  whether the node was waiting, running or done. Label, badge and state now form one accessible name carried by both the row and
+  the button.
+- **当前正在跑的节点被标成当前步骤 / The running node is marked as the current step** —
+  只有一个运行中的节点会带 `aria-current="step"`，其余节点不带，读屏能直接跳到进度所在的位置。
+  / Exactly the one active progress node now carries `aria-current="step"`; every other node omits it, so a screen reader can jump
+  straight to where the run currently stands.
+- **设置页的无障碍与主题一致性修了一轮 / A round of settings accessibility and theme-consistency fixes** —
+  常规设置字段用真实 label 关联，开关、数字输入、模板文本框和枚举控件都有稳定的可访问名称；Provider / Model / 并发上限带上了角色、行号和字段上下文，
+  增删按钮的名字不再重复；路由行改用组件层稳定身份，删掉中间一行不会重建后续行，身份也不会写进配置；设置页颜色改用语义 token，路由控件与文本框补齐
+  悬停、键盘焦点和禁用样式。
+  / Ordinary settings fields are tied to real labels; switches, number inputs, template boxes and enum controls have stable
+  accessible names; Provider / Model / cap carry role, row number and field context, and add/remove names no longer repeat; route
+  rows use a component-level stable identity so removing a middle row does not remount the rows after it and the identity never
+  reaches the config; settings colours use semantic tokens, and route controls and text boxes gain hover, focus and disabled states.
+- **会话面板的长名字可以用鼠标看全 / Long session-panel labels are readable on hover** —
+  Run 标题、阶段名、阶段任务数、阶段状态、成员名、成员状态和 Run 状态都带上了完整的 `title` 文本；单行省略和面板尺寸不变，DOM 文本仍然完整。
+  / Run title, phase name, member count, phase status, member name, member status and run status all carry the full text as a
+  `title`. The single-line ellipsis and panel size are unchanged, and the DOM text stays complete.
+- **进度页的浏览器折叠改成索引查找 / Progress folding in the browser now uses indexed lookups** —
+  重复成员检查、图片行查找、完成查找和结算对账不再反复扫成员数组，而是按序号索引和去重集合查。这是第一块性能改动，不是全仓库重写；
+  没有跑前后基准，因此不声称提速 2 倍。新增 512 个成员的逐事件回归测试。
+  / Duplicate member checks, image-row lookup, completion lookup and settlement reconciliation no longer rescan the member array;
+  they use a sequence index and a dedupe set. This is a first performance slice, not a repository-wide rewrite; no benchmark was
+  run, so no speedup is claimed. A 512-member event-by-event regression test covers it.
+- **进度更新改为逐事件增量应用 / Progress updates are applied incrementally per event** —
+  实时更新处理器不再重建历史再整段重放，而是逐事件改一份写时复制的状态：成员表、结算表和违规去重集合各就各位，Guardian、计划更新、图片、总结与结束都直接处理。
+  已有快照不会被后续事件改写。新增增量与批量折叠的一致性对照，以及防止整段重放回到更新处理器的源码守卫。
+  / The live update handler no longer rebuilds history and replays a full fold; it applies each event to copy-on-write state with a
+  member map, a settlement map and a violation set, handling Guardian, plan updates, images, summary and run-end directly.
+  Already-published snapshots are never mutated by later events. Per-event parity against the batch fold and a source guard
+  against full replay returning are both in the tests.
+- **同时安装两个插件不会再互相踩 / Two concurrent installs no longer trample each other** —
+  安装的「读状态→装→回读→回滚」整段事务现在按插件管理器串行化，读不出已装状态时的失败关闭守卫保留。新增一个确定性的并发安装回归测试。
+  / The whole read / install / read-back / rollback transaction is now serialized per plugin-manager instance, keeping the
+  fail-closed guard for an unreadable installed state. A deterministic concurrent-install regression test covers it.
+
+### Changed / 变更
+
+- **新增一份 UI 专项审查记录 / A UI audit record is added** —
+  设置页、会话任务面板、流程图与样式的 12 项问题被逐条记到 `docs/knowledge/evidence/ui-audit-2026-12-01/`，上面大部分修复都对着这份清单做。
+  / Twelve settings, session-panel and visual issues are recorded under `docs/knowledge/evidence/ui-audit-2026-12-01/`;
+  most of the fixes above work from that list.
+
 ## [0.13.70] - 2026-12-01
 
 ### Fixed / 修复

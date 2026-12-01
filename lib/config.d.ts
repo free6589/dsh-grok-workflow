@@ -21,6 +21,8 @@ export declare const HARD_LIMITS: {
     readonly maxConcurrency: 100;
     readonly maxRetries: 3;
     readonly maxTasks: 100;
+    /** Default PTC workflow-engine ceiling for child-agent starts in one run. */
+    readonly maxTotalAgents: 1000;
     readonly maxActiveRuns: 4;
     readonly maxActiveRunsTotal: 16;
     /** Maximum routes in one role's fallback chain. */

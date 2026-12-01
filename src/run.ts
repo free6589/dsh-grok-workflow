@@ -24,7 +24,7 @@ import {
 import { BackgroundRuns } from './background.js'
 import { buildWorkflowRequest } from './script.js'
 import { inheritanceForSession } from './carryover.js'
-import { childOutcomeCause, childOutcomeLog, teamWorkflowEngine } from './team-engine.js'
+import { childOutcomeCause, childOutcomeLog, teamWorkflowEngine, workflowEngineMaxTotalAgents } from './team-engine.js'
 import { reclassifyNullCollapses } from './child-outcomes.js'
 import { createCheckpointRecorder, findResumableCheckpoint, unloadCheckpointRecorders, resumeCarryover } from './checkpoint/wiring.js'
 import { createRunGuardian, guardianChildBudgetMs, openRunGuardianChildren, unloadRunGuardians } from './guardian.js'
@@ -1092,6 +1092,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     steeringToken,
     // Round-071: what the captain remembers about this user and this history.
     options.captainBrief,
+    workflowEngineMaxTotalAgents(ctx),
   )
 
   const timeoutController = new AbortController()
