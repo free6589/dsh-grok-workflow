@@ -24,7 +24,25 @@ interface PanelBundle {
   NS: string
   DICT: Record<string, Record<string, string>>
   component: (props: Record<string, unknown>) => Element
-  mount: (ctx: unknown, workspace: unknown, i18n: unknown) => (() => void) | undefined
+  nodeKind: string
+  definitionKind: string
+  eventNames: { runStart: string, agentStart: string, agentEnd: string, runEnd: string }
+  definition: {
+    kind: string
+    target?: string
+    match: (event: unknown) => { id: string, role: 'start' | 'update' } | null
+    start: (context: unknown, match: unknown) => unknown
+    update: (context: unknown, match: unknown) => unknown
+    buildViewNode: (context: unknown) => Record<string, unknown> | null
+  }
+  registerDefinition: (conversation: unknown) => (() => void) | undefined
+  projectRun: (state: unknown, location: unknown) => Record<string, unknown>
+  mount: (
+    ctx: unknown,
+    workspace: unknown,
+    i18n: unknown,
+    conversation?: unknown,
+  ) => (() => void) | undefined
   translate: (locale: string, key: string, params?: Record<string, unknown>) => string
   translator: (locale: string) => (key: string, params?: Record<string, unknown>) => string
   memberMode: (child: unknown, identity: unknown, parentSessionId: unknown) => string | undefined
@@ -494,5 +512,218 @@ describe('chat task list: slot registration', () => {
       console.warn = warn
     }
     expect(warnings.join('\n')).toContain('workflow-run task panel could not be registered')
+  })
+})
+
+/**
+ * The soak-A defect: the chat task list showed **no run block at all**.
+ *
+ * D-180 moved the progress facts from `tool-workflow/*` session events to
+ * `plugin:grok-workflow/progress/*` plugin records, so sessions would open again. The
+ * stock chat-node producer still matched only the four old names, so nothing folded the
+ * new records into a `workflow-run` node: the renderer below was registered and never
+ * called, and the chat drew nothing for the whole run.
+ *
+ * These tests drive the Definition this bundle now registers — the producer half — with
+ * the records the recorder actually writes, and read the node it publishes. They fail on
+ * the pre-fix tree with `definition is undefined` / `buildViewNode returned null`.
+ */
+describe('chat task list: the node producer folds this plugin\'s records', () => {
+  type Match = { id: string, role: 'start' | 'update' }
+
+  /** One recorded progress record, in the shape a reader gets it back. */
+  function record(type: string, data: Record<string, unknown>) {
+    return { type, seq: 0, time: 0, data }
+  }
+
+  /**
+   * Drive the shipped Definition the way the conversation assembler does.
+   *
+   * `start` is called with the first `start` match, `update` with each later one; the
+   * result is the node `buildViewNode` publishes, or `undefined` when it publishes none.
+   */
+  function foldThroughDefinition(events: Array<{ type: string, seq: number, time: number, data: Record<string, unknown> }>) {
+    const definition = panel.definition as {
+      kind: string
+      target?: string
+      match: (event: unknown) => Match | null
+      start: (context: unknown, match: unknown) => unknown
+      update: (context: unknown, match: unknown) => unknown
+      buildViewNode: (context: unknown) => Record<string, unknown> | null
+    }
+    expect(definition, 'the bundle must export the producer it registers').toBeDefined()
+
+    let context: Record<string, unknown> = { key: 'k', kind: definition.kind, id: '', matches: [], start: undefined, state: undefined, current: new Map() }
+    for (const event of events) {
+      const match = definition.match(event)
+      if (match === null) continue
+      // The assembler's own location for a record outside a turn: `unresolved`.
+      const located = { event, role: match.role, location: { kind: 'unresolved' } }
+      if (match.role === 'start' && context['start'] === undefined) {
+        context = { ...context, id: match.id, start: located, state: definition.start(context, located) }
+      } else {
+        context = { ...context, state: definition.update({ ...context, state: context['state'] }, located) }
+      }
+    }
+    if (context['start'] === undefined) return undefined
+    return definition.buildViewNode(context)
+  }
+
+  it('claims exactly the four record names the recorder writes', () => {
+    const definition = panel.definition as { match: (event: unknown) => Match | null }
+    for (const name of [panel.eventNames.runStart, panel.eventNames.agentStart, panel.eventNames.agentEnd, panel.eventNames.runEnd]) {
+      expect(definition.match(record(name, { runId: 'run-1' })), name).not.toBeNull()
+    }
+    // Nothing else: the stock names belong to the stock Definition, and claiming one here
+    // would draw a second node for a session that carries both spellings.
+    for (const name of ['tool-workflow/run-start', 'tool-workflow/agent-start', 'assistant/message', 'plugin:grok-workflow/progress/summary-final']) {
+      expect(definition.match(record(name, { runId: 'run-1' })), name).toBeNull()
+    }
+    // A record with no run id cannot key a Context, so it is not claimed either.
+    expect(definition.match(record(panel.eventNames.runStart, {}))).toBeNull()
+    expect(definition.match(record(panel.eventNames.runStart, { runId: 7 }))).toBeNull()
+  })
+
+  it('emits a workflow-run node the panel renderer is registered for', () => {
+    const node = foldThroughDefinition([
+      record(panel.eventNames.runStart, { runId: 'run-1', name: '任务团队 · 1 个任务' }),
+      record(panel.eventNames.agentStart, { runId: 'run-1', seq: 1, label: '执行', phase: '任务 1', childId: PLANNER }),
+      record(panel.eventNames.agentEnd, { runId: 'run-1', seq: 1, outcome: 'completed' }),
+      record(panel.eventNames.runEnd, { runId: 'run-1', stopReason: 'completed' }),
+    ])
+    expect(node, 'a completed run must publish a node').not.toBeNull()
+    // The kind is the stock chat-node kind on purpose: that is the key the renderer is
+    // registered under, and the two halves have to meet for anything to be drawn.
+    expect(node!['kind']).toBe('workflow-run')
+    expect(node!['kind']).toBe(panel.nodeKind)
+    expect(node!['target']).toBe('chat')
+    expect(node!['visibility']).toBe('visible')
+    const data = node!['data'] as Record<string, unknown>
+    expect(data['name']).toBe('任务团队 · 1 个任务')
+    expect(data['status']).toBe('completed')
+    expect(data['phases']).toEqual([
+      { key: 'value:4:任务 1', phase: '任务 1', members: [{ seq: 1, label: '执行', childId: PLANNER, status: 'completed' }] },
+    ])
+  })
+
+  it('renders the emitted node through the panel without inventing a status', () => {
+    // End to end over the two halves: fold the records, then draw what came out. This is
+    // the assertion the soak saw fail as "no run block at all".
+    const node = foldThroughDefinition([
+      record(panel.eventNames.runStart, { runId: 'run-1', name: '任务团队 · 1 个任务' }),
+      record(panel.eventNames.agentStart, { runId: 'run-1', seq: 1, label: '执行', phase: '任务 1', childId: PLANNER }),
+    ])
+    expect(node).not.toBeNull()
+    const { element } = render(node!['data'] as Record<string, unknown>)
+    expect(walk(element).find(entry => entry.props['data-workflow-run'] === true), 'the run section is drawn').toBeDefined()
+    const texts = walk(element).map(entry => entry.children.filter(child => typeof child === 'string')).flat()
+    expect(texts).toContain('任务团队 · 1 个任务')
+    expect(texts).toContain('运行中')
+  })
+
+  it('keeps an unphased call out of a group named after the empty string', () => {
+    const node = foldThroughDefinition([
+      record(panel.eventNames.runStart, { runId: 'run-1', name: '任务团队' }),
+      record(panel.eventNames.agentStart, { runId: 'run-1', seq: 1, label: '规划助手', childId: PLANNER }),
+      record(panel.eventNames.agentStart, { runId: 'run-1', seq: 2, label: '执行', phase: '', childId: WORKER }),
+    ])
+    const phases = (node!['data'] as Record<string, unknown>)['phases'] as Array<Record<string, unknown>>
+    // An omitted phase is `null` (group `missing`); the empty string stays its own group.
+    expect(phases.map(phase => phase['phase'])).toEqual([null, ''])
+  })
+
+  it('settles a row by seq and words a rejection as failed', () => {
+    const node = foldThroughDefinition([
+      record(panel.eventNames.runStart, { runId: 'run-1', name: '任务团队' }),
+      record(panel.eventNames.agentStart, { runId: 'run-1', seq: 1, label: '执行', childId: PLANNER }),
+      record(panel.eventNames.agentStart, { runId: 'run-1', seq: 2, label: '检查', childId: WORKER }),
+      record(panel.eventNames.agentEnd, { runId: 'run-1', seq: 2, outcome: 'failed' }),
+      record(panel.eventNames.runEnd, { runId: 'run-1', stopReason: 'error' }),
+    ])
+    const data = node!['data'] as Record<string, unknown>
+    const members = (data['phases'] as Array<{ members: Array<{ seq: number, status: string }> }>).flatMap(phase => phase.members)
+    expect(members).toEqual([
+      expect.objectContaining({ seq: 1, status: 'running' }),
+      expect.objectContaining({ seq: 2, status: 'failed' }),
+    ])
+    // `error` is the engine's word; the panel says `failed` (the stock mapping).
+    expect(data['status']).toBe('failed')
+  })
+
+  it('registers the producer alongside the renderer, and drops both on dispose', () => {
+    const registered: Array<Record<string, unknown>> = []
+    const disposed: string[] = []
+    const slots: Array<{ options: Record<string, unknown> }> = []
+    const ctx = {
+      slots: {
+        inject: (_name: string, fn: () => unknown) => fn(),
+        register: (options: Record<string, unknown>) => {
+          slots.push({ options })
+          return () => { disposed.push('renderer') }
+        },
+      },
+    }
+    const conversation = {
+      events: {
+        register: (definition: Record<string, unknown>) => {
+          registered.push(definition)
+          return () => { disposed.push('producer') }
+        },
+      },
+    }
+    const dispose = panel.mount(ctx, { openSession: () => {} }, { locale: 'zh', t: zh }, conversation)
+    expect(typeof dispose).toBe('function')
+    expect(registered).toHaveLength(1)
+    expect(registered[0]).toBe(panel.definition)
+    expect(slots).toHaveLength(1)
+    expect(slots[0]!.options['key']).toBe('workflow-run')
+    dispose!()
+    expect(disposed.sort()).toEqual(['producer', 'renderer'])
+  })
+
+  it('still mounts the renderer when the composition has no conversation registry', () => {
+    // A workspace without `uiConversation`: the shadow renderer is still worth having (it
+    // fixes the openable rows of a stock-produced node), and only the run block is lost.
+    const slots: Array<{ options: Record<string, unknown> }> = []
+    const ctx = {
+      slots: {
+        inject: (_name: string, fn: () => unknown) => fn(),
+        register: (options: Record<string, unknown>) => {
+          slots.push({ options })
+          return () => {}
+        },
+      },
+    }
+    const dispose = panel.mount(ctx, { openSession: () => {} }, { locale: undefined, t: en }, undefined)
+    expect(typeof dispose).toBe('function')
+    expect(slots).toHaveLength(1)
+  })
+
+  it('keeps the plugin alive when the producer registration is refused', () => {
+    const slots: Array<Record<string, unknown>> = []
+    const ctx = {
+      slots: {
+        inject: (_name: string, fn: () => unknown) => fn(),
+        register: (options: Record<string, unknown>) => {
+          slots.push(options)
+          return () => {}
+        },
+      },
+    }
+    const warn = console.warn
+    const warnings: string[] = []
+    console.warn = (message: string) => { warnings.push(String(message)) }
+    let dispose: (() => void) | undefined
+    try {
+      dispose = panel.mount(ctx, { openSession: () => {} }, { locale: 'zh', t: zh }, {
+        events: { register: () => { throw new Error('duplicate kind') } },
+      })
+    } finally {
+      console.warn = warn
+    }
+    // The renderer still landed, so the mount reports success and only the producer warns.
+    expect(typeof dispose).toBe('function')
+    expect(slots).toHaveLength(1)
+    expect(warnings.join('\n')).toContain('chat node producer could not be registered')
   })
 })
