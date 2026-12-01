@@ -1,3 +1,11 @@
+## 2026-12-02 — Issue #86 独立审查交接（reviewer-s2 有条件可合，等维护者二选一）
+
+- **From:** reviewer-s2（只读）+ lead 汇总 · **To:** 维护者（下一轮）
+- **做了什么**：reviewer-s2 只读审查 #91/#92/#93（tsc×3 全 0、spec 实跑、lib diff 全同步）+ 七 PR 全量路径交集（`comm -12` 两两全空）；lead 交叉确认 src 零交集、pairwise lib 交集 0、client.js 无人碰。结论：P0/P1 无；P2 非阻塞 3 条（cap×窗口冲突、unknown-tag 60s 假拒绝、command 无消费者，均有便宜修法）；P3 多条（见 Issue 留言）；verdict 有条件可合；建议合并顺序 #93→#91→#92→#87→#88→#89→#90。
+- **证据**：审查回执全文（命令+结果逐条，NOT_RUN 项如实列）；Issue #86 留言 `7319682015`；checkpoint `review` 节。
+- **没做**：未修任何 P2/P3（等维护者二选一：直接按序合后续轮处理，或先修两条 P2 再合）；未合并；未碰 docs；soak `NOT_RUN`；未碰 live/重启/force-push/tag。
+- **下一步**：维护者一句话（二选一）→ lead 按令执行；合入后进文档轮（doc-drift + ARCHITECTURE:853 + prune 说明 + 审查缺口 9 项补测）+ soak + 总报告。
+
 ## 2026-12-02 — Issue #86 阶段 2 交接（prune/update/dead-code 三 PR CI 全绿，未合并，等维护者定夺）
 
 - **From:** lead · **To:** lead/维护者（下一轮）
