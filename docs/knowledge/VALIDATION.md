@@ -10413,3 +10413,20 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 - **Performance:** no before/after runtime benchmark has been run. 2x target = NOT_CONFIRMED.
 - **Code size:** 50% reduction has not been attempted or measured. Target = NOT_CONFIRMED.
 - **Live DSH acceptance:** isolated profile / real model soak = NOT_RUN; live profile was not touched.
+
+## 2026-12-02 — 检查点清理语义文档漂移（`refactor/issue-86/doc-drift` @ `3df4da28`，PR #94）
+
+| state | command / evidence | result |
+| --- | --- | --- |
+| 缺陷 | `grep -n "nothing prunes" docs/ARCHITECTURE.md` @ `main` `5efca489` | 第 853 行仍写「**nothing prunes the directory**（每个 run 一个文件、原地重写、**never deleted**）」，与 #91 `edc73d00` 的实现矛盾 `CONFIRMED`（源码与文档双读） |
+| 口径核对 | `src/checkpoint/writer.ts:179-232`（`CHECKPOINT_PRUNE_LIMITS`）、`:290-381`（`pruneCheckpoints`）、`src/checkpoint/wiring.ts:120-141`（`resumeAgeMs`）、`:1507-1532`（`pruneInBackground`）读的都是 #91 棚内 `edc73d00` | `retainMs` 30 天、`minAgeMs` 1 小时、`maxFiles` 128、`resumeAgeMs` 7 天（604,800,000）、`maxScanEntries` 4096；数量上限三重软化：让位年龄下限、只裁已过续跑窗口的文件、扫描截断时整体不适用 `CONFIRMED` |
+| 关键修正 | `git grep -n "pruneCheckpoints\|CHECKPOINT_PRUNE_LIMITS"` 在 `main` 的 `src/ lib/` | **零命中** —— #91 未合入，故不能把清扫写成已发布行为；文档段落明写「未发布、随 #91 落地、0.13.73 及之前一律保留」`CONFIRMED` |
+| 改动面 | `git diff --stat` | 仅 `docs/ARCHITECTURE.md`，`+26 −4`，一个段落；未碰 `src/**`、`lib/**`、测试、CHANGELOG、版本号，也未碰 #85 改的三段 `CONFIRMED` |
+| 文档守卫 | `npx vitest run test/docs-config-keys.spec.ts test/docs-architecture-version.spec.ts test/docs-version.spec.ts` | `3 files / 25 tests passed`，`EXIT=0`；无 release-relative 措辞、无 `Status (` 版本越界 `CONFIRMED` |
+| 类型 | `npm run typecheck` | `tsc -p tsconfig.json --noEmit`，`EXIT=0`，无输出 `CONFIRMED` |
+| Lint | `npm run lint` | `0 warnings / 0 errors`，232 文件 `CONFIRMED` |
+| 远端 CI | GitHub Actions `46733775315`，Node 22 + Node 24 | `success`；typecheck、lint、build、`git diff --exit-code -- lib/`、`npm test`、`npm pack --dry-run` 全绿 `CONFIRMED` |
+| 未做 | `npm run build` / `node scripts/verify-lib.mjs` 本地 | `NOT_RUN`：无 `src/` 改动，不牵动 `lib/`；远端 CI 的 build 与 lib 字节一致已代跑绿 |
+| 状态 | PR #94 | open、未合并、未打 tag、未发版、未删分支；live `~/.dsh` 未触碰 `CONFIRMED` |
+
+漂移成因：`docs/ARCHITECTURE.md` 的「用户可见面」段落在 #91 之前写就，写的是当时的真话；#91 改了行为却没有一段回来改这句话 —— 文档描述的是合并时的现实，不是将来的现实。修法是补上「未发布」这层限定，让同一句话在合并前后都不假。
