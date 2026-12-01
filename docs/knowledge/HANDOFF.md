@@ -1,3 +1,11 @@
+## 2026-12-02 — Issue #86 阶段 1 交接（三 PR CI 全绿，未合并，等维护者定夺）
+
+- **From:** lead · **To:** lead/维护者（下一轮）
+- **做了什么**：阶段 0 三路只读审计收齐（audit-a/b/c 落 `.session-stage/refactor-issue-86/`，gitignored）；阶段 1 三个修复分支独立 worktree 并行、各守文件所有权：budget（`workflow-budget-replan` @ `78877868`）/ locks+cycles（`persistence-locks-cycles` @ `0a3f34c1`）/ run（`run-cancel-delivery` @ `dcf69bb0`，含 4 commits）；三分支已 push，PR #87/#88/#89 已开（均 `Refs #86`），远端 Node22/24 6/6 pass（#87 1m41s/1m21s、#88 1m37s/1m36s、#89 1m47s/1m31s），`MERGEABLE` + `CLEAN`，OPEN 未合并。
+- **证据**：lead 独立复跑（非自报）：budget 4 specs / 86 passed、locks 3 specs / 38 passed、run 5 specs / 31 passed；子代理 worktree 内 tsc/lint/build/verify:lib 全过（locks 全量 137 files / 2367 passed）；`gh pr checks` + `gh pr view` 实查记录在 checkpoint；Issue #86 已同步 5 条进度留言（含启动/审计/基线/所有权/验货/开 PR/CI 绿）。
+- **没做**：未合并任一 PR（等维护者决定）；soak `NOT_RUN`（fork profile 真机跑另行安排）；记忆 STATE 已落本轮首行，VALIDATION/DECISIONS 未动（等合入后再记门禁结论）；`refactor/issue-86/doc-drift` 空分支已建待 ChatGPT 认领；未碰 live/重启/force-push/tag。
+- **下一步**：二选一——（A）维护者合 #87/#88/#89 后进入阶段 2（剩余 P2/P3：fold 三倍、redact 债、records 债、replan 死写、maxActiveRuns 死常量、update-surface 回滚、checkpoint 种子/prune 等）；（B）先等 doc-drift 认领结果再排阶段 2。无论哪条，阶段 2 每块仍独立分支 + worktree + 小 PR + lead 复跑 + CI 绿才报。
+
 ## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）
 
 - **状态**：PR #55 `fix(progress): retain live parent run state under cache pressure`，分支 `fix/retain-live-external-run-state`，代码与产物验证 head `1a2321f811653200704472b86643dfec8df41d70`；后续提交只补证据与交接文档，不改实现和 lib；open、mergeable、未合并。
