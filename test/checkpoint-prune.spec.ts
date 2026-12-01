@@ -517,6 +517,42 @@ describe('the sweep the recorder runs', () => {
     }
   })
 
+  it('sweeps with the recorder\'s own resume window: the cap reclaims only the oldest tail past it', async () => {
+    const dir = await makeDir('adopt-window')
+    // The wiring hands the sweep the recorder's `maxResumeAgeMs` through
+    // `boundedResumeAge`; this is the one case that drives that seam with a
+    // window other than the 7-day default. 129 files against the default cap
+    // of 128 leaves exactly one reclaimable slot, and it goes to the oldest
+    // tail — the 9-day file — because 9 days is past the 2-day window this
+    // recorder was built with (and still inside the 30-day retention window,
+    // so the cap, not retention, is what reclaims it). The 3-day files are
+    // also past the 2-day window, but the cap reclaims just enough slots,
+    // oldest first, so every one of them stays.
+    const nineDays = await seedCheckpoint(dir, 'run-window-stale', { status: 'completed', ageMs: 9 * DAY_MS })
+    const threeDays: string[] = []
+    for (let index = 0; index < 128; index += 1) {
+      threeDays.push(await seedCheckpoint(dir, `run-window-${index}`, { status: 'completed', ageMs: 3 * DAY_MS }))
+    }
+    const notes: string[] = []
+    const recorder = createCheckpointRecorder({
+      objective: 'prune window',
+      directory: dir,
+      intervalMs: 60_000,
+      maxResumeAgeMs: 2 * DAY_MS,
+      logger: { warn: (message: string) => { notes.push(message) }, info: (message: string) => { notes.push(message) } },
+      schedule: () => 0,
+      cancelSchedule: () => {},
+    })
+    try {
+      recorder.adopt({ id: 'run-adopt-window' })
+      await waitForGone(nineDays)
+      expect(notes.some(line => line.includes('prune') && line.includes('1 expired'))).toBe(true)
+      for (const path of threeDays) expect(existsSync(path)).toBe(true)
+    } finally {
+      recorder.dispose()
+    }
+  })
+
   it('sweeps a directory once per process: a second recorder on the same directory does not sweep again', async () => {
     const dir = await makeDir('adopt-second')
     const first = await seedCheckpoint(dir, 'run-first-expired', {
