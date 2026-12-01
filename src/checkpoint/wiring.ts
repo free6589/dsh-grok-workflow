@@ -860,6 +860,14 @@ export interface CheckpointRecorderOptions {
    * {@link pruneCheckpoints}.
    */
   prune?: boolean
+  /**
+   * The resume window the sweep's count cap must respect, matching what a
+   * caller passes to `findResumableCheckpoint` (`maxResumeAgeMs` there).
+   * Defaults to {@link CHECKPOINT_WIRING_LIMITS.resumeAgeMs} — the window the
+   * scanner itself uses — so a sweep can never delete a checkpoint the scan
+   * would still replay, whatever the directory count.
+   */
+  maxResumeAgeMs?: number
 }
 
 type EngineEventName = 'workflow/start' | 'workflow/phase' | 'workflow/log' | 'workflow/agent-start' | 'workflow/agent-end' | 'workflow/end'
@@ -1488,9 +1496,13 @@ export function createCheckpointRecorder(options: CheckpointRecorderOptions): Ru
    * Runs after the timer is armed so nothing the run awaits waits for a disk
    * listing, and every failure is a warning: keeping the directory tidy must
    * never be able to break the work it tidies. `prune: false` turns it off for
-   * this recorder. The sweep only removes files older than the retention window
-   * (which is wider than the resume window), so it cannot take away a seed the
-   * startup scan would have used.
+   * this recorder. The sweep removes files past the retention window and
+   * abandoned temporary files, and — only when the directory is over its count
+   * cap — checkpoints past the resume window, which it is handed here: the
+   * window the resume scanner (`findResumableCheckpoint`) would apply, passed
+   * through `boundedResumeAge` so the sweep and the scan cannot drift apart. A
+   * checkpoint inside the resume window therefore survives the cap, whatever
+   * the directory count.
    */
   const pruneInBackground = (): void => {
     if (options.prune === false) return
@@ -1504,7 +1516,8 @@ export function createCheckpointRecorder(options: CheckpointRecorderOptions): Ru
     if (prunedDirectories.has(dir)) return
     if (prunedDirectories.size >= PRUNED_DIRECTORY_MEMORY) prunedDirectories.clear()
     prunedDirectories.add(dir)
-    void pruneCheckpoints({ dir }).then((result) => {
+    const resumeWindowMs = boundedResumeAge(options.maxResumeAgeMs ?? CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default)
+    void pruneCheckpoints({ dir, resumeAgeMs: resumeWindowMs }).then((result) => {
       if (result.error !== undefined) {
         logger.warn(`checkpoint prune of ${result.dir} failed: ${result.error}`)
         return

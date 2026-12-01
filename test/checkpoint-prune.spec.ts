@@ -7,8 +7,10 @@
  *
  * 1. `pruneCheckpoints` removes only what is *provably* dead — a checkpoint past
  *    the retention window, a temporary file left behind by a crashed write — and
- *    never touches a recent file, a live writer's file, a symlink, a directory or
- *    any entry whose name the writer did not produce.
+ *    the oldest tail past the resume window when the directory is over its count
+ *    cap. It never touches a file the resume scan could still replay, a live
+ *    writer's file, a symlink, a directory or any entry whose name the writer
+ *    did not produce.
  * 2. `findResumableCheckpoint` replays a seed only from a file inside the resume
  *    window **and** only when that file is the newest readable checkpoint for the
  *    session. The regression test at the top of §2 is the one that was red before
@@ -20,7 +22,7 @@
  * that the test sets itself with `utimes`.
  */
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -185,19 +187,59 @@ describe('checkpoint pruning', () => {
     expect(existsSync(expired)).toBe(true)
   })
 
-  it('bounds the directory by count as well as by age, oldest first', async () => {
+  it('removes past-window checkpoints under the count cap, oldest first, keeping everything in the resume window', async () => {
     const dir = await makeDir('window')
-    const oldest = await seedCheckpoint(dir, 'run-1', { ageMs: 5 * HOUR_MS })
-    const second = await seedCheckpoint(dir, 'run-2', { ageMs: 4 * HOUR_MS })
-    const third = await seedCheckpoint(dir, 'run-3', { ageMs: 3 * HOUR_MS })
+    const oldest = await seedCheckpoint(dir, 'run-1', { ageMs: 9 * DAY_MS })
+    const second = await seedCheckpoint(dir, 'run-2', { ageMs: 8 * DAY_MS })
+    const third = await seedCheckpoint(dir, 'run-3', { ageMs: 3 * DAY_MS })
     const newest = await seedCheckpoint(dir, 'run-4', { ageMs: 2 * HOUR_MS })
 
     const result = await pruneCheckpoints({ dir, now: NOW, maxFiles: 2 })
 
+    // The cap (2) is exceeded, but only the two files past the resume window
+    // (7 days by default) are reclaimable: `run-3` and `run-4` sit inside the
+    // window, so the cap cannot touch them however few files it allows.
     expect(result.removed.sort()).toEqual([oldest, second].sort())
     expect(result.kept).toBe(2)
     expect(existsSync(third)).toBe(true)
     expect(existsSync(newest)).toBe(true)
+  })
+
+  it('keeps a directory over the default count cap when every checkpoint is still resumable', async () => {
+    const dir = await makeDir('cap-128')
+    // 130 real checkpoints aged between one hour and seven days: the whole
+    // directory is a live resume candidate, so the default cap of 128 files
+    // must not delete either of the two oldest.
+    const paths: string[] = []
+    for (let index = 0; index < 130; index += 1) {
+      paths.push(await seedCheckpoint(dir, `run-c${index}`, { ageMs: HOUR_MS + 60_000 + index * 60_000 }))
+    }
+
+    const result = await pruneCheckpoints({ dir, now: NOW })
+
+    expect(result.truncated).toBe(false)
+    expect(result.removed).toEqual([])
+    expect(result.kept).toBe(130)
+    for (const path of paths) expect(existsSync(path)).toBe(true)
+  })
+
+  it('trims past-window files from a directory over the default cap, and leaves the rest', async () => {
+    const dir = await makeDir('cap-trim')
+    const paths: string[] = []
+    for (let index = 0; index < 128; index += 1) {
+      paths.push(await seedCheckpoint(dir, `run-k${index}`, { ageMs: 3 * DAY_MS }))
+    }
+    const staleA = await seedCheckpoint(dir, 'run-stale-a', { ageMs: 9 * DAY_MS })
+    const staleB = await seedCheckpoint(dir, 'run-stale-b', { ageMs: 8 * DAY_MS })
+
+    const result = await pruneCheckpoints({ dir, now: NOW })
+
+    // 130 files against a cap of 128: the two index positions past the cap are
+    // the stale files (the oldest tail), and both are past the resume window,
+    // so they are exactly what the cap reclaims.
+    expect(result.removed.sort()).toEqual([staleA, staleB].sort())
+    expect(result.kept).toBe(128)
+    for (const path of paths) expect(existsSync(path)).toBe(true)
   })
 
   it('does not apply the count cap when the directory outgrew the scan bound', async () => {
@@ -206,6 +248,10 @@ describe('checkpoint pruning', () => {
     for (let index = 0; index < 5; index += 1) {
       paths.push(await seedCheckpoint(dir, `run-t${index}`, { ageMs: (5 - index) * HOUR_MS + 30 * 60_000 }))
     }
+    // One file past the resume window but inside retention: on a complete
+    // listing under the cap it would be reclaimable; on a truncated one the
+    // index is meaningless, so it must stay.
+    const stale = await seedCheckpoint(dir, 'run-truncated-stale', { ageMs: 8 * DAY_MS })
 
     const result = await pruneCheckpoints({ dir, now: NOW, maxFiles: 2, maxScanEntries: 3 })
 
@@ -214,7 +260,7 @@ describe('checkpoint pruning', () => {
     // decides on a truncated sweep, and none of these is past retention.
     expect(result.truncated).toBe(true)
     expect(result.removed).toEqual([])
-    for (const path of paths) expect(existsSync(path)).toBe(true)
+    for (const path of [...paths, stale]) expect(existsSync(path)).toBe(true)
   })
 
   it('never removes a recent file even when it is over the count cap', async () => {
@@ -228,6 +274,50 @@ describe('checkpoint pruning', () => {
     expect(existsSync(fresh)).toBe(true)
   })
 
+  it('collects a legacy-named file past the resume window under the count cap', async () => {
+    // Older builds wrote `checkpoint-<runId>.json` without the digest. The
+    // sweep's name rule matches both forms, and the cap path must be no
+    // exception: an upgrade cannot leave the previous build's stale files
+    // forever uncollectable just because retention has not elapsed yet.
+    const dir = await makeDir('legacy-cap')
+    const legacy = join(dir, 'checkpoint-run-legacy.json')
+    const objective = 'objective for run-legacy'
+    await writeCheckpoint(legacy, {
+      run: { runId: 'run-legacy', objective, status: 'completed' },
+      plan: { source: 'planner', tasks: [] },
+      tasks: [{ id: 'task-legacy', title: 'legacy', status: 'verified', attempts: 1 }],
+      time: { startedAtMs: 1_000_000, updatedAtMs: 1_000_000 },
+      minContext: { objective, digest: 'LEGACY-DIGEST' },
+    })
+    await ageFile(legacy, 8 * DAY_MS)
+    const fresh = await seedCheckpoint(dir, 'run-legacy-fresh', { ageMs: 2 * HOUR_MS })
+
+    const result = await pruneCheckpoints({ dir, now: NOW, maxFiles: 1 })
+
+    expect(result.removed).toEqual([legacy])
+    expect(existsSync(legacy)).toBe(false)
+    expect(existsSync(fresh)).toBe(true)
+  })
+
+  it('reports a file it cannot delete as failed instead of silent success', async () => {
+    const dir = await makeDir('undeletable')
+    const stuck = await seedCheckpoint(dir, 'run-stuck', { ageMs: CHECKPOINT_PRUNE_LIMITS.retainMs.default + DAY_MS })
+    // Removing an entry needs write permission on the *directory*, not the
+    // file: with the directory read-only every unlink fails, which is the
+    // seam for "the sweep could not reclaim this" without faking the OS.
+    await chmod(dir, 0o555)
+    try {
+      const result = await pruneCheckpoints({ dir, now: NOW })
+      expect(result.removed).toEqual([])
+      expect(result.failed).toHaveLength(1)
+      expect(result.failed[0]?.path).toBe(stuck)
+      expect(result.failed[0]?.reason).not.toBe('')
+      expect(existsSync(stuck)).toBe(true)
+    } finally {
+      await chmod(dir, 0o755)
+    }
+  })
+
   it('answers "nothing to prune" for a missing directory instead of failing', async () => {
     const missing = join(scratch, 'no-such-checkpoint-dir', `absent-${Date.now()}`)
     const result = await pruneCheckpoints({ dir: missing })
@@ -239,6 +329,10 @@ describe('checkpoint pruning', () => {
     // A pruned file can never be a resume candidate, and a resume candidate can
     // never be older than the retention window: the two defaults have to agree.
     expect(CHECKPOINT_PRUNE_LIMITS.retainMs.default).toBeGreaterThan(CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default)
+    // `writer.ts` repeats the resume-window default because importing
+    // `./wiring.js` would be a dependency cycle; the copy is pinned here so the
+    // two cannot drift apart silently.
+    expect(CHECKPOINT_PRUNE_LIMITS.resumeAgeMs.default).toBe(CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default)
   })
 })
 
@@ -390,6 +484,80 @@ describe('the sweep the recorder runs', () => {
       expect(existsSync(expired)).toBe(true)
     } finally {
       recorder.dispose()
+    }
+  })
+
+  it('warns when the sweep cannot remove a file instead of treating it as success', async () => {
+    const dir = await makeDir('adopt-stuck')
+    await seedCheckpoint(dir, 'run-stuck', { status: 'completed', ageMs: CHECKPOINT_PRUNE_LIMITS.retainMs.default + DAY_MS })
+    const notes: string[] = []
+    const recorder = createCheckpointRecorder({
+      objective: 'prune stuck',
+      directory: dir,
+      intervalMs: 60_000,
+      logger: { warn: (message: string) => { notes.push(message) } },
+      schedule: () => 0,
+      cancelSchedule: () => {},
+    })
+    // Removing an entry needs write permission on the *directory*: read-only
+    // makes every unlink fail. It must be in place before `adopt`, because the
+    // sweep is fire-and-forget and would otherwise outrun the chmod.
+    await chmod(dir, 0o555)
+    try {
+      recorder.adopt({ id: 'run-adopt-stuck' })
+      const deadline = Date.now() + 5_000
+      while (Date.now() < deadline) {
+        if (notes.some(line => line.includes('could not remove'))) break
+        await new Promise(resolve => { setTimeout(resolve, 20) })
+      }
+      expect(notes.some(line => line.includes('prune') && line.includes('could not remove'))).toBe(true)
+    } finally {
+      recorder.dispose()
+      await chmod(dir, 0o755)
+    }
+  })
+
+  it('sweeps a directory once per process: a second recorder on the same directory does not sweep again', async () => {
+    const dir = await makeDir('adopt-second')
+    const first = await seedCheckpoint(dir, 'run-first-expired', {
+      status: 'completed',
+      ageMs: CHECKPOINT_PRUNE_LIMITS.retainMs.default + DAY_MS,
+    })
+    const logger = { warn: (): void => {}, info: (): void => {} }
+    const recorderOne = createCheckpointRecorder({
+      objective: 'prune once',
+      directory: dir,
+      intervalMs: 60_000,
+      logger,
+      schedule: () => 0,
+      cancelSchedule: () => {},
+    })
+    try {
+      recorderOne.adopt({ id: 'run-second-one' })
+      await waitForGone(first)
+    } finally {
+      recorderOne.dispose()
+    }
+    // A file that lands after the first sweep: the second recorder on the same
+    // directory must not run another sweep, so this file stays whatever its age.
+    const second = await seedCheckpoint(dir, 'run-second-expired', {
+      status: 'completed',
+      ageMs: CHECKPOINT_PRUNE_LIMITS.retainMs.default + DAY_MS,
+    })
+    const recorderTwo = createCheckpointRecorder({
+      objective: 'prune twice',
+      directory: dir,
+      intervalMs: 60_000,
+      logger,
+      schedule: () => 0,
+      cancelSchedule: () => {},
+    })
+    try {
+      recorderTwo.adopt({ id: 'run-second-two' })
+      await new Promise(resolve => { setTimeout(resolve, 300) })
+      expect(existsSync(second)).toBe(true)
+    } finally {
+      recorderTwo.dispose()
     }
   })
 })

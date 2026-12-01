@@ -20,9 +20,12 @@
  *    free-text field through `src/redact.ts` before anything reaches disk.
  * 5. **Bounded retention.** {@link pruneCheckpoints} reclaims disk from files
  *    that are provably dead — a checkpoint past the retention window, a
- *    temporary file a crashed write left behind — and from nothing else. It
- *    never touches a recent file, so it cannot race a live writer, and it never
- *    touches an entry whose name the writer did not produce.
+ *    temporary file a crashed write left behind — and from nothing else. The
+ *    count cap can additionally drop the oldest files when the directory is
+ *    over it, but only past the resume window: a checkpoint a resume scan
+ *    could still replay is never removed for being one file too many. Neither
+ *    rule touches a recent file, so a sweep cannot race a live writer, and
+ *    neither touches an entry whose name the writer did not produce.
  *
  * Callers supply the file path and all data (including timestamps), so the
  * writer itself injects no clock or randomness into the file content — two
@@ -91,6 +94,18 @@ export declare const CHECKPOINT_PRUNE_LIMITS: {
         readonly min: 60000;
     };
     /**
+     * The resume window the count cap must respect: a checkpoint younger than
+     * this may still be replayed by a resume scan, so it is never removed for
+     * being one file too many — the cap then only reclaims files the scan can no
+     * longer use. The default mirrors `CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default`
+     * in `./wiring.ts`, which hands the sweep the value it actually bounds; this
+     * module cannot import `./wiring.js` without a dependency cycle, so the
+     * number is repeated here on purpose and pinned to the wiring default by test.
+     */
+    readonly resumeAgeMs: {
+        readonly default: 604800000;
+    };
+    /**
      * Age floor: a file younger than this is never removed, even when the
      * directory is over {@link maxFiles}. It also bounds how old a leftover
      * `*.tmp` must be before it is treated as abandoned rather than in flight.
@@ -114,6 +129,8 @@ export interface CheckpointPruneOptions {
     now?: number;
     /** Override {@link CHECKPOINT_PRUNE_LIMITS.retainMs}. */
     retainMs?: number;
+    /** Override {@link CHECKPOINT_PRUNE_LIMITS.resumeAgeMs}: the window the count cap must respect. */
+    resumeAgeMs?: number;
     /** Override {@link CHECKPOINT_PRUNE_LIMITS.minAgeMs}. */
     minAgeMs?: number;
     /** Override {@link CHECKPOINT_PRUNE_LIMITS.maxFiles}. */
@@ -149,11 +166,14 @@ export interface CheckpointPruneResult {
  *    writer's temporary file is never even considered — not "kept because it is
  *    young", but never inspected as a candidate. A symlink, a directory or any
  *    other entry is skipped for the same reason (`lstat`, never `stat`).
- * 2. **Two floors.** Nothing younger than `minAgeMs` is removed whatever the
- *    reason, so a sweep cannot race a live writer or empty a burst of fresh
- *    runs. The count cap is soft twice over: it yields to that age floor, and it
- *    does not apply at all when the directory was larger than the scan bound and
- *    the sweep therefore never saw the whole picture.
+ * 2. **Two floors, one window.** Nothing younger than `minAgeMs` is removed
+ *    whatever the reason, so a sweep cannot race a live writer or empty a burst
+ *    of fresh runs. The count cap is soft three times over: it yields to that
+ *    age floor, it only drops files that are already past the resume window
+ *    (`resumeAgeMs` — a checkpoint the scan could still replay is never
+ *    deleted for being one file too many), and it does not apply at all when
+ *    the directory was larger than the scan bound and the sweep therefore
+ *    never saw the whole picture.
  * 3. **Age is the file's own mtime**, not a timestamp inside the payload: the
  *    writer rewrites the file every interval, so mtime is the last moment the
  *    run was known alive. A payload clock can be fake; a file's mtime cannot be

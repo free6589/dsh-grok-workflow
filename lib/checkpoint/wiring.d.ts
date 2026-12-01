@@ -492,6 +492,14 @@ export interface CheckpointRecorderOptions {
      * {@link pruneCheckpoints}.
      */
     prune?: boolean;
+    /**
+     * The resume window the sweep's count cap must respect, matching what a
+     * caller passes to `findResumableCheckpoint` (`maxResumeAgeMs` there).
+     * Defaults to {@link CHECKPOINT_WIRING_LIMITS.resumeAgeMs} — the window the
+     * scanner itself uses — so a sweep can never delete a checkpoint the scan
+     * would still replay, whatever the directory count.
+     */
+    maxResumeAgeMs?: number;
 }
 /**
  * Create the checkpoint recorder for one run.
