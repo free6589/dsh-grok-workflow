@@ -318,6 +318,10 @@ describe('script: a demand merged at a wave boundary does not restart the round'
     // Four waves means three boundaries: one merged, two found nothing to merge.
     expect(run.report.plan.replans?.map(row => row.decision)).toEqual(['applied', 'none', 'none'])
     expect(run.report.plan.replans?.[0]?.addedTaskIds).toEqual(['d'])
+    // P2-2 (Issue #86 audit): no two ledger rows claim the same number. The old
+    // code wrote `version + 1` on every refusal while the plan never moved, so
+    // the two `none` rows here both claimed version 3.
+    expect(run.report.plan.replans?.map(row => row.version)).toEqual([2, 3, 4])
     // Progress in the session: one member group per boundary, and a log line that
     // names the version and the decision.
     const boundaryCall = run.calls.find(call => call.prompt.includes('REPLAN:'))
@@ -345,6 +349,52 @@ describe('script: a demand merged at a wave boundary does not restart the round'
     expect(run.calls.filter(call => roleOf(call.label) === 'worker')).toHaveLength(2)
     expect(run.report.tasks.every(row => row.status === 'verified')).toBe(true)
     expect(run.report.status).toBe('completed')
+  })
+
+  /**
+   * P2-2 (Issue #86 audit): a refused boundary changed nothing, so its ledger row
+   * must not claim the number a later applied merge legitimately takes. The old
+   * code wrote `version + 1` on every refusal while the plan never moved, so two
+   * consecutive refusals both claimed "version 2" and the apply that finally
+   * produced version 2 made the ledger contradict itself. Refused rows now claim
+   * a per-run decision-sequence number (never a plan version) and their reason
+   * names the plan version the boundary decided at.
+   */
+  it('keeps refused boundaries from claiming a plan version the plan never reached', async () => {
+    const run = await runWorkflowScript(
+      WORKFLOW_SCRIPT,
+      replanArgs(),
+      scripted(
+        { waves: [[planTask('a')], [planTask('b')], [planTask('c')], [planTask('d')]] },
+        [
+          // Boundary 1 and 2 refuse: both name the settled task `a`, which the
+          // merge refuses to touch. Boundary 3 applies cleanly.
+          { action: 'apply', reason: 'rewrite settled work', edits: [{ action: 'update', id: 'a', task: { title: 'Task a again' } }] },
+          { action: 'apply', reason: 'rewrite settled work again', edits: [{ action: 'update', id: 'a', task: { title: 'Task a once more' } }] },
+          { action: 'apply', reason: 'the demand needs E', edits: [{ action: 'add', task: planTask('e') }] },
+        ],
+      ),
+    )
+    const rows = run.report.plan.replans ?? []
+    // Four waves open four boundaries: refuse, refuse, apply, then the last
+    // boundary finds nothing queued.
+    expect(rows.map(row => row.decision)).toEqual(['rejected', 'rejected', 'applied', 'none'])
+    // The two refusals claim distinct ledger numbers (the old code gave both the
+    // same "version 2"), and the applied row carries the plan version the merge
+    // actually produced.
+    expect(rows[0]!.version).not.toBe(rows[1]!.version)
+    expect(rows[2]!.version).toBe(run.report.plan.version)
+    expect(run.report.plan.version).toBe(2)
+    expect(rows[3]!.version).not.toBe(rows[2]!.version)
+    // The refusals are marked as decisions, not plan states: the reason names
+    // the attempt and the plan version the boundary decided at.
+    expect(rows[0]!.reason).toMatch(/attempt 1 at plan v1: cannot update task a: it already settled as verified/)
+    expect(rows[1]!.reason).toMatch(/attempt 2 at plan v1: cannot update task a: it already settled as verified/)
+    // Every task ran exactly once, including the late addition.
+    const workerIds = run.calls.filter(call => roleOf(call.label) === 'worker').map(call => taskFromPrompt(call.prompt).id)
+    expect(workerIds).toEqual(['a', 'b', 'c', 'd', 'e'])
+    // And the ledger stays a valid one under the report gate.
+    expect(() => assertWorkflowReport(run.report, OBJECTIVE, config({ replan: true }))).not.toThrow()
   })
 
   it('stays completely inert when the run carries no replan channel', async () => {
