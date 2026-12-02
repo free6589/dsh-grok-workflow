@@ -2591,7 +2591,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(pageTexts(page).join('\n')).not.toContain('%')
   })
 
-  it('done: 已完成 — every node green, the shipped draft numbered on its node', () => {
+  it('done: 已完成 — the run ended and its draft is numbered, and acceptance waits on frames nobody reported', () => {
     const { run, flow } = flowOf(doneCalls, { summaryFinal: 1, stopReason: 'completed' })
     expect(flow.state).toBe('done')
     expect(flow.at).toBe(6)
@@ -2601,9 +2601,12 @@ describe('client progress tab: the flowchart (three screens)', () => {
     const page = pageOf(run, { canOpen: (childId: string) => childId === 'child-4', fillDraft: () => true })
     expect(texts(hookOf(page, 'data-gw-progress-chip'))).toEqual(['已完成'])
     expect(hookOf(page, 'data-gw-progress-chip').props['data-state']).toBe('done')
+    // The run reached its end, but this stream reported none of 真机验 or 用户视角验, so 验收 is
+    // not the green card the run's own ending would suggest: it stays unearned until the
+    // frames that prove it are actually reported.
     expect(nodesOf(page).map((node) => [node.props['data-kind'], node.props['data-state']])).toEqual([
       ['start', 'done'], ['plan', 'done'], ['task', 'done'], ['sub', 'done'],
-      ['sub', 'done'], ['summarize', 'done'], ['accept', 'done'], ['end', 'done'],
+      ['sub', 'done'], ['summarize', 'done'], ['accept', 'pending'], ['end', 'done'],
     ])
     // The summary card is numbered with the draft the gate shipped, because a run may ship a
     // second or third one: it is the one badge the figure prints.
@@ -2705,7 +2708,8 @@ describe('client progress tab: the flowchart (three screens)', () => {
 
     const closed = pageOf(run, { fillDraft: () => true })
     expect(nodesOf(closed).map((node) => node.props['data-state'])).toEqual([
-      'done', 'done', 'done', 'done', 'failed', 'done', 'done',
+      // 验收 stays unearned: this stream reported neither 真机验 nor 用户视角验.
+      'done', 'done', 'done', 'done', 'failed', 'pending', 'done',
     ])
     // The card says its own word to a screen reader, like every other amber card.
     expect(nodesOf(closed).find((node) => node.props['data-gw-progress-pnode'] === 'sum')!.props['aria-label'])
@@ -2773,7 +2777,8 @@ describe('client progress tab: the flowchart (three screens)', () => {
     const view = mount(run, { fillDraft: () => true })
     const page = view.run()
     expect(nodesOf(page).map((node) => node.props['data-state']))
-      .toEqual(['done', 'done', 'done', 'done', 'done', 'failed', 'done', 'done'])
+      // 验收 stays unearned: no 真机验 and no 用户视角验 row was reported either.
+      .toEqual(['done', 'done', 'done', 'done', 'done', 'failed', 'pending', 'done'])
     expect(texts(hookOf(page, 'data-gw-progress-line')).join(' ')).toBe('第 5 步，共 7 步（7 层流程） · 还剩约 1 分 20 秒')
     // The card has no calls, so the verdict is the only thing its control opens.
     const body = bodyOf(page, 'sum')
@@ -2828,7 +2833,8 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(flow.nodes.some((node) => node.rejected !== undefined)).toBe(false)
     const page = pageOf(run, { fillDraft: () => true })
     expect(nodesOf(page).map((node) => node.props['data-state']))
-      .toEqual(['done', 'done', 'done', 'done', 'done', 'done', 'done', 'done'])
+      // The draft wins the verdict, but 验收 is still the frame it never reported.
+      .toEqual(['done', 'done', 'done', 'done', 'done', 'done', 'pending', 'done'])
     expect(badgeOf(page, 'sum')).toBe('第 1 稿')
     expect(hooksOf(page, 'data-gw-progress-node-rejected')).toHaveLength(0)
   })
@@ -3174,7 +3180,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       })
       const page = pageOf(tab.run(), { fillDraft: () => true })
       expect(nodesOf(page).map((node) => [node.props['data-kind'], node.props['data-state']])).toEqual([
-        ['start', 'done'], ['plan', 'done'], ['summarize', 'failed'], ['accept', 'done'], ['end', 'done'],
+        ['start', 'done'], ['plan', 'done'], ['summarize', 'failed'], ['accept', 'pending'], ['end', 'done'],
       ])
       // Closed, the verdict is not in a list: it is what the summary card's control opens.
       expect(hooksOf(page, 'data-gw-progress-node-rejected')).toHaveLength(0)
