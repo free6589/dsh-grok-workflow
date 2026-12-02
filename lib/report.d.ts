@@ -1,6 +1,7 @@
 import type { FailureCategory, StopCause, WorkflowReport } from './types.js';
 import type { ResolvedConfig } from './types.js';
 import type { HandoffContract } from './handoff/contract.js';
+import type { ReportLang } from './report-copy.js';
 export declare function assertWorkflowReport(value: unknown, objective: string, config: ResolvedConfig): WorkflowReport;
 export declare function failureReport(objective: string, config: ResolvedConfig, phase: string, message: string, category?: FailureCategory): WorkflowReport;
 /**
@@ -97,6 +98,19 @@ export declare function guardLine(guard: GuardConclusion, lang: 'zh' | 'en'): st
  * an already-validated contract and never changes the main report flow.
  */
 export interface RenderReportOptions {
+    /**
+     * Language the report is written in. Default `en`.
+     *
+     * `en` is the default on purpose: `src/carryover.ts` reads an earlier round's
+     * report back out of the transcript by its English section signatures
+     * (`Grok workflow: STATUS`, `Objective:`, `Confirmed evidence:`, `Incomplete:`,
+     * `Uncertainties:`, `Final answer:` and the `- id: status (N attempts) — title`
+     * task rows), so the text a session already carries keeps parsing. A caller that
+     * knows the interface language passes it explicitly; the Chinese variant also
+     * carries those signatures (see `src/report-copy.ts`) so cross-round carry-over
+     * keeps working in either language.
+     */
+    lang?: ReportLang;
     showDiagnostics?: boolean;
     /** Validated handoff contract to append (zh block). */
     handoff?: HandoffContract;

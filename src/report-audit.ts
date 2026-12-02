@@ -21,6 +21,8 @@
  */
 
 import type { ReplanDecision } from './replan.js'
+import { REPORT_COPY } from './report-copy.js'
+import type { ReportCopy, ReportLang } from './report-copy.js'
 import type {
   AttemptReport,
   DeadRouteEntry,
@@ -43,9 +45,6 @@ export const AUDIT_MAX_CHARS = 96_000
 /** Per-line clip. Long record values stay visible up to this bound. */
 const AUDIT_LINE_CHARS = 2_000
 
-/** Closing line of an untruncated trail; its absence is the truncation tell. */
-const COMPLETE_NOTE = 'Audit trail complete.'
-
 /**
  * Every role the record can carry a chain for, in the order the report names
  * them. `supervisor` sits before `synthesizer` because that is the order the
@@ -61,8 +60,8 @@ function clip(value: string, max: number = AUDIT_LINE_CHARS): string {
 }
 
 /** Id list as one value: `none` says the run changed nothing there. */
-function ids(values: readonly string[]): string {
-  return values.length === 0 ? 'none' : values.map(value => clip(value, 200)).join(', ')
+function ids(values: readonly string[], copy: ReportCopy): string {
+  return values.length === 0 ? copy.audit.none : values.map(value => clip(value, 200)).join(', ')
 }
 
 /**
@@ -71,130 +70,134 @@ function ids(values: readonly string[]): string {
  * Empty sections are skipped: nothing to show, and the closing note below still
  * certifies the trail covered the whole record.
  */
-function section(out: string[], indent: string, header: string, rows: readonly string[]): void {
+function section(out: string[], indent: string, header: string, rows: readonly string[], copy: ReportCopy): void {
   if (rows.length === 0) return
-  out.push(`${indent}${header} (${rows.length}):`)
+  out.push(`${indent}${copy.audit.sectionHeading(header, rows.length)}`)
   for (const row of rows) out.push(`${indent}- ${row}`)
 }
 
 /** Render one recorded child call with every diagnostic field it carried. */
-function callTrail(entry: RouteTrailEntry): string {
+function callTrail(entry: RouteTrailEntry, copy: ReportCopy): string {
   const parts: string[] = [
-    `${entry.role} chain ${entry.chainIndex} attempt ${entry.attempt} via ${clip(entry.route, 300)}`,
-    entry.outcome === 'failed' ? `failed ${entry.failureClass ?? 'unknown'}` : 'ok',
+    copy.audit.callRow(entry.role, entry.chainIndex, entry.attempt, clip(entry.route, 300)),
+    copy.audit.outcome(entry.outcome !== 'failed', entry.failureClass ?? 'unknown'),
   ]
-  if (entry.taskId !== undefined) parts.push(`task ${clip(entry.taskId, 200)}`)
+  if (entry.taskId !== undefined) parts.push(copy.audit.callTask(clip(entry.taskId, 200)))
   if (entry.reason !== undefined && entry.reason !== '') parts.push(clip(entry.reason))
-  if (entry.queuedMs !== undefined && entry.queuedMs > 0) parts.push(`queued ${entry.queuedMs} ms`)
+  if (entry.queuedMs !== undefined && entry.queuedMs > 0) parts.push(copy.audit.callQueued(entry.queuedMs))
   if (entry.skippedBusy !== undefined && entry.skippedBusy.length > 0) {
-    parts.push(`skipped busy: ${entry.skippedBusy.map(label => clip(label, 300)).join(', ')}`)
+    parts.push(copy.audit.callSkipped(entry.skippedBusy.map(label => clip(label, 300)).join(', ')))
   }
   return parts.join(' — ')
 }
 
 /** Render one dead route: the label, the transport family, the streak. */
-function deadRoute(entry: DeadRouteEntry): string {
-  return `${clip(entry.route, 300)}: ${entry.class} (${entry.streak} in a row)`
+function deadRoute(entry: DeadRouteEntry, copy: ReportCopy): string {
+  return copy.audit.deadRouteRow(clip(entry.route, 300), entry.class, entry.streak)
 }
 
 /** Render one attempt's executor payload: every field the worker declared. */
-function execution(out: string[], indent: string, payload: ExecutionResult): void {
-  out.push(`${indent}Execution: ${payload.status} — ${clip(payload.summary)}`)
+function execution(out: string[], indent: string, payload: ExecutionResult, copy: ReportCopy): void {
+  out.push(`${indent}${copy.audit.execution(copy.audit.executionStatus(payload.status), clip(payload.summary))}`)
   const deeper = `${indent}  `
-  section(out, deeper, 'Deliverables', payload.deliverables.map(item =>
-    `${clip(item.description, 600)} → ${clip(item.locator, 600)}`))
-  section(out, deeper, 'Evidence', payload.evidence.map(item =>
-    `${clip(item.claim)} ← ${clip(item.source, 600)}`))
-  section(out, deeper, 'Tests', payload.testsRun.map(item =>
-    `[${item.status}] ${clip(item.command, 600)}${item.detail === '' ? '' : ` — ${clip(item.detail, 600)}`}`))
-  section(out, deeper, 'Files changed', payload.filesChanged.map(item => clip(item, 600)))
-  section(out, deeper, 'Execution uncertainties', payload.uncertainties.map(item => clip(item)))
+  section(out, deeper, copy.audit.deliverables, payload.deliverables.map(item =>
+    `${clip(item.description, 600)} → ${clip(item.locator, 600)}`), copy)
+  section(out, deeper, copy.audit.evidence, payload.evidence.map(item =>
+    `${clip(item.claim)} ← ${clip(item.source, 600)}`), copy)
+  section(out, deeper, copy.audit.tests, payload.testsRun.map(item =>
+    `[${copy.audit.commandStatus(item.status)}] ${clip(item.command, 600)}${item.detail === '' ? '' : ` — ${clip(item.detail, 600)}`}`), copy)
+  section(out, deeper, copy.audit.filesChanged, payload.filesChanged.map(item => clip(item, 600)), copy)
+  section(out, deeper, copy.audit.executionUncertainties, payload.uncertainties.map(item => clip(item)), copy)
 }
 
 /** Render one attempt's verifier payload: every judgment and its evidence. */
-function verification(out: string[], indent: string, payload: VerificationResult): void {
-  out.push(`${indent}Verification: ${payload.verdict} — confidence ${payload.confidence}`)
+function verification(out: string[], indent: string, payload: VerificationResult, copy: ReportCopy): void {
+  out.push(`${indent}${copy.audit.verification(copy.audit.verdict(payload.verdict), copy.audit.confidence(payload.confidence))}`)
   const deeper = `${indent}  `
-  section(out, deeper, 'Criteria', payload.criteria.map(item =>
-    `[${item.met ? 'met' : 'not met'}] ${clip(item.criterion, 600)} → ${clip(item.evidence)}`))
-  section(out, deeper, 'Checked evidence', payload.checkedEvidence.map(item =>
-    `${clip(item.kind, 200)} ${clip(item.locator, 600)} — ${clip(item.finding)}`))
-  section(out, deeper, 'Commands', payload.commandsRun.map(item =>
-    `[${item.status}] ${clip(item.command, 600)}${item.detail === '' ? '' : ` — ${clip(item.detail, 600)}`}`))
-  section(out, deeper, 'Issues', payload.issues.map(item => clip(item)))
+  section(out, deeper, copy.audit.criteria, payload.criteria.map(item =>
+    `[${copy.audit.met(item.met)}] ${clip(item.criterion, 600)} → ${clip(item.evidence)}`), copy)
+  section(out, deeper, copy.audit.checkedEvidence, payload.checkedEvidence.map(item =>
+    `${clip(item.kind, 200)} ${clip(item.locator, 600)} — ${clip(item.finding)}`), copy)
+  section(out, deeper, copy.audit.commands, payload.commandsRun.map(item =>
+    `[${copy.audit.commandStatus(item.status)}] ${clip(item.command, 600)}${item.detail === '' ? '' : ` — ${clip(item.detail, 600)}`}`), copy)
+  section(out, deeper, copy.audit.issues, payload.issues.map(item => clip(item)), copy)
 }
 
 /** Render one attempt: outcome, both payloads, the classified failure, the error. */
-function attempt(out: string[], entry: AttemptReport): void {
-  const head: string[] = [`Attempt ${entry.attempt}`]
-  if (entry.route !== undefined) head.push(`route ${clip(entry.route, 300)}`)
+function attempt(out: string[], entry: AttemptReport, copy: ReportCopy): void {
+  const head: string[] = [copy.audit.attempt(entry.attempt)]
+  if (entry.route !== undefined) head.push(copy.audit.routeWord(clip(entry.route, 300)))
   // Both flags say how this attempt reached its payload, which the outcome alone
   // cannot: a resubmit is not a retry, and a re-fired judge did not re-run the work.
-  if (entry.resubmitted === true) head.push('same-attempt resubmit')
-  if (entry.judgeRetried === true) head.push('judge re-fired')
-  head.push(entry.passed ? 'passed' : 'not passed')
+  if (entry.resubmitted === true) head.push(copy.audit.resubmit)
+  if (entry.judgeRetried === true) head.push(copy.audit.judgeRetried)
+  head.push(copy.audit.passed(entry.passed))
   out.push(`  ${head.join(' — ')}`)
-  if (entry.execution !== null) execution(out, '    ', entry.execution)
-  if (entry.verification !== null) verification(out, '    ', entry.verification)
+  if (entry.execution !== null) execution(out, '    ', entry.execution, copy)
+  if (entry.verification !== null) verification(out, '    ', entry.verification, copy)
   if (entry.failure !== undefined) {
-    const category = entry.failure.category === undefined ? '' : ` (${entry.failure.category})`
-    out.push(`  Failure: ${entry.failure.class}${category} — ${clip(entry.failure.reason || '(no reason recorded)')}`)
+    const category = entry.failure.category === undefined ? '' : ` (${copy.categoryWord(entry.failure.category)})`
+    out.push(`  ${copy.audit.failure(copy.failureClassWord(entry.failure.class), category, clip(entry.failure.reason || copy.audit.noReason))}`)
   }
-  if (entry.error !== undefined && entry.error !== '') out.push(`  Attempt error: ${clip(entry.error)}`)
+  if (entry.error !== undefined && entry.error !== '') out.push(`  ${copy.audit.attemptError(clip(entry.error))}`)
 }
 
 /** Render one task: its declared shape and the full attempt history. */
-function task(out: string[], entry: TaskReport): void {
-  out.push(`Task ${entry.id} — ${clip(entry.title, 200)} — ${entry.status.toUpperCase()}`)
-  // Not `Objective:` — `src/carryover.ts` compiles the digest objective from
-  // any line with that prefix, so a task line would overwrite the round's.
-  out.push(`  Task objective: ${clip(entry.objective)}`)
-  out.push(`  Expected output: ${clip(entry.expectedOutput)}`)
-  out.push(`  Acceptance criteria (${entry.acceptanceCriteria.length}): ${entry.acceptanceCriteria.map(item => clip(item, 300)).join(' | ')}`)
-  if (entry.context !== '') out.push(`  Context: ${clip(entry.context)}`)
-  if (entry.constraints.length > 0) out.push(`  Constraints: ${entry.constraints.map(item => clip(item, 300)).join('; ')}`)
-  if (entry.writesPaths === null) out.push('  Writes paths: unlisted (the plan did not say)')
-  else if (entry.writesPaths.length === 0) out.push('  Writes paths: none declared')
-  else out.push(`  Writes paths: ${entry.writesPaths.map(item => clip(item, 300)).join('; ')}`)
-  if (entry.originGoalId !== undefined) out.push(`  Origin goal: ${clip(entry.originGoalId, 200)}`)
-  if (entry.error !== undefined && entry.error !== '') out.push(`  Task error: ${clip(entry.error)}`)
-  for (const row of entry.attempts) attempt(out, row)
+function task(out: string[], entry: TaskReport, copy: ReportCopy): void {
+  out.push(copy.audit.task(entry.id, clip(entry.title, 200), entry.status))
+  // Not the report's own `Objective:` prefix — `src/carryover.ts` compiles the
+  // digest objective from any line with that prefix, so a task line would
+  // overwrite the round's.
+  // These row helpers carry their own two-space indent (the trail's task body is
+  // one level in), so the caller must not add another.
+  out.push(copy.audit.taskObjective(clip(entry.objective)))
+  out.push(copy.audit.expectedOutput(clip(entry.expectedOutput)))
+  out.push(copy.audit.acceptance(entry.acceptanceCriteria.length, entry.acceptanceCriteria.map(item => clip(item, 300)).join(' | ')))
+  if (entry.context !== '') out.push(copy.audit.context(clip(entry.context)))
+  if (entry.constraints.length > 0) out.push(copy.audit.constraints(entry.constraints.map(item => clip(item, 300)).join('; ')))
+  if (entry.writesPaths === null) out.push(copy.audit.writesPaths(copy.audit.writesPathsUnlisted))
+  else if (entry.writesPaths.length === 0) out.push(copy.audit.writesPaths(copy.audit.writesPathsNone))
+  else out.push(copy.audit.writesPaths(entry.writesPaths.map(item => clip(item, 300)).join('; ')))
+  if (entry.originGoalId !== undefined) out.push(copy.audit.originGoal(clip(entry.originGoalId, 200)))
+  if (entry.error !== undefined && entry.error !== '') out.push(copy.audit.taskError(clip(entry.error)))
+  for (const row of entry.attempts) attempt(out, row, copy)
 }
 
 /** Render one plan task: its declared shape and its schedule position. */
-function planTask(out: string[], entry: NormalizedTask): void {
-  out.push(`- plan task ${clip(entry.id, 64)} "${clip(entry.title, 200)}": objective=${clip(entry.objective)}; expected output=${clip(entry.expectedOutput)}`)
+function planTask(out: string[], entry: NormalizedTask, copy: ReportCopy): void {
+  out.push(copy.audit.planTask(clip(entry.id, 64), clip(entry.title, 200), clip(entry.objective), clip(entry.expectedOutput)))
   const extras: string[] = []
   if (entry.acceptanceCriteria.length > 0) {
-    extras.push(`criteria: ${entry.acceptanceCriteria.map(criterion => clip(criterion, 300)).join(' | ')}`)
+    extras.push(copy.audit.criteriaInline(entry.acceptanceCriteria.map(criterion => clip(criterion, 300)).join(' | ')))
   }
-  if (entry.context !== '') extras.push(`context=${clip(entry.context)}`)
-  if (entry.constraints.length > 0) extras.push(`constraints=${entry.constraints.map(item => clip(item, 300)).join('; ')}`)
-  if (entry.writesPaths === undefined || entry.writesPaths === null) extras.push('writes paths=unlisted (the plan did not say)')
-  else if (entry.writesPaths.length === 0) extras.push('writes paths=none declared')
-  else extras.push(`writes paths=${entry.writesPaths.map(item => clip(item, 300)).join('; ')}`)
+  if (entry.context !== '') extras.push(copy.audit.contextInline(clip(entry.context)))
+  if (entry.constraints.length > 0) extras.push(copy.audit.constraintsInline(entry.constraints.map(item => clip(item, 300)).join('; ')))
+  if (entry.writesPaths === undefined || entry.writesPaths === null) extras.push(copy.audit.writesPathsInlineUnlisted)
+  else if (entry.writesPaths.length === 0) extras.push(copy.audit.writesPathsInlineNone)
+  else extras.push(copy.audit.writesPathsInline(entry.writesPaths.map(item => clip(item, 300)).join('; ')))
   // The scheduler reads both of these; a record that drops them cannot explain
   // why a task ran where it ran. `assertWorkflowReport` does not echo them onto
   // the validated plan today, so they appear only when the record carries them.
-  if (entry.wave !== undefined) extras.push(`wave=${entry.wave + 1}`)
+  if (entry.wave !== undefined) extras.push(copy.audit.wave(entry.wave + 1))
   if (entry.dependsOn !== undefined && entry.dependsOn.length > 0) {
-    extras.push(`depends on=${entry.dependsOn.map(item => clip(item, 200)).join(', ')}`)
+    extras.push(copy.audit.dependsOn(entry.dependsOn.map(item => clip(item, 200)).join(', ')))
   }
-  if (entry.originGoalId !== undefined) extras.push(`origin goal=${clip(entry.originGoalId, 200)}`)
+  if (entry.originGoalId !== undefined) extras.push(copy.audit.originGoalInline(clip(entry.originGoalId, 200)))
   if (extras.length > 0) out.push(`  ${extras.join('; ')}`)
 }
 
 /** Render one wave-boundary decision: what it saw, what it changed. */
-function replan(entry: ReplanDecision): string {
-  return [
-    `version ${entry.version} at wave ${entry.wave}`,
+function replan(entry: ReplanDecision, copy: ReportCopy): string {
+  return copy.audit.replan(
+    entry.version,
+    entry.wave,
     entry.decision,
-    clip(entry.reason || '(no reason recorded)'),
-    `added: ${ids(entry.addedTaskIds)}`,
-    `updated: ${ids(entry.updatedTaskIds)}`,
-    `removed: ${ids(entry.removedTaskIds)}`,
-    `reordered: ${entry.reordered ? 'yes' : 'no'}`,
-  ].join(' — ')
+    clip(entry.reason || copy.audit.noReason),
+    ids(entry.addedTaskIds, copy),
+    ids(entry.updatedTaskIds, copy),
+    ids(entry.removedTaskIds, copy),
+    entry.reordered ? copy.audit.yes : copy.audit.no,
+  )
 }
 
 /**
@@ -205,9 +208,14 @@ function replan(entry: ReplanDecision): string {
  * naming the bound and pointing at the record object, never a silent cut.
  *
  * @param report - the validated report whose record is rendered in full.
+ * @param lang - language of the trail's scaffolding. Default `en`, which is the
+ *   exact text this module printed before it had a language at all.
  * @returns the audit trail text.
  */
-export function renderAuditTrail(report: WorkflowReport): string {
+export function renderAuditTrail(report: WorkflowReport, lang: ReportLang = 'en'): string {
+  const copy = REPORT_COPY[lang]
+  // The plan summary is a data line, not prose: its keys and values stay in the
+  // record's own vocabulary in both languages, like `Limits:` and `Chains:` below.
   const plan: string[] = [`source=${report.plan.source}`, `tasks=${report.plan.tasks.length}`]
   if (report.plan.waves !== undefined) plan.push(`waves=${report.plan.waves.length}`)
   if (report.plan.version !== undefined) plan.push(`version=${report.plan.version}`)
@@ -215,26 +223,26 @@ export function renderAuditTrail(report: WorkflowReport): string {
     plan.push(`planning error=${clip(report.plan.error)}`)
   }
   const out: string[] = [
-    'Technical audit trail (complete machine record; display-only copy — hiding this section never deletes the validated report it renders):',
-    `Status: ${report.status.toUpperCase()}`,
-    `Objective (full): ${clip(report.objective)}`,
-    `Schema: ${report.schemaVersion}`,
-    `Plan: ${plan.join('; ')}`,
+    copy.audit.title,
+    copy.audit.status(copy.statusWord(report.status)),
+    copy.audit.objectiveFull(clip(report.objective)),
+    copy.audit.schema(report.schemaVersion),
+    copy.audit.plan(plan.join('; ')),
   ]
   if (report.plan.failure !== undefined && report.plan.failure !== null) {
-    const category = report.plan.failure.category === undefined ? '' : ` (${report.plan.failure.category})`
-    out.push(`Plan failure: ${report.plan.failure.class}${category} — ${clip(report.plan.failure.reason || '(no reason recorded)')}`)
+    const category = report.plan.failure.category === undefined ? '' : ` (${copy.categoryWord(report.plan.failure.category)})`
+    out.push(copy.audit.planFailure(copy.failureClassWord(report.plan.failure.class), category, clip(report.plan.failure.reason || copy.audit.noReason)))
   }
   if (report.plan.tasks.length > 0) {
-    out.push(`Plan splits (${report.plan.tasks.length}):`)
-    for (const item of report.plan.tasks) planTask(out, item)
+    out.push(copy.audit.planSplits(report.plan.tasks.length))
+    for (const item of report.plan.tasks) planTask(out, item, copy)
   }
   if (report.plan.waves !== undefined) {
-    section(out, '', 'Plan waves', report.plan.waves.map((wave, index) =>
-      `wave ${index + 1}: ${wave.length === 0 ? '(empty)' : wave.map(id => clip(id, 64)).join(', ')}`))
+    section(out, '', copy.audit.planWaves, report.plan.waves.map((wave, index) =>
+      copy.audit.waveRow(index + 1, wave.length === 0 ? copy.audit.emptyWave : wave.map(id => clip(id, 64)).join(', '))), copy)
   }
   if (report.plan.replans !== undefined) {
-    section(out, '', 'Plan replans', report.plan.replans.map(row => replan(row)))
+    section(out, '', copy.audit.planReplans, report.plan.replans.map(row => replan(row, copy)), copy)
   }
   const limits: string[] = [
     `maxConcurrency=${report.limits.maxConcurrency}`,
@@ -244,38 +252,38 @@ export function renderAuditTrail(report: WorkflowReport): string {
   ]
   if (report.limits.timeoutMs !== undefined) limits.push(`deadline=${report.limits.timeoutMs} ms`)
   if (report.limits.childTimeoutMs !== undefined) limits.push(`child budget=${report.limits.childTimeoutMs} ms`)
-  out.push(`Limits: ${limits.join('; ')}`)
-  out.push(`Chains: ${ROLES.map(role => `${role}=${report.routing[role].length === 0 ? 'inherit' : report.routing[role].join(' → ')}`).join('; ')}`)
+  out.push(copy.audit.limits(limits.join('; ')))
+  out.push(copy.audit.chains(ROLES.map(role => `${role}=${report.routing[role].length === 0 ? copy.inherit : report.routing[role].join(' → ')}`).join('; ')))
   if (report.routes.length > 0) {
-    out.push(`Calls (${report.routes.length} recorded child calls, in order):`)
-    for (const entry of report.routes) out.push(`- ${callTrail(entry)}`)
+    out.push(copy.audit.calls(report.routes.length))
+    for (const entry of report.routes) out.push(`- ${callTrail(entry, copy)}`)
   }
   const synthesis: string[] = [`mode=${report.synthesis.mode}`]
   if (report.synthesis.summary !== undefined) synthesis.push(`summary=${clip(report.synthesis.summary)}`)
   if (report.synthesis.error !== undefined) synthesis.push(`error=${clip(report.synthesis.error)}`)
   if (report.synthesis.review !== undefined) synthesis.push(`review=${clip(report.synthesis.review)}`)
-  out.push(`Synthesis: ${synthesis.join('; ')}`)
+  out.push(copy.audit.synthesis(synthesis.join('; ')))
   // The run-level settlement the answer states in prose, as data.
-  if (report.stop !== undefined) out.push(`Stop cause: ${report.stop.cause}`)
+  if (report.stop !== undefined) out.push(copy.audit.stopCause(copy.stopCauseWord(report.stop.cause)))
   if (report.guard !== undefined) {
-    out.push(`Guard settlement: ${report.guard.findings} finding(s), ${report.guard.terminated} subagent(s) terminated`)
+    out.push(copy.audit.guardSettlement(report.guard.findings, report.guard.terminated))
   }
   if (report.tasks.length > 0) {
-    out.push(`Tasks (${report.tasks.length}):`)
-    for (const entry of report.tasks) task(out, entry)
+    out.push(copy.audit.tasks(report.tasks.length))
+    for (const entry of report.tasks) task(out, entry, copy)
   }
   if (report.deadRoutes !== undefined) {
-    section(out, '', 'Dead routes', report.deadRoutes.map(entry => deadRoute(entry)))
+    section(out, '', copy.audit.deadRoutes, report.deadRoutes.map(entry => deadRoute(entry, copy)), copy)
   }
-  section(out, '', 'Confirmed evidence', report.confirmed.map(item =>
-    `${item.taskId}: ${clip(item.criterion, 600)} → ${clip(item.evidence)}`))
-  section(out, '', 'Incomplete', report.incomplete.map(item =>
-    `${item.taskId}${item.category === undefined ? '' : ` (${item.category})`}: ${clip(item.reason)}`))
-  section(out, '', 'Errors', report.errors.map(item =>
-    `${item.phase}: ${clip(item.message)}${item.category === undefined ? '' : ` (${item.category})`}`))
-  section(out, '', 'Uncertainties', report.uncertainties.map(item =>
-    `${item.taskId}: ${clip(item.text)}`))
+  section(out, '', copy.audit.confirmed, report.confirmed.map(item =>
+    `${item.taskId}: ${clip(item.criterion, 600)} → ${clip(item.evidence)}`), copy)
+  section(out, '', copy.audit.incomplete, report.incomplete.map(item =>
+    `${item.taskId}${item.category === undefined ? '' : ` (${copy.categoryWord(item.category)})`}: ${clip(item.reason)}`), copy)
+  section(out, '', copy.audit.errors, report.errors.map(item =>
+    `${item.phase}: ${clip(item.message)}${item.category === undefined ? '' : ` (${copy.categoryWord(item.category)})`}`), copy)
+  section(out, '', copy.audit.uncertainties, report.uncertainties.map(item =>
+    `${item.taskId}: ${clip(item.text)}`), copy)
   const text = out.join('\n')
-  if (text.length <= AUDIT_MAX_CHARS) return `${text}\n${COMPLETE_NOTE}`
-  return `${text.slice(0, AUDIT_MAX_CHARS)}\n[audit trail truncated at ${AUDIT_MAX_CHARS} characters; the validated report object remains the complete record]`
+  if (text.length <= AUDIT_MAX_CHARS) return `${text}\n${copy.audit.complete}`
+  return `${text.slice(0, AUDIT_MAX_CHARS)}\n${copy.audit.truncatedAt(AUDIT_MAX_CHARS)}`
 }

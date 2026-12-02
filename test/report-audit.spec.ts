@@ -601,11 +601,15 @@ describe('audit trail: the entry — off by default, attached at the tail on dem
       return tool!.output.render({}, view).map(block => block.text).join('\n')
     }
     // A run that did not complete comes back with the complete record attached.
-    expect(render(validatedRich())).toContain('Technical audit trail')
-    expect(render(validatedRich())).toContain('Audit trail complete.')
+    // The trail follows the interface language; this test host exposes no locale
+    // preference, so the shipped Chinese fallback applies (D-report-i18n). The
+    // English variant is pinned byte-for-byte by the `renderAuditTrail` cases above,
+    // which pass `lang` explicitly.
+    expect(render(validatedRich())).toContain('技术审计记录')
+    expect(render(validatedRich())).toContain('审计记录完整。')
     // A completed run's text is exactly what it is today.
     const done = completedReport()
-    expect(render(done)).toBe(renderReport(done))
-    expect(render(done)).not.toContain('Technical audit trail')
+    expect(render(done)).toBe(renderReport(done, { lang: 'zh' }))
+    expect(render(done)).not.toContain('技术审计记录')
   })
 })

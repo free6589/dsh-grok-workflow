@@ -178,7 +178,11 @@ describe('background-only workflow tool', () => {
     expect(view.report?.status).toBe('completed')
     expect(view.report?.tasks[0]?.status).toBe('verified')
     const rendered = ctx.status!.output.render({}, view)
-    expect(rendered[0]!.text).toContain('completed')
+    // The receipt follows the interface language, and this context exposes no
+    // settings service, so it falls back to the shipped Chinese: the receipt
+    // heading is Chinese, the run id is verbatim.
+    expect(rendered[0]!.text).toContain(started.runId)
+    expect(rendered[0]!.text).toContain('已完成')
     await ctx.dispose()
   })
 

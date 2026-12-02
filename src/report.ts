@@ -12,6 +12,8 @@ import { maxTotalAgentsFor, routeBudgetFor } from './script.js'
 import { shardCountFor, splitObjective } from './shards.js'
 import { planWaveReason, WAVE_LIMIT } from './waves.js'
 import { renderAuditTrail } from './report-audit.js'
+import { REPORT_COPY } from './report-copy.js'
+import type { ReportLang } from './report-copy.js'
 
 const STATUSES: readonly FinalStatus[] = ['completed', 'partial', 'failed']
 /** The three task terminal states (thin design §1). */
@@ -1121,6 +1123,19 @@ export function guardLine(guard: GuardConclusion, lang: 'zh' | 'en'): string {
  * an already-validated contract and never changes the main report flow.
  */
 export interface RenderReportOptions {
+  /**
+   * Language the report is written in. Default `en`.
+   *
+   * `en` is the default on purpose: `src/carryover.ts` reads an earlier round's
+   * report back out of the transcript by its English section signatures
+   * (`Grok workflow: STATUS`, `Objective:`, `Confirmed evidence:`, `Incomplete:`,
+   * `Uncertainties:`, `Final answer:` and the `- id: status (N attempts) — title`
+   * task rows), so the text a session already carries keeps parsing. A caller that
+   * knows the interface language passes it explicitly; the Chinese variant also
+   * carries those signatures (see `src/report-copy.ts`) so cross-round carry-over
+   * keeps working in either language.
+   */
+  lang?: ReportLang
   showDiagnostics?: boolean
   /** Validated handoff contract to append (zh block). */
   handoff?: HandoffContract
@@ -1229,24 +1244,26 @@ export function summaryGateOutcome(review: unknown): SummaryGateOutcome | undefi
 }
 
 export function renderReport(report: WorkflowReport, opts?: RenderReportOptions): string {
+  const lang: ReportLang = opts?.lang ?? 'en'
+  const copy = REPORT_COPY[lang]
   const verified = report.tasks.filter(task => task.status === 'verified').length
   const lines: string[] = [
-    `Grok workflow: ${report.status.toUpperCase()}`,
-    `Objective: ${oneLine(report.objective, 300)}`,
-    `Plan: ${report.plan.source}; ${report.tasks.length} task(s); ${verified} verified`,
+    copy.header(report.status),
+    copy.objective(oneLine(report.objective, 300)),
+    copy.plan(report.plan.source, report.tasks.length, verified),
   ]
   // A5: a single-wave plan says why it is single. Without the sentence a reader
   // cannot tell a one-line job from a plan that could not run in parallel, and the
   // difference is the whole question "did the team actually work together?".
   const waveCount = report.plan.waves === undefined ? undefined : report.plan.waves.length
-  const waveReason = planWaveReason(report.plan.tasks, waveCount, 'en')
-  if (waveReason !== undefined) lines.push(`Wave reason: ${waveReason}`)
+  const waveReason = planWaveReason(report.plan.tasks, waveCount, lang)
+  if (waveReason !== undefined) lines.push(copy.waveReason(waveReason))
   const failures = failureSummary(report)
   if (failures.length > 0) {
-    lines.push(`Failures: ${failures.map(entry => `${entry.count} ${entry.category}`).join(', ')}`)
+    lines.push(copy.failures(failures.map(entry => copy.failureEntry(entry.count, entry.category)).join(lang === 'zh' ? '、' : ', ')))
   }
   if (report.plan.failure !== undefined && report.plan.failure !== null && report.plan.failure.category !== undefined) {
-    lines.push(`Plan failure: ${report.plan.failure.class} (${report.plan.failure.category})`)
+    lines.push(copy.planFailure(report.plan.failure.class, report.plan.failure.category))
   }
   // Per-wave rows (Wave 3): the wave a task belongs to is part of what happened, so a
   // multi-wave plan renders one heading per wave. A single-wave plan has nothing to
@@ -1261,36 +1278,36 @@ export function renderReport(report: WorkflowReport, opts?: RenderReportOptions)
     const wave = waveOfTask.get(task.id)
     if (wave !== undefined && wave !== renderedWave) {
       renderedWave = wave
-      lines.push(`Wave ${wave + 1}/${report.plan.waves!.length}:`)
+      lines.push(copy.wave(wave + 1, report.plan.waves!.length))
     }
-    lines.push(`- ${task.id}: ${task.status} (${attempts} attempt${attempts === 1 ? '' : 's'}) — ${oneLine(task.title, 160)}`)
+    lines.push(copy.taskRow(task.id, task.status, attempts, oneLine(task.title, 160)))
     // A blocked task reports the same evidence line a failed one does: "did not run"
     // is not a pass, and its reason names the upstream task that stopped it.
     if (task.status === 'failed' || task.status === 'blocked') {
       const category = categoryOfTask(task)
-      lines.push(`  incomplete${category === undefined ? '' : ` (${category})`}: ${oneLine(task.error || task.expectedOutput, 500)}`)
+      lines.push(copy.incompleteRow(category, oneLine(task.error || task.expectedOutput, 500)))
     }
   }
   if (report.confirmed.length > 0) {
-    lines.push('Confirmed evidence:')
+    lines.push(copy.confirmedHeading)
     for (const item of report.confirmed.slice(0, 12)) {
-      lines.push(`- ${item.taskId}: ${oneLine(item.criterion, 200)} → ${oneLine(item.evidence, 400)}`)
+      lines.push(copy.confirmedRow(item.taskId, oneLine(item.criterion, 200), oneLine(item.evidence, 400)))
     }
     if (report.confirmed.length > 12) {
-      lines.push(`- … +${report.confirmed.length - 12} more (see the canonical structured result)`)
+      lines.push(copy.moreRows(report.confirmed.length - 12))
     }
   }
   if (report.incomplete.length > 0) {
-    lines.push('Incomplete:')
+    lines.push(copy.incompleteHeading)
     for (const item of report.incomplete.slice(0, 12)) {
-      lines.push(`- ${item.taskId}${item.category === undefined ? '' : ` (${item.category})`}: ${oneLine(item.reason, 500)}`)
+      lines.push(copy.incompleteItem(item.taskId, item.category, oneLine(item.reason, 500)))
     }
     if (report.incomplete.length > 12) {
-      lines.push(`- … +${report.incomplete.length - 12} more (see the canonical structured result)`)
+      lines.push(copy.moreRows(report.incomplete.length - 12))
     }
   }
   if (report.synthesis.summary !== undefined) {
-    lines.push('Final answer:')
+    lines.push(copy.finalAnswerHeading)
     lines.push(oneLine(report.synthesis.summary, 2_000))
   }
   if (report.synthesis.review !== undefined) {
@@ -1305,12 +1322,12 @@ export function renderReport(report: WorkflowReport, opts?: RenderReportOptions)
     const suffix = outcome === undefined
       ? ''
       : outcome.kind === 'shipped'
-        ? ` · final: draft ${outcome.draft}`
-        : ` · rejected: draft ${outcome.drafts} (${outcome.stage}: ${oneLine(outcome.reason, 160)})`
-    lines.push(`Summary review: ${oneLine(report.synthesis.review, 240)}${suffix}`)
+        ? copy.summaryShipped(outcome.draft)
+        : copy.summaryRejected(outcome.drafts, outcome.stage, oneLine(outcome.reason, 160))
+    lines.push(copy.summaryReview(oneLine(report.synthesis.review, 240), suffix))
   }
   if (report.synthesis.error !== undefined) {
-    lines.push(`Synthesis: model narrative unavailable (${oneLine(report.synthesis.error, 300)}); the report above is complete`)
+    lines.push(copy.synthesisUnavailable(oneLine(report.synthesis.error, 300)))
   }
   // Handoff (task-10): the fixed four-line contract, rendered by `src/handoff/`
   // as an independent section. This block is additive — it never changes the
@@ -1329,18 +1346,18 @@ export function renderReport(report: WorkflowReport, opts?: RenderReportOptions)
   if (opts?.showDiagnostics === true) {
     const configured = (['planner', 'worker', 'verifier', 'supervisor', 'synthesizer'] as const)
       .map(role => [role, report.routing[role]] as const)
-    lines.push(`Model routes: ${configured.map(([role, chain]) => `${role}=${chain.length === 0 ? 'inherit' : chain.join(' → ')}`).join('; ')}`)
+    lines.push(copy.modelRoutes(configured.map(([role, chain]) => `${role}=${chain.length === 0 ? copy.inherit : chain.join(' → ')}`).join('; ')))
     if (report.limits.timeoutMs !== undefined) {
-      lines.push(`Deadline: ${report.limits.timeoutMs} ms per run (enforced by the plugin)`)
+      lines.push(copy.deadline(report.limits.timeoutMs))
     }
     if (report.limits.childTimeoutMs !== undefined) {
-      lines.push(`Child budget: ${report.limits.childTimeoutMs} ms per call (the run stops waiting on one call after this long)`)
+      lines.push(copy.childBudget(report.limits.childTimeoutMs))
     }
     const routeFailures = report.routes.filter(entry => entry.outcome === 'failed')
     if (routeFailures.length > 0) {
-      lines.push('Route switches:')
+      lines.push(copy.routeSwitchesHeading)
       for (const entry of routeFailures.slice(0, 12)) {
-        lines.push(`- ${entry.role} attempt ${entry.attempt} via ${entry.route}: ${entry.failureClass ?? 'unknown'} — ${oneLine(entry.reason ?? '', 200)}`)
+        lines.push(copy.routeSwitchRow(entry.role, entry.attempt, entry.route, entry.failureClass ?? 'unknown', oneLine(entry.reason ?? '', 200)))
       }
     }
     // Dead routes: a route the run stopped preferring after it failed the same
@@ -1348,9 +1365,9 @@ export function renderReport(report: WorkflowReport, opts?: RenderReportOptions)
     // it belongs in the ledger and not in the answer — and the reader needs it to
     // explain why a task that names three routes only ever called two of them.
     if (report.deadRoutes !== undefined && report.deadRoutes.length > 0) {
-      lines.push('Dead routes (two consecutive transport failures; live routes are tried first):')
+      lines.push(copy.deadRoutesHeading)
       for (const entry of report.deadRoutes) {
-        lines.push(`- ${entry.route}: ${entry.class} (${entry.streak} in a row)`)
+        lines.push(copy.deadRouteRow(entry.route, entry.class, entry.streak))
       }
     }
   // Overflow is not failure and never appears above: a full lane yields to the
@@ -1365,30 +1382,30 @@ export function renderReport(report: WorkflowReport, opts?: RenderReportOptions)
     const hintOverflows = overflows.filter(entry => entry.skippedBusy!.some(label => label.includes('(cross-run hint)')))
     const localOverflows = overflows.filter(entry => !entry.skippedBusy!.some(label => label.includes('(cross-run hint)')))
     if (localOverflows.length > 0) {
-      lines.push('Route overflows (full lane yielded, not failures):')
+      lines.push(copy.overflowLocalHeading)
       for (const entry of localOverflows.slice(0, 12)) {
         const skipped = entry.skippedBusy!.join(', ')
         const waited = entry.queuedMs !== undefined && entry.queuedMs > 0 ? ` (waited ${entry.queuedMs} ms)` : ''
-        lines.push(`- ${entry.role} attempt ${entry.attempt} via ${entry.route}: skipped full ${skipped}${waited}`)
+        lines.push(copy.overflowRow(entry.role, entry.attempt, entry.route, 'full', skipped, waited))
       }
     }
     if (hintOverflows.length > 0) {
-      lines.push('Route overflows (cross-run hint):')
+      lines.push(copy.overflowHintHeading)
       for (const entry of hintOverflows.slice(0, 12)) {
         const skipped = entry.skippedBusy!.join(', ')
         const waited = entry.queuedMs !== undefined && entry.queuedMs > 0 ? ` (waited ${entry.queuedMs} ms)` : ''
-        lines.push(`- ${entry.role} attempt ${entry.attempt} via ${entry.route}: skipped busy ${skipped}${waited}`)
+        lines.push(copy.overflowRow(entry.role, entry.attempt, entry.route, 'busy', skipped, waited))
       }
     }
     if (report.errors.length > 0) {
-      lines.push('Errors:')
+      lines.push(copy.errorsHeading)
       for (const item of report.errors.slice(0, 12)) {
         // The category is what separates "the provider was down" from "the work was
         // short", and the ledger already rendered it — the report dropped it, so one
         // error read as two different rows depending on which view an operator had
         // open (D-126). Both views now print `- <phase> (<category>): <message>`, with
         // the same 500-character bound on the message.
-        lines.push(`- ${item.phase}${item.category === undefined ? '' : ` (${item.category})`}: ${oneLine(item.message, 500)}`)
+        lines.push(copy.errorRow(item.phase, item.category, oneLine(item.message, 500)))
       }
     }
   }
@@ -1398,30 +1415,30 @@ export function renderReport(report: WorkflowReport, opts?: RenderReportOptions)
   //     rendered report, so hiding them would silently drop that context from
   //     every follow-up round (`src/carryover.ts`).
   if (report.uncertainties.length > 0) {
-    lines.push('Uncertainties:')
+    lines.push(copy.uncertaintiesHeading)
     for (const item of report.uncertainties.slice(0, 12)) {
-      lines.push(`- ${item.taskId}: ${oneLine(item.text, 400)}`)
+      lines.push(copy.uncertaintyRow(item.taskId, oneLine(item.text, 400)))
     }
   }
   // Round 70: a stopped run says, in one plain sentence, why it stopped and what
   // survived. It sits outside the diagnostics gate because it is the answer's
   // status, not routing bookkeeping — and it is the only place a reader learns
   // that resending continues instead of restarting.
-  const narration = stopNarration(report, 'en', opts?.inFlight)
-  if (narration !== undefined) lines.push(`Stop: ${narration}`)
+  const narration = stopNarration(report, lang, opts?.inFlight)
+  if (narration !== undefined) lines.push(copy.stop(narration))
   // The fixed guard line closes the report, always last: what the watchdog saw and
   // who ended the round. It comes from the caller's settlement, or from the report
   // itself when the run recorded one — a report that carries a guard must render it.
   const guard = opts?.guard ?? guardOf(report)
-  if (guard !== undefined) lines.push(guardLine(guard, 'en'))
+  if (guard !== undefined) lines.push(guardLine(guard, lang))
   const text = lines.join('\n')
   const view = text.length <= MAX_RENDER_CHARS
     ? text
-    : `${text.slice(0, MAX_RENDER_CHARS)}\n[output truncated; see the canonical structured result for full details]`
+    : `${text.slice(0, MAX_RENDER_CHARS)}\n${copy.truncated}`
   // The audit trail is the report's tail: appended after the guard line, after
   // everything the answer renders, and bounded on its own (D-132). The answer
   // half is byte-identical whether or not it is attached.
-  return opts?.auditTrail === true ? `${view}\n\n${renderAuditTrail(report)}` : view
+  return opts?.auditTrail === true ? `${view}\n\n${renderAuditTrail(report, lang)}` : view
 }
 
 function oneLine(value: string, max: number): string {
