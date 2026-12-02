@@ -1760,21 +1760,25 @@ window.__ModuleLoader__.load({
         restored: undefined,
         code: undefined,
         error: undefined,
+        command: undefined,
       }))
       const known = state.status
       /**
        * The one command line the card prints, copies and interpolates.
        *
-       * The Host answers `update.command` in exactly the shape of `UPDATE_COMMAND`, built
-       * from the release it just named. Preferring it is the whole point: a build frozen on
-       * 0.13.31 that is told 0.13.32 is out would otherwise hand the reader a `#v0.13.31`
-       * line next to a "0.13.32 is available" verdict, and copying it installs the older
-       * release. With no answer — first paint, a dead socket, a Host that sends nothing or
-       * sends an empty string — the static baseline is still byte for byte what is shown.
+       * Two answers can name it. A status answer (`update.command`) names the release it
+       * just reported. A refused install can name one too: the Host answers the line that
+       * is still valid after the click failed — the newest release it could confirm, or
+       * the tag that was asked for when it could not read the list at all. That failure
+       * answer wins because it is the newer fact; a failure that names nothing keeps the
+       * line already on screen. With no answer at all — first paint, a dead socket — the
+       * static baseline is still byte for byte what is shown.
        */
-      const command = known !== undefined && typeof known.command === 'string' && known.command !== ''
-        ? known.command
-        : UPDATE_COMMAND
+      const command = state.command !== undefined && state.command !== ''
+        ? state.command
+        : (known !== undefined && typeof known.command === 'string' && known.command !== ''
+          ? known.command
+          : UPDATE_COMMAND)
       const copy = () => {
         try {
           const done = () => setCopied(true)
@@ -1819,12 +1823,24 @@ window.__ModuleLoader__.load({
           restored: undefined,
           code: undefined,
           error: undefined,
+          // A fresh status names the line for its own release; an older failure's line
+          // must not outrank it.
+          command: undefined,
         })
       }
 
       /** Read the route and repaint. The only thing that ever calls {@link checkUpdate}. */
       const runCheck = () => {
-        setState((live) => ({ ...live, phase: 'check', checking: true, code: undefined, error: undefined }))
+        setState((live) => ({
+          ...live,
+          phase: 'check',
+          checking: true,
+          code: undefined,
+          error: undefined,
+          // The answer on its way decides the line; a refused install's line is not the
+          // last word once a fresh read is in flight.
+          command: undefined,
+        }))
         void checkUpdate(fetchImpl).then(applyStatus)
       }
 
@@ -1843,6 +1859,11 @@ window.__ModuleLoader__.load({
               code: result.code,
               error: result.error,
               restored: result.restored,
+              // The refusal's own line outranks the one the last status printed; a
+              // refusal that names none keeps the line already on screen.
+              command: typeof result.command === 'string' && result.command !== ''
+                ? result.command
+                : live.command,
             }))
             return
           }
@@ -1855,6 +1876,7 @@ window.__ModuleLoader__.load({
             installed: result.installed,
             code: undefined,
             error: undefined,
+            command: undefined,
           }))
         })
       }
@@ -8025,7 +8047,9 @@ window.__ModuleLoader__.load({
      * A 403 is the composition's fence (the request carried no accepted user credential);
      * a 405 is the method refused somewhere in front of the route. Both have their own
      * code, because "the route did not answer" would send the reader looking in the wrong
-     * place.
+     * place. `command` is the line the Host itself says is still valid for the release it
+     * refused; it is empty when the answer names none, and the card then keeps the line it
+     * already had.
      * @param payload - the parsed body, if any.
      * @param status - HTTP status of the answer.
      * @returns the stated failure.
@@ -8037,7 +8061,8 @@ window.__ModuleLoader__.load({
       if (!isObject) return { ok: false, code: refused, error: answered }
       const code = typeof payload.code === 'string' && payload.code !== '' ? payload.code : refused
       const error = typeof payload.error === 'string' && payload.error !== '' ? payload.error : answered
-      return { ok: false, code, error }
+      const command = typeof payload.command === 'string' ? payload.command : ''
+      return { ok: false, code, error, command }
     }
 
     /**
@@ -8066,7 +8091,7 @@ window.__ModuleLoader__.load({
      * screen and never to "whatever resolves today".
      * @param tag - the exact tag, e.g. `v0.13.32`.
      * @param fetchImpl - fetch to use; defaults to the page's own. Tests pass a fake.
-     * @returns `{ ok: true, installed }`, or `{ ok: false, code, error, rolledBack, restored }`.
+     * @returns `{ ok: true, installed }`, or `{ ok: false, code, error, command, rolledBack, restored }`.
      */
     async function installUpdate(tag, fetchImpl) {
       const answered = await postRoute(UPDATE_ROUTE_PATH, { action: 'install', tag }, fetchImpl)

@@ -495,6 +495,61 @@ describe('settings-page upgrade card: the button and its four phases', () => {
     expect(JSON.stringify(failed)).toContain('0.13.31')
   })
 
+  it('takes the line from the refused install itself, for the page and the copy button', async () => {
+    // The status answer named 0.13.32; the click was refused, and the refusal names the
+    // line that is still valid (the newest release this Host could confirm). The answer
+    // to the click is the newer fact, so it wins on screen and on the clipboard.
+    const refusedLine = 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.33'
+    const net = queueFetch([
+      { body: NEWER },
+      {
+        status: 409,
+        body: {
+          ok: false,
+          code: 'update/unknown-tag',
+          error: 'v0.13.32 is not a published release of free6589/dsh-grok-workflow',
+          command: refusedLine,
+          rolledBack: false,
+        },
+      },
+    ])
+    const card = mountCard({ t: en, updateFetch: net.fetchImpl })
+    await card.click('update-check')
+    const failed = await card.click('update-install')
+    expect(attr(failed, 'data-gw-update-phase')).toBe('failed')
+    expect(attr(failed, 'data-gw-update-error-code')).toBe('update/unknown-tag')
+    expect(commandLine(failed)).toBe(refusedLine)
+    // The body sentence interpolates the same line, so the reader is not offered one
+    // command in prose and another in the copyable box.
+    const sentences = walk(failed)
+      .map((element) => element.children.filter((child) => typeof child === 'string').join(''))
+      .filter((text) => text.includes('latest release'))
+    expect(sentences).toHaveLength(1)
+    expect(sentences[0]).toContain('latest release 0.13.32')
+    expect(sentences[0]).toContain('#v0.13.33')
+    await withClipboard(async (copied) => {
+      await card.click('update-copy')
+      expect(copied).toEqual([refusedLine])
+    })
+  })
+
+  it('keeps the line it already had when the refused install names none', async () => {
+    const net = queueFetch([
+      { body: NEWER },
+      // An empty `command` is "this Host names no line", not "blank the box out".
+      { status: 502, body: { ok: false, code: 'update/install', error: 'pnpm exited 1', command: '', rolledBack: false } },
+    ])
+    const card = mountCard({ t: en, updateFetch: net.fetchImpl })
+    await card.click('update-check')
+    const failed = await card.click('update-install')
+    expect(attr(failed, 'data-gw-update-phase')).toBe('failed')
+    expect(commandLine(failed)).toBe(NEWEST_COMMAND)
+    await withClipboard(async (copied) => {
+      await card.click('update-copy')
+      expect(copied).toEqual([NEWEST_COMMAND])
+    })
+  })
+
   it('offers no install where the Host has no plugin manager, and says why', async () => {
     const net = queueFetch([{ body: UNAVAILABLE }])
     const card = mountCard({ t: en, updateFetch: net.fetchImpl })
@@ -628,11 +683,25 @@ describe('the update route, as the card calls it', () => {
     // A normalised status keeps every field the card renders.
     await expect(check(async () => ({ status: 200, json: async () => NEWER })))
       .resolves.toMatchObject({ ok: true, update: { current: '0.13.31', latest: '0.13.32', canInstall: true } })
-    // A rollback answer carries its flag and the version it restored.
+    // A rollback answer carries its flag, the version it restored, and the line the Host
+    // says is still valid — the card must see all three, not only the code.
     await expect(install('v0.13.32', async () => ({
       status: 500,
-      json: async () => ({ ok: false, code: 'update/unknown-tag', error: 'no such tag', rolledBack: true, restored: '0.13.31' }),
-    }))).resolves.toMatchObject({ ok: false, code: 'update/unknown-tag', rolledBack: true, restored: '0.13.31' })
+      json: async () => ({
+        ok: false,
+        code: 'update/unknown-tag',
+        error: 'no such tag',
+        command: 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.33',
+        rolledBack: true,
+        restored: '0.13.31',
+      }),
+    }))).resolves.toMatchObject({
+      ok: false,
+      code: 'update/unknown-tag',
+      rolledBack: true,
+      restored: '0.13.31',
+      command: 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.33',
+    })
     await expect(install('v0.13.32', undefined)).resolves.toMatchObject({ ok: false, code: 'update/transport' })
   })
 })
