@@ -850,10 +850,43 @@ answers a *host* question — "should a new run start from this file, and with w
 tasks?" — in a reason string, and never claims engine-level resume: the shipped engine
 journals nothing (stated limitation), so `resume` here means starting a new run that
 re-drives the unfinished tasks from the recorded context. Two consequences belong in the same breath, because they are what a reader
-will actually meet: **nothing prunes the directory** (one file per run id, rewritten in place
-while the run lives, never deleted — the cost of retention is the user's disk), and **nothing
-consumes the files** (`resumeDecision` has no production caller; `src/resume/` is imported only
-by tests). The UX commitments an integration inherits:
+will actually meet: **the directory gets pruned, but only of files that are provably dead**, and
+**nothing consumes the files** (`resumeDecision` has no production caller; `src/resume/` is
+imported only by tests). The first is not in a released version yet — it lands with the retention
+change on `refactor/issue-86/stage-2-checkpoint-prune` (#91), so every release up to **0.13.73**
+still keeps every checkpoint file forever, and that is what a reader on a shipped version observes.
+Once it lands, the sweep is the first adopted run in a process, once per directory, off the run
+path, and it can only remove something no reader would still want
+(`src/checkpoint/wiring.ts:1507`, `pruneCheckpoints` at `src/checkpoint/writer.ts:290`):
+
+- **Past 30 days it goes, whatever its status** (`retainMs`). Retention is deliberately wider
+  than the resume window, so a file this old is one no resume scan would replay; that, not the
+  file being idle, is what makes the deletion safe. A live run rewrites its file every 30 s, so a
+  month-old checkpoint that still belongs to a run in flight means its writes have been failing
+  for a month — and the recorder stops complaining long before that: after
+  `maxConsecutiveFailures` (3) consecutive failures it gives up on that run, logs one
+  `checkpoint writes for run … stopped after 3 consecutive failures` line, and stops periodic
+  writes for the rest of the run (`:103` for the bound, `checkpoint write failed for run …` per
+  attempt up to that point at `:1391`, the counter gate and its one-shot message at `:1476`,
+  `:1483`). Only the terminal write at `finish`/`unload` is still attempted, and nothing stops the
+  run itself, so the file on disk simply stops advancing: it becomes stale for as long as that run
+  keeps working, and no per-tick line keeps saying so. That is why the sweep
+  decides on age alone — "a month old" is the whole reason to delete the file, not an
+  early-warning state some steady alarm was expected to have flagged.
+- **Under 1 hour nothing goes, for any reason** (`minAgeMs`). This is the floor that keeps a
+  sweep from racing a live writer or emptying a burst of fresh runs; it is also how old a
+  leftover `*.tmp` must be before it is treated as abandoned rather than in flight.
+- **The 128-file cap is soft and yields to the resume window** (`maxFiles`). Over the cap the
+  oldest are dropped, but only checkpoints already *past* the 7-day resume window (`resumeAgeMs`,
+  the same value the scan applies) — inside the window the window decides and the directory
+  count never does, because deleting a seed that could still be replayed is the one thing
+  retention must not do. A listing larger than the 4,096-entry scan bound disables the cap
+  outright: an index cut over a partial listing could drop a recent file while keeping an
+  ancient one, so age alone decides there.
+
+A sweep never fails a run: a per-file failure is reported and the pass continues, an unreadable
+directory is a warning, a missing one is "nothing to prune", and `prune: false` turns the whole
+thing off for a recorder. The UX commitments an integration inherits:
 
 1. A refused restore is spoken out loud with its reason and detail. Silence is not an
    acceptable outcome for "we found a checkpoint but would not use it".
