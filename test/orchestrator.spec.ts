@@ -19,7 +19,7 @@ function args(tasks: unknown[] | null, overrides: Record<string, unknown> = {}):
   // Mirror the request builder: the child cap is derived from the task count
   // (exact for a caller plan, the configured maximum otherwise), with the
   // route budget the validator uses (T2: supervisor counts).
-  const config = resolveConfig({ maxConcurrency: 2, maxTasks: 6 })
+  const config = resolveConfig({ maxConcurrency: 2, maxTasks: 6, ...(overrides.roles ? { roles: overrides.roles } : {}) })
   const budget = routeBudgetFor(config)
   const taskCount = tasks === null ? (base.maxTasks as number) : tasks.length
   return { ...base, maxTotalAgents: maxTotalAgentsFor(taskCount, base.maxRetries as number, budget) }
@@ -132,6 +132,27 @@ describe('generated workflow script', () => {
     expect(report.tasks[0]!.attempts).toHaveLength(2)
     expect(report.tasks[0]!.error).toContain('no evidence')
     expect(report.confirmed).toHaveLength(0)
+  })
+
+  it('does not run supervision after the verifier has rejected the task', async () => {
+    const callerTasks = [task('a')]
+    let supervisorCalls = 0
+    const { report } = await runWorkflowScript(
+      WORKFLOW_SCRIPT,
+      args(callerTasks, { roles: { supervisor: [{ model: 'supervisor-model' }] } }),
+      async (_prompt, options) => {
+        if (roleOf(options.label) === 'worker') return execution('work completed')
+        if (roleOf(options.label) === 'verifier') return failingVerification(callerTasks[0]!, 'criterion was not met')
+        if (roleOf(options.label) === 'supervisor') {
+          supervisorCalls += 1
+          return verification(callerTasks[0]!)
+        }
+        throw new Error(`unexpected agent label ${options.label}`)
+      },
+    )
+    expect(report.status).toBe('failed')
+    expect(report.tasks[0]!.status).toBe('failed')
+    expect(supervisorCalls).toBe(0)
   })
 
   it('succeeds on the second attempt when the first verification fails', async () => {
