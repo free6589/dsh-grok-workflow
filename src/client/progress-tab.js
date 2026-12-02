@@ -2030,8 +2030,15 @@
       const checks = panelChecks(rows)
       // 真机不过不发版: a broken 真机验 holds the acceptance black whatever the run's own end
       // said, because the real-machine install-and-run is the frame a release must not skip.
-      const realMachine = checks.find((check) => check.key === 'isolated')
-      const acceptState = realMachine !== undefined && realMachine.state === 'failed' ? 'failed' : endState
+      const failedFrame = checks.some((check) => check.state === 'failed')
+      const openFrame = checks.some((check) => check.state !== 'done')
+      // A completed run is not an accepted release while any of the three declared
+      // acceptance frames is pending or still running. A failed frame wins immediately.
+      const acceptState = failedFrame
+        ? 'failed'
+        : endState === 'done' && openFrame
+          ? checks.some((check) => check.state === 'doing') ? 'doing' : 'pending'
+          : endState
       const tasks = boxes.tasks.map((task) => {
         // The card's own stage calls decide it; a foreign row riding it does not.
         const state = progressNodeState(task.rows.filter((row) => !progressRowIsForeign(row)), ended)

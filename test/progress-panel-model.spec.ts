@@ -908,6 +908,14 @@ describe('the three-step bar of a task, and the three acceptance frames of the r
     expect(boxOf(graphOf(recoveredRun()), 't1').state).toBe('done')
   })
 
+  it('does not mark acceptance complete while any required frame is missing or failed', () => {
+    const completedWithoutScreens = graphOf(finishedRun())
+    expect(boxOf(completedWithoutScreens, 'accept').state).toBe('pending')
+
+    const failedLedger = graphOf(checksRun())
+    expect(boxOf(failedLedger, 'accept').state).toBe('failed')
+  })
+
   it('lights the three frames from the rows that reported them, and from nothing else', () => {
     const graph = graphOf(checksRun())
     // 账面验 folds the check leg, the review leg and the reconciliation row, and the failed

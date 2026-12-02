@@ -568,6 +568,24 @@ describe('workflow report semantic contract', () => {
     expect(() => assertWorkflowReport(orphan, OBJECTIVE, config)).toThrow(/references unknown task ghost/)
   })
 
+  it('rejects confirmed evidence attached to a failed task in a partial report', () => {
+    const value = report({
+      status: 'partial',
+      tasks: [
+        { id: 'a', criteria: ['a works'] },
+        { id: 'b', criteria: ['b works'], status: 'failed' },
+      ],
+      confirmed: [
+        { taskId: 'a', criterion: 'a works', evidence: 'verified a works' },
+        // The failed task's last verifier payload still says this criterion was met.
+        // That must not promote its evidence into the confirmed ledger.
+        { taskId: 'b', criterion: 'b works', evidence: 'verified b works' },
+      ],
+    })
+    expect(() => assertWorkflowReport(value, OBJECTIVE, config))
+      .toThrow(/confirmed evidence references failed task b/)
+  })
+
   it('matches confirmed evidence against a formatting-different verifier criterion', () => {
     // The verifier may copy a criterion with different spacing/case/punctuation;
     // the report keeps the task's own text, so the cross-check must normalize.
