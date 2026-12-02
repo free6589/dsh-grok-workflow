@@ -19,6 +19,7 @@
  * the `- id: status (N attempts) — title` task rows), so an audit section
  * appended to a rendered report cannot corrupt the cross-round digest.
  */
+import type { ReportLang } from './report-copy.js';
 import type { WorkflowReport } from './types.js';
 /**
  * Upper bound on one audit trail. Generous by design — the point of the audit
@@ -35,7 +36,9 @@ export declare const AUDIT_MAX_CHARS = 96000;
  * naming the bound and pointing at the record object, never a silent cut.
  *
  * @param report - the validated report whose record is rendered in full.
+ * @param lang - language of the trail's scaffolding. Default `en`, which is the
+ *   exact text this module printed before it had a language at all.
  * @returns the audit trail text.
  */
-export declare function renderAuditTrail(report: WorkflowReport): string;
+export declare function renderAuditTrail(report: WorkflowReport, lang?: ReportLang): string;
 //# sourceMappingURL=report-audit.d.ts.map

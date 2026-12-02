@@ -158,18 +158,24 @@ describe('plugin lifecycle and tool boundary', () => {
     expect(started.status).toBe('running')
     expect(started.runId).toMatch(/^wfg-/)
     // The primary tool's first result is an admission receipt, not a WorkflowReport.
-    // Its renderer must accept the exact value returned by execute().
+    // Its renderer must accept the exact value returned by execute(). This context
+    // exposes no settings service, so the interface language falls back to the
+    // shipped Chinese — the receipt is Chinese, with the run id and status tool
+    // name carried verbatim (D-report-i18n: an English receipt on a Chinese page is
+    // the mixed-language defect this pins shut).
     const immediate = ctx.tool!.output.render({}, started)
     expect(immediate[0]!.text).toContain(started.runId)
-    expect(immediate[0]!.text).toContain('still running')
+    expect(immediate[0]!.text).toContain('还在跑')
     expect(immediate[0]!.text).toContain('grok_workflow_status')
+    expect(immediate[0]!.text).not.toContain('still running')
     const view = await settledRun(ctx, started.runId)
     expect(view.status).toBe('completed')
     expect(view.report?.tasks[0]?.status).toBe('verified')
     expect(ctx.engine.startCalls).toHaveLength(1)
     expect(ctx.engine.startCalls[0]!.maxTotalAgents).toBeGreaterThan(0)
     const rendered = ctx.status!.output.render({}, view)
-    expect(rendered[0]!.text).toContain('COMPLETED')
+    expect(rendered[0]!.text).toContain('已完成')
+    expect(rendered[0]!.text).not.toContain('COMPLETED')
     await ctx.dispose()
   })
 

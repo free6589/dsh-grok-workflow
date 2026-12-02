@@ -24,6 +24,8 @@ import type { ConfigNoticesHostContext } from './config-notices-surface.js'
 import { installShutdownProbe } from './records.js'
 import { normalizeCallerTasks, GrokWorkflowInputError, TASK_LIMITS } from './input.js'
 import { renderReport } from './report.js'
+import { RECEIPT_COPY } from './report-copy.js'
+import type { ReceiptCopy, ReportLang } from './report-copy.js'
 import { STEERING_TOOL_NAME, closeAllSteering, pullSteering } from './steering.js'
 import { installSteeringInbox } from './steering-inbox.js'
 import { redactError } from './redact.js'
@@ -170,9 +172,21 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
   }
   /** Upper bound on the query tool's opt-in wait: a query never becomes a foreground run. */
   const MAX_STATUS_WAIT_MS = 600_000
+  /**
+   * The interface language for the tool surfaces' own text.
+   *
+   * Read from the live settings projection on every render, the same source
+   * `progressNamingLanguage` uses for the progress page and `src/house-rules.ts`
+   * uses for its rule block — so a runner whose page is in Chinese reads a
+   * Chinese report and Chinese receipts instead of a Chinese page wrapped around
+   * English scaffolding. Read at render time rather than at registration: a
+   * settings edit reaches the next call, which is what an operator expects from a
+   * language switch.
+   */
+  const reportSurfaceLanguage = (): ReportLang => progressNamingLanguage(ctx)
   /** One line per retained run, for the list form of the query tool. */
-  const describeBackgroundRun = (view: BackgroundRunView): string =>
-    view.runId + '  ' + view.status + '  ' + formatElapsed(view.elapsedMs) + '  ' + view.objective
+  const describeBackgroundRun = (view: BackgroundRunView, receipt: ReceiptCopy): string =>
+    receipt.listRow(view.runId, view.status, formatElapsed(view.elapsedMs), view.objective)
 
   // Settings surface: the generated form comes from the `Config` schema this
   // module exports, so the fields a user edits in the Web UI are the fields the
@@ -295,15 +309,17 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
         // is an addition for the reader who has something to investigate, not
         // a new shape for every answer.
         const view = value as unknown as BackgroundRunView
+        const surfaceLang = reportSurfaceLanguage()
         if (view.report !== undefined) {
           return [{
             type: 'text' as const,
-            text: renderReport(view.report, { auditTrail: view.report.status !== 'completed' }),
+            text: renderReport(view.report, { lang: surfaceLang, auditTrail: view.report.status !== 'completed' }),
           }]
         }
+        const receipt = RECEIPT_COPY[surfaceLang]
         const text = view.status === 'running'
-          ? `Workflow run ${view.runId} is still running (${formatElapsed(view.elapsedMs)}). Check its result with ${statusToolName} using run_id=${view.runId}.`
-          : `Workflow run ${view.runId} ended without a report: ${view.error ?? 'unknown cause'}`
+          ? receipt.stillRunning(view.runId, formatElapsed(view.elapsedMs), statusToolName)
+          : receipt.endedWithoutReport(view.runId, view.error ?? receipt.unknownCause)
         return [{ type: 'text' as const, text }]
       },
     },
@@ -406,30 +422,32 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
       schema: { type: 'json' as const },
       render: (_args, value) => {
         const view = value as unknown as BackgroundRunView | BackgroundRunView[]
+        const surfaceLang = reportSurfaceLanguage()
+        const receipt = RECEIPT_COPY[surfaceLang]
         if (Array.isArray(view)) {
           return [{
             type: 'text' as const,
             text: view.length === 0
-              ? 'No workflow run is retained by this plugin instance.'
-              : view.map(entry => describeBackgroundRun(entry)).join('\n'),
+              ? receipt.noneRetained
+              : view.map(entry => describeBackgroundRun(entry, receipt)).join('\n'),
           }]
         }
         if (view.status === 'running') {
           return [{
             type: 'text' as const,
-            text: 'Workflow run ' + view.runId + ' is still running (' + formatElapsed(view.elapsedMs) + ').',
+            text: receipt.stillRunningShort(view.runId, formatElapsed(view.elapsedMs)),
           }]
         }
         if (view.report === undefined) {
           return [{
             type: 'text' as const,
-            text: 'Workflow run ' + view.runId + ' produced no report: ' + (view.error ?? 'unknown cause'),
+            text: receipt.producedNoReport(view.runId, view.error ?? receipt.unknownCause),
           }]
         }
         return [{
           type: 'text' as const,
-          text: 'Workflow run ' + view.runId + ' (' + view.report.status + ', ' + formatElapsed(view.elapsedMs) + '):\n'
-            + renderReport(view.report, { auditTrail: view.report.status !== 'completed' }),
+          text: receipt.settled(view.runId, receipt.statusWord(view.report.status), formatElapsed(view.elapsedMs)) + '\n'
+            + renderReport(view.report, { lang: surfaceLang, auditTrail: view.report.status !== 'completed' }),
         }]
       },
     },

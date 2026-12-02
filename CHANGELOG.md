@@ -5,6 +5,17 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- **结果和回执跟着界面语言走 / The result and its receipts follow the interface language** —
+  进度页早就是中文了，可一次运行跑完之后，你拿到的结果却是英文的：最上面一行状态、`Objective:`、`Confirmed evidence:`、任务那几行、
+  「还在跑」的提示，一直到整份技术记录，全都是一套只写了一种语言的模板。现在它们跟着界面语言出中英两版：中文界面下，状态是「部分完成」，
+  任务是「已验证」/「未通过」，审计记录的标题和说明也是中文；任务编号、路由名、命令、路径和 `check=pass verify=pass` 这类机器记号
+  两种语言下都原样保留，因为翻译过的命令就是错的命令。英文版逐字节和以前完全一样，所以旧会话的跨轮记忆照旧读得回来。
+  / The progress page has been Chinese for a while, but what you got back after a run was English: the status line, `Objective:`,
+  `Confirmed evidence:`, the task rows, the "still running" receipt, and the whole technical record — every one a template written for
+  a single language. They now come in both, picked from the interface language: on a Chinese page the status reads 部分完成, the tasks
+  read 已验证 / 未通过, and the audit trail's headings and labels are Chinese. Task ids, route names, commands, paths and machine markers
+  like `check=pass verify=pass` stay verbatim in both, because a translated command is a wrong command. The English variant is
+  byte-for-byte what it was, so cross-round memory in existing sessions keeps reading the reports it already holds.
 - **子会话的开关不再吐英文 / A child session's switch no longer answers in English** —
   点进一个已经跑完的子会话、或者重新打开的历史会话，底部工作流开关以前报「模式服务没有回应：no live session <会话号>」：
   前半是中文模板，后半是宿主自己的英文诊断。现在这两种情况各自有一句中文——会话没在运行，所以开关读不到——会话号只留在宿主日志里。
