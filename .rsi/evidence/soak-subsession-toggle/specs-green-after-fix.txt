@@ -1,0 +1,8 @@
+ ✓ test/client.spec.ts (172 tests) 600ms
+ ✓ test/mode-surface.spec.ts (25 tests) 90ms
+
+ Test Files  2 passed (2)
+      Tests  197 passed (197)
+   Start at  00:20:12
+   Duration  1.47s (transform 356ms, setup 0ms, import 534ms, tests 690ms, environment 0ms)
+

@@ -179,7 +179,7 @@ interface ModeSwitchBundle {
   set: (sessionId: string, enabled: boolean, fetchImpl?: unknown) => Promise<ModeAnswer>
   parsePayload: (payload: unknown, status: number) => ModeAnswer
   text: (t: Translator, state: Record<string, unknown>) => string
-  failureText: (t: Translator, error: unknown) => string
+  failureText: (t: Translator, code?: string, error?: unknown) => string
   url: () => string
   /** The injection door `apply` uses to hand the switch the sessions face. */
   offerSessions: (face: unknown) => void
@@ -4774,8 +4774,10 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     // A proxy page or an empty 500 is not a snapshot either.
     expect(mode.parsePayload('<html>', 502)).toMatchObject({ ok: false, code: 'mode/internal' })
     expect(mode.parsePayload(undefined, 500)).toMatchObject({ ok: false, code: 'mode/internal' })
-    // The fence's own 403 means "no accepted user credential"; the record is not the issue.
-    expect(mode.parsePayload(undefined, 403)).toMatchObject({ ok: false, code: 'mode/session' })
+    // The fence's own 403 means "no accepted user credential"; the record is not the issue,
+    // and the fence's English status line is not something a Chinese reader can act on, so
+    // the code it carries has copy of its own rather than the Host's message.
+    expect(mode.parsePayload(undefined, 403)).toMatchObject({ ok: false, code: 'mode/user-only' })
     // A stated code survives, so the route's own vocabulary reaches the sentence.
     expect(mode.parsePayload({ ok: false, code: 'mode/persist', error: 'disk said no' }, 503))
       .toEqual({ ok: false, code: 'mode/persist', error: 'disk said no' })
@@ -4864,7 +4866,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     const mode = modeSwitch()
     const { fetchImpl } = scriptedFetch([
       { body: { ok: true, action: 'status', mode: { enabled: true } } },
-      { status: 403, body: { ok: false, code: 'mode/session', error: 'user only' } },
+      { status: 403, body: { ok: false, code: 'mode/user-only', error: 'user only' } },
     ])
     const view = mountSwitch(mode.component, { sessionId: SESSION, t: translator('en'), modeSend: fetchImpl }, 'mode')
     const { tree } = await view.mount()
@@ -4872,7 +4874,49 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     // The toggle did not flip: the record was never written.
     expect(toggleIn(refused).props['aria-checked']).toBe(true)
     expect(walk(refused).find((element) => element.props['data-mode-state'] === 'failed')).toBeDefined()
-    expect(texts(refused).join(' ')).toContain(translate('en', 'mode.switch.failed', { message: 'user only' }))
+    // A fence refusal is the session's own condition, so it reads as that condition and
+    // not as a service that went quiet.
+    expect(noteText(refused)).toBe(enDict['mode.switch.userOnly'])
+  })
+
+  it('says a finished child session is not live, in the reader\'s own language', async () => {
+    // The reported bug: the route's English diagnostic (`no live session <id>`) was pasted
+    // into the Chinese sentence, so a child session's switch read
+    // 「模式服务没有回应：no live session …」. The code now has copy of its own in both
+    // languages, and the Host's diagnostic never reaches the line.
+    const mode = modeSwitch()
+    const diagnostic = 'this session is not live in this Host, so its workflow switch cannot be read'
+    for (const [locale, dict] of [['zh', zhDict], ['en', enDict]] as const) {
+      const { fetchImpl } = scriptedFetch([
+        { status: 404, body: { ok: false, code: 'mode/not-live', error: diagnostic } },
+      ])
+      const view = mountSwitch(mode.component, { sessionId: SESSION, t: translator(locale), modeSend: fetchImpl }, 'mode')
+      const { tree } = await view.mount()
+      expect(noteText(tree), locale).toBe(dict['mode.switch.notLive'])
+      expect(noteText(tree), locale).not.toContain(diagnostic)
+      expect(noteText(tree), locale).not.toContain('no live session')
+    }
+    // Chinese copy stays Chinese: no Latin sentence smuggled in behind the colon.
+    const { fetchImpl } = scriptedFetch([
+      { status: 404, body: { ok: false, code: 'mode/not-live', error: diagnostic } },
+    ])
+    const view = mountSwitch(mode.component, { sessionId: SESSION, t: translator('zh'), modeSend: fetchImpl }, 'mode')
+    const { tree } = await view.mount()
+    expect(noteText(tree)).not.toMatch(/[A-Za-z]{4,}/)
+  })
+
+  it('names a Host with no session store instead of echoing its diagnostic', () => {
+    const mode = modeSwitch()
+    expect(mode.failureText(translator('zh'), 'mode/unavailable', 'this Host has no live-session store'))
+      .toBe(zhDict['mode.switch.unavailable'])
+    expect(mode.failureText(translator('zh'), 'mode/user-only', 'no accepted user credential'))
+      .toBe(zhDict['mode.switch.userOnly'])
+    // Any other code still carries the Host's own words: they are the only clue for a
+    // fault the reader cannot act on, and they are already redacted there.
+    expect(mode.failureText(translator('zh'), 'mode/internal', 'boom'))
+      .toBe(translate('zh', 'mode.switch.failed', { message: 'boom' }))
+    expect(mode.failureText(translator('zh'), undefined, undefined))
+      .toBe(translate('zh', 'mode.switch.failed', { message: '?' }))
   })
 
   it('renders inert copy instead of a switch when there is no session', async () => {
@@ -5362,6 +5406,47 @@ describe('client composer tool row: the workflow switch against the real Host ro
       expect(noteText(off)).toBe(zhDict['mode.switch.off'])
       // The lamp agrees with the record, not with the click count.
       expect(walk(off).find((element) => element.props['data-mode-lamp'] !== undefined)!.props['data-mode-lamp']).toBe('off')
+    } finally {
+      ;(globalThis as unknown as { document?: unknown }).document = previousDocument
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+
+  it('paints a child session that already ended as a Chinese sentence, never the route\'s diagnostic', async () => {
+    // The reported soak bug, on the production path: a child session opened from the
+    // progress page is live while its run is, and gone afterwards — the route answered
+    // `no live session <id>` and the composer pasted that English sentence into Chinese.
+    const CHILD = 'c2a8f1d4-[PHONE_2]-999900001111'
+    const server = createServer((req, res) => {
+      const path = (req.url ?? '').split('?')[0]!
+      if (path !== CORE_MODE_ROUTE_PATH) {
+        res.statusCode = 404
+        res.end()
+        return
+      }
+      return void handleModeRoute({
+        // The store knows no session by that id: exactly the state of a child whose run
+        // has ended, and of any session reopened from history.
+        sessions: { get: () => undefined },
+        fallback: () => true,
+      }, req, res)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address() as { port: number }
+    const previousDocument = (globalThis as unknown as { document?: unknown }).document
+    ;(globalThis as unknown as { document?: unknown }).document = { baseURI: `http://127.0.0.1:${address.port}/` }
+    try {
+      const mode = loadSwitchExports()['GROK_WORKFLOW_MODE'] as ModeSwitchBundle
+      const view = mountSwitch(mode.component, { sessionId: CHILD, t: translator('zh') }, 'mode')
+      const { tree } = await view.mount()
+      expect(noteText(tree)).toBe(zhDict['mode.switch.notLive'])
+      // No Latin sentence and no session id inside a Chinese line, which is the exact
+      // shape of the report: 「模式服务没有回应：no live session …」.
+      expect(noteText(tree)).not.toMatch(/[A-Za-z]{3,}/)
+      expect(noteText(tree)).not.toContain(CHILD)
+      // Nothing was written and nothing was guessed: an unreadable switch cannot be flipped.
+      expect(toggleIn(tree).props['aria-checked']).toBe(false)
     } finally {
       ;(globalThis as unknown as { document?: unknown }).document = previousDocument
       server.closeAllConnections()

@@ -5,6 +5,14 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- **子会话的开关不再吐英文 / A child session's switch no longer answers in English** —
+  点进一个已经跑完的子会话、或者重新打开的历史会话，底部工作流开关以前报「模式服务没有回应：no live session <会话号>」：
+  前半是中文模板，后半是宿主自己的英文诊断。现在这两种情况各自有一句中文——会话没在运行，所以开关读不到——会话号只留在宿主日志里。
+  服务端同时把「请求里没带会话号」和「这个会话不在运行」分成两个错误码，客户端据此选文案，不再把宿主的诊断原串塞进中文句子。
+  / A finished child session, and any session reopened from history, used to make the workflow switch print
+  「模式服务没有回应：no live session <id>」 — a Chinese template around the Host's English diagnostic. Each case now has its own
+  sentence in the reader's language, and the id stays in the Host log. The route separates a missing `sessionId` from a session that
+  is not live, and the composer picks copy by that code instead of pasting the Host's message into a Chinese line.
 - **`/grok status` 不再印出本机的绝对路径 / `/grok status` no longer prints this machine's absolute path** —
   状态答案里那个「可以接着跑」的文件，以前写的是完整路径（`/home/…`），等于把你的账号名和目录结构一起说出去，
   而这条答案又常被贴进反馈里。现在家目录写成 `~`，家目录以外的位置只留文件名，文件叫什么、能接着跑，都还看得见。
