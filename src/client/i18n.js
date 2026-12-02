@@ -283,6 +283,13 @@
       'mode.switch.busy': 'Working…',
       'mode.switch.noSession': 'No session to switch',
       'mode.switch.failed': 'The mode service did not answer: {message}',
+      // The failures a reader can act on get their own sentence: a session that is not
+      // running (a finished child, a reopened history session), a Host with no session
+      // store, and a request the fence refused for want of a signed-in user. Everything
+      // else carries the Host's own message.
+      'mode.switch.notLive': 'This session is not running, so the switch cannot be read: it only works while the session is live.',
+      'mode.switch.unavailable': 'This Host offers no session list, so the switch cannot work here.',
+      'mode.switch.userOnly': 'The Host refused this request because it carried no signed-in user, so the switch cannot be read from here.',
 
       'error.number': '{key} must be a whole number between {min} and {max} — fix the number and save again.',
       'error.badEnum': '{key} has a value the current options do not offer — pick one of the offered options and save again.',
@@ -569,6 +576,11 @@
       'mode.switch.busy': '处理中…',
       'mode.switch.noSession': '还没有可切换的会话',
       'mode.switch.failed': '模式服务没有回应：{message}',
+      // 能让人照着办的失败各自一句话：会话不在运行（跑完的子会话、重新打开的历史会话）、
+      // 这台 Host 没有会话服务、请求没带已登录用户被拒。其余失败才带上宿主自己的说明。
+      'mode.switch.notLive': '这个会话没在运行，开关读不到；开关只在会话进行时能用。',
+      'mode.switch.unavailable': '这台服务没有会话列表，开关在这里用不了。',
+      'mode.switch.userOnly': '这个请求没带上已登录的用户，服务拒绝了它，所以在这里读不到开关。',
 
       'error.number': '{key} 得是 {min} 到 {max} 之间的整数，改对数字再保存。',
       'error.badEnum': '{key} 有个现在选项里没有的值，选一个再保存。',

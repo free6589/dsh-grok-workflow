@@ -36,7 +36,7 @@ export declare const MODE_ROUTE_PATH = "/grok-workflow/mode";
  */
 export declare const MODE_ROUTE_METHODS: readonly string[];
 /** Stable failure codes this route answers with. */
-export type ModeErrorCode = 'mode/method' | 'mode/body' | 'mode/action' | 'mode/enabled' | 'mode/request' | 'mode/session' | 'mode/unavailable' | 'mode/config' | 'mode/write' | 'mode/internal';
+export type ModeErrorCode = 'mode/method' | 'mode/body' | 'mode/action' | 'mode/enabled' | 'mode/request' | 'mode/not-live' | 'mode/unavailable' | 'mode/config' | 'mode/write' | 'mode/internal';
 /** One stated refusal; the HTTP status is derived from the code, never guessed. */
 export declare class ModeError extends Error {
     readonly code: ModeErrorCode;

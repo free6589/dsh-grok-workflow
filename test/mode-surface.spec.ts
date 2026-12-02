@@ -367,15 +367,30 @@ describe('switch route refusals', () => {
     expect(empty.json).toMatchObject({ ok: false, code: 'mode/body' })
   })
 
-  it('names a missing sessionId separately from an unknown session', async () => {
+  it('names a missing sessionId separately from a session that is not live', async () => {
     const target = session()
     const missing = await call(deps([target], true), 'POST', { action: 'status' })
     expect(missing.status).toBe(400)
     expect(missing.json).toMatchObject({ ok: false, code: 'mode/request' })
 
-    const unknown = await call(deps([target], true), 'POST', { action: 'status', sessionId: OTHER_SESSION })
+    // A finished child session and a session reopened from history are both simply not
+    // in the live store. That is its own code, because the composer has a sentence for
+    // it; the id goes to the log, not into the payload the composer prints.
+    const warned: string[] = []
+    const unknown = await call(
+      deps([target], true, { logger: { warn: (message: string) => { warned.push(message) } } as never }),
+      'POST',
+      { action: 'status', sessionId: OTHER_SESSION },
+    )
     expect(unknown.status).toBe(404)
-    expect(unknown.json).toMatchObject({ ok: false, code: 'mode/session', error: expect.stringContaining(OTHER_SESSION) })
+    expect(unknown.json).toMatchObject({ ok: false, code: 'mode/not-live' })
+    const message = String(unknown.json?.error ?? '')
+    // The sentence the composer used to paste into Chinese was `no live session <id>`.
+    expect(message).not.toContain('no live session')
+    expect(message).not.toContain(OTHER_SESSION)
+    expect(message).toContain('not live')
+    // The id is still recoverable for an operator, from the one place that keeps it.
+    expect(warned.some(line => line.includes(OTHER_SESSION))).toBe(true)
   })
 
   it('says the Host has no session store rather than answering an invented state', async () => {
