@@ -1,5 +1,5 @@
 import { mkdtemp, rm, utimes } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Session, appendPluginRecord } from '@deepseek-ai/dsh-session'
@@ -48,5 +48,38 @@ describe('/grok status and concurrent runs', () => {
     expect(text).toContain('Last run: 新 run (run-new)')
     expect(text).toContain('new-task')
     expect(text).not.toContain('old-task')
+  })
+})
+
+describe('/grok status on a page with no session yet', () => {
+  it('answers without borrowing another session\'s run or its path', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'grok-status-nosession-'))
+    scratch.push(dir)
+    const other = Session.create('sess-status-other' as never)
+    await checkpoint(dir, 'run-other', 'other-task', other.id)
+
+    const text = grokStatusText(undefined, dir)
+    expect(text).toContain('no session yet')
+    expect(text).not.toContain('run-other')
+    expect(text).not.toContain('other-task')
+    expect(text).not.toContain(dir)
+  })
+})
+
+describe('/grok status never prints this machine\'s layout', () => {
+  it('names the checkpoint file without the absolute directory', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'grok-status-redact-'))
+    scratch.push(dir)
+    const session = Session.create('sess-status-redact' as never)
+    appendPluginRecord(session, PROGRESS_RUN_START, { runId: 'run-redact', name: 'redact run' } as never)
+    const path = await checkpoint(dir, 'run-redact', 'task-a', session.id)
+
+    const text = grokStatusText(session, dir)
+    expect(text).toContain('Resumable checkpoint:')
+    expect(text).toContain(basename(path))
+    // Under home the answer says `~/…`, elsewhere `…/name`; either way the
+    // directory the reader resolved is not in the text.
+    expect(text).toMatch(/\((?:~|…)\//)
+    expect(text).not.toContain(dir)
   })
 })

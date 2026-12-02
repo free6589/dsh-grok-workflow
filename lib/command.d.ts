@@ -106,6 +106,18 @@ export interface RunStatusFacts {
  */
 export declare function readRunStatusFacts(session: Session | undefined): RunStatusFacts;
 /**
+ * A checkpoint file as the status answer may print it: never this machine's layout.
+ *
+ * `/grok status` is read by whoever is at the keyboard and pasted into bug reports,
+ * so the absolute path the reader resolved (`/home/<account>/.dsh/checkpoints/...`)
+ * hands out the account name and the directory layout while telling the reader
+ * nothing the file name does not. A path under home collapses to `~`; a path
+ * outside home keeps only its file name behind an ellipsis.
+ * @param path - the resolved checkpoint path.
+ * @returns A path safe to print; a relative input is returned unchanged.
+ */
+export declare function displayCheckpointPath(path: string): string;
+/**
  * Compose the `/grok status` answer: run state, why it stopped, what the guard saw,
  * whether a checkpoint can be resumed, and what is still unfinished.
  *
