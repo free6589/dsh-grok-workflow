@@ -58,7 +58,6 @@ export interface RoutingRecord {
         queuedMs?: number;
     }[];
 }
-/** Maximum switches kept in one ledger record. */
 /** Record type owned by this plugin: one observation of the plugin being unloaded. */
 export declare const DISPOSE_RECORD = "plugin:grok-workflow/dispose";
 /** Identity and timing of one run that was live when the plugin went away. */
