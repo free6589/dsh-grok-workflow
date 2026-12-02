@@ -66,11 +66,11 @@ ctx.workflowEngine.start({ script, meta, args, parent, signal })
         |       one `RunGuardian` per run, created before the engine starts and
         |       adopted with the live run. It observes only
         |       `workflow/agent-start` / `workflow/agent-end` / `workflow/end`,
-        |       judges liveness (never quality), and on a stall
-        |       (per-child timeout or run-wide heartbeat loss) cancels the run
-        |       at most once and records a bounded `Guardian` finding that the
-        |       terminal path folds into the report's errors. It never calls the
-        |       engine's `agent()` hook: zero model calls, no new agent role.
+        |       judges liveness (never quality), and on a stall records a
+        |       bounded `Guardian` finding. When the recovery channel is available,
+        |       it queues guidance to that child session without interrupting its
+        |       active turn or cancelling the workflow. It never calls the engine's
+        |       `agent()` hook: zero model calls, no new agent role.
         |       See `docs/knowledge/RESEARCH.md` A29 and `DECISIONS.md` D-074.
         |
         +--> Synthesize: deterministic host/script report
@@ -119,7 +119,7 @@ write each requirement once, with distinct wording.
 ### Execute
 
 Tasks run through a bounded worker pool implemented in the script. The pool size
-is `maxConcurrency` (default 3, hard maximum 6). The script calls `agent()`
+is `maxConcurrency` (default 10, hard maximum 100). The script calls `agent()`
 only from a pool worker, so at most that many child agents are in flight.
 `maxTotalAgents` is also passed to the engine as a second backstop.
 
@@ -165,14 +165,15 @@ Supervision answers two different questions in two different places:
   it is unchanged.
 - **Resident parallel guardian (liveness):** one `RunGuardian` per run, alive
   from before the engine starts until the run settles (`src/guardian.ts`). It
-  observes only `workflow/agent-start` / `workflow/agent-end` /
-  `workflow/end`, judges whether children are still alive (never what they
-  said), and on a stall — a per-child timeout or a run-wide heartbeat loss
-  against a budget derived from the run's own deadline (`min(deadline, 600s)`,
-  disarmed for `timeoutMs: 0`) — cancels the run at most once and records a
-  bounded `Guardian` finding that the terminal path folds into the report's
-  errors without changing its status. It never calls the engine's `agent()`
-  hook: zero model calls, no new agent role, no second scheduler. Plugin
+  observes workflow lifecycle and activity signals, judges whether children are
+  still making progress (never whether their work is correct), and records a
+  bounded `Guardian` finding when a stall is detected. When the recovery channel
+  is available, it queues guidance to the affected child session without
+  interrupting the child's active turn or cancelling the workflow. Its monitoring
+  budget is derived from the run deadline, `childTimeoutMs`, and the bounded
+  adjudication window; `timeoutMs: 0` disarms periodic guardian monitoring
+  (`guardianChildBudgetMs()` in `src/guardian.ts`). It never calls the engine's
+  `agent()` hook: zero model calls, no new agent role, no second scheduler. Plugin
   unload disposes every live guardian with the runs it watches, so no timer,
   listener, or registry entry outlives the unload. See `RESEARCH.md` A29 and
   `DECISIONS.md` D-074.
@@ -767,11 +768,11 @@ directions — the writer refuses before touching the disk and the reader `stat`
 hostile or torn file is never parsed (`src/checkpoint/writer.ts:75`, `:132`).
 
 Limits *observed in a run* are recorded, not policed: the schema stores whatever `limits`
-the run actually used, and `limitContractViolations` only reports `maxConcurrency > 6` /
-`maxRetries > 3` against the AGENTS.md envelope (`src/checkpoint/schema.ts:105`, `:845`).
-The configuration now matches that envelope exactly — defaults `maxConcurrency: 3` /
-`maxRetries: 1`, hard caps `6` / `3` (`src/config.ts:22`) — so a checkpoint of a default
-run records no violation. The former wider defaults (`4` / `2`, caps `1_000_000` / `10`)
+the run actually used, and `limitContractViolations` reports values outside the
+configured engine-hook envelope (`src/checkpoint/schema.ts`). The current contract is
+`maxConcurrency` default 10 / hard maximum 100 and `maxRetries` default 1 / hard maximum
+3, with the limits derived from `src/config.ts`; a checkpoint of a default run therefore
+records no violation. The former wider defaults (`4` / `2`, caps `1_000_000` / `10`)
 are why the read side stays lenient: a file written by an older build must still load,
 and `limitContractViolations` is how a caller reports one that is out of envelope.
 

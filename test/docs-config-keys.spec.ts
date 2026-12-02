@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
-import { CONFIG_KEYS, DEFAULT_TIMEOUT_MS, FIXED_HISTORY_CHARS, FIXED_HISTORY_TURNS, FIXED_MAX_ACTIVE_RUNS, FIXED_MAX_ACTIVE_RUNS_TOTAL, FIXED_MAX_RETRIES, FIXED_RECORD_LIMIT, REMOVED_CONFIG_KEYS, resolveConfig } from '../src/config.js'
+import { CONFIG_KEYS, DEFAULT_MAX_CONCURRENCY, DEFAULT_TIMEOUT_MS, FIXED_HISTORY_CHARS, FIXED_HISTORY_TURNS, FIXED_MAX_ACTIVE_RUNS, FIXED_MAX_ACTIVE_RUNS_TOTAL, FIXED_MAX_RETRIES, FIXED_RECORD_LIMIT, HARD_LIMITS, REMOVED_CONFIG_KEYS, resolveConfig } from '../src/config.js'
 
 /**
  * Configuration-surface docs guard (RSI round 3).
@@ -176,6 +176,26 @@ describe('both READMEs quote the fixed caps from the constants', () => {
     'README.md': readFileSync(new URL('../README.md', import.meta.url), 'utf8'),
     'README.zh-CN.md': readFileSync(new URL('../README.zh-CN.md', import.meta.url), 'utf8'),
   }
+
+  it('states the actual maxConcurrency default and hard limit in both READMEs', () => {
+    expect(readmes['README.md']).toContain(`default concurrency ${DEFAULT_MAX_CONCURRENCY}`)
+    expect(readmes['README.md']).toContain(`configurable up to ${HARD_LIMITS.maxConcurrency}`)
+    expect(readmes['README.zh-CN.md']).toContain(`默认并发数为 ${DEFAULT_MAX_CONCURRENCY}`)
+    expect(readmes['README.zh-CN.md']).toContain(`最多可配置为 ${HARD_LIMITS.maxConcurrency}`)
+    const architecture = readFileSync(new URL('../docs/ARCHITECTURE.md', import.meta.url), 'utf8')
+    expect(architecture).toContain(`default ${DEFAULT_MAX_CONCURRENCY}, hard maximum ${HARD_LIMITS.maxConcurrency}`)
+    expect(architecture).toContain('`maxConcurrency` default ' + DEFAULT_MAX_CONCURRENCY + ' / hard maximum ' + HARD_LIMITS.maxConcurrency)
+    expect(architecture).not.toContain('default 3, hard maximum 6')
+  })
+
+  it('describes Guardian as non-destructive liveness monitoring', () => {
+    expect(readmes['README.md']).toContain('without interrupting its active turn or cancelling the workflow')
+    expect(readmes['README.zh-CN.md']).toContain('也不会取消')
+    expect(readmes['README.zh-CN.md']).not.toContain('最多取消一次运行')
+    const architecture = readFileSync(new URL('../docs/ARCHITECTURE.md', import.meta.url), 'utf8')
+    expect(architecture).toContain('or cancelling the workflow')
+    expect(architecture).not.toContain('cancels the run at most once')
+  })
 
   it('states the unlimited run deadline in both READMEs', () => {
     // Manual item Sec.2-1: the operator's "不限时" is a default, so both READMEs

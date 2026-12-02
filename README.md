@@ -99,7 +99,7 @@ The workflow exists to avoid treating an agent's “done” message as proof tha
 | Step | What happens |
 |---|---|
 | **1. Plan** | Break the goal into small tasks with clear acceptance criteria (and, when known, the paths each task writes). |
-| **2. Execute** | Run independent tasks in parallel — default 3 at a time — with overlapping write paths serialized. |
+| **2. Execute** | Run independent tasks in parallel — default concurrency 10 (configurable up to 100) — with overlapping write paths serialized. |
 | **3. Verify** | A fresh verifier checks every task against its criteria and requires evidence for each one. |
 | **4. Retry** | A failed verification gets a bounded second chance, never an endless loop. |
 | **5. Report** | Return a validated result: verified tasks, evidence, failures with a category, uncertainties. |
@@ -185,15 +185,15 @@ Every failure carries a `class` (what happened) and a `category` (who has to fix
 
 The rendered answer adds a `Failures: 1 infrastructure, 1 quality` line, so a provider outage is not read as poorly done work.
 
-A stalled child is reported the same way a stop is: the resident parallel
-guardian watches every child from run start (`workflow/agent-start` /
-`agent-end`), and when one makes no progress within its budget — `min(run
-deadline, childTimeoutMs)`, disarmed for an explicitly unlimited run — it
-records a `Guardian` finding naming the child (and, when a rescue channel is
-available, queues one bounded recovery instruction to the affected child
-session instead of cancelling the run), so a reader can tell "the work
-stalled" apart from "the work was judged". It never judges quality: the serial
-supervisor keeps that job (fail-only after verification).
+A stalled child is reported separately from a task-quality failure: the resident parallel
+guardian watches child activity from run start (`workflow/agent-start` /
+`agent-end`). When it detects a stall, it records a `Guardian` finding and, when
+the recovery channel is available, queues recovery guidance to that child session
+without interrupting its active turn or cancelling the workflow. Its monitoring
+budget accounts for the run deadline, `childTimeoutMs`, and the bounded guardian
+adjudication window; `timeoutMs: 0` disarms periodic guardian monitoring. The
+guardian judges liveness, not quality: verification and the optional serial
+supervisor keep that job.
 
 ## Configuration reference
 
