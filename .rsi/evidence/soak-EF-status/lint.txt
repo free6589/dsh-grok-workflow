@@ -1,0 +1,3 @@
+Found 0 warnings and 0 errors.
+Finished in 75ms on 232 files with 96 rules using 6 threads.
+LINT_EXIT=0

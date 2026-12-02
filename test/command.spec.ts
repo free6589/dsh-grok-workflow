@@ -15,12 +15,12 @@ import { Context } from '@deepseek-ai/cordis'
 import { SystemPrompt } from '@deepseek-ai/dsh-system-prompt'
 import { ToolRuntime } from '@deepseek-ai/dsh-tools'
 import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Session } from '@deepseek-ai/dsh-session'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { UserMessage } from '@deepseek-ai/dsh-llm'
-import { grokCommand, GROK_USAGE_TEXT, registerGrokCommand } from '../src/command.js'
+import { displayCheckpointPath, grokCommand, GROK_USAGE_TEXT, registerGrokCommand } from '../src/command.js'
 import type { GrokCommandAgent, GrokCommandDefinition, GrokCommandResult } from '../src/command.js'
 import { apply } from '../src/index.js'
 import { readModeRecord, setMode } from '../src/mode.js'
@@ -424,6 +424,50 @@ class CommandRecorder {
     return () => {}
   }
 }
+
+/* -------------------------------------------- landing page: no session -- */
+
+describe('/grok on a page that has no session yet', () => {
+  it('answers the toggle with a receipt, never the write path\'s own reason', () => {
+    const on = invoke('on', new FakeAgent(undefined as never))
+    expect(on.kind).toBe('error')
+    expect(on.text).toContain('toggle not changed')
+    expect(on.text).toContain('no session exists yet')
+    expect(on.text).toContain('then /grok on')
+    expect(on.text).not.toContain('cannot persist plugin records')
+    expect(on.text).not.toContain('Grok workflow ON')
+  })
+
+  it('names the direction it was asked for', () => {
+    expect(invoke('off', new FakeAgent(undefined as never)).text).toContain('then /grok off')
+    expect(invoke('', new FakeAgent(undefined as never)).text).toContain('then /grok on')
+  })
+
+  it('still answers a malformed argument with the usage line, session or not', () => {
+    expect(invoke('banana', new FakeAgent(undefined as never)).text).toBe(GROK_USAGE_TEXT)
+  })
+})
+
+describe('displayCheckpointPath (the status answer never prints this machine)', () => {
+  it('collapses a path under home to ~ and keeps the rest', () => {
+    const path = join(homedir(), '.dsh', 'checkpoints', 'grok-workflow', 'run-1.json')
+    expect(displayCheckpointPath(path)).toBe('~/.dsh/checkpoints/grok-workflow/run-1.json')
+  })
+
+  it('keeps only the file name for a path outside home', () => {
+    expect(displayCheckpointPath('/var/lib/somewhere/run-2.json')).toBe('…/run-2.json')
+  })
+
+  it('returns an already relative path unchanged', () => {
+    expect(displayCheckpointPath('.tmp/run-3.json')).toBe('.tmp/run-3.json')
+  })
+
+  it('never returns an absolute path', () => {
+    for (const sample of ['/', '/var/lib/somewhere/run-4.json', join(homedir(), 'run-5.json')]) {
+      expect(displayCheckpointPath(sample).startsWith('/')).toBe(false)
+    }
+  })
+})
 
 describe('/grok registration (lazy commands mount)', () => {
   it('registers grok only once a commands service is composed (real cordis)', async () => {

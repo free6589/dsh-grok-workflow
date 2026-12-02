@@ -5,6 +5,20 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- **`/grok status` 不再印出本机的绝对路径 / `/grok status` no longer prints this machine's absolute path** —
+  状态答案里那个「可以接着跑」的文件，以前写的是完整路径（`/home/…`），等于把你的账号名和目录结构一起说出去，
+  而这条答案又常被贴进反馈里。现在家目录写成 `~`，家目录以外的位置只留文件名，文件叫什么、能接着跑，都还看得见。
+  / The resumable file in the status answer used to be printed as its full path, which handed out the account name and the
+  directory layout in an answer that gets pasted into reports. It now reads `~` under home and only the file name anywhere else;
+  the file, and the fact that the run can be resumed, are still visible.
+- **还没开新会话时敲 `/grok` 也会得到一句人话 / `/grok` before a session exists now answers in plain words** —
+  落地页还没有会话，`/grok on` 以前只回一句「会话存不下插件记录」这种读者没法照着做的原因；现在直接说还没有会话、
+  先发一句话再敲，并说清它要的是 on 还是 off。`/grok status` 同理：以前在没有会话时会去扫全局存档，
+  可能报出**别的会话**那一轮（还带着它的路径）；现在只说没有会话可报。
+  / On the landing page there is no session yet, and `/grok on` used to answer with a reason the reader cannot act on ("the
+  session cannot persist plugin records"). It now says there is no session yet, to send a message first, and which direction it
+  was asked for. `/grok status` likewise: with no session it used to scan the global checkpoint directory and could report
+  **another session's** run (with its path); it now says there is no session to report.
 - **家规不再写进你的原话 / The house rules no longer go inside your own message** —
   开关打开后，那九行家规以前是接在你发的那句话后面一起交给模型的，所以你自己的提问在存档和会话记录里也带着它。
   现在家规走系统提示通道：模型照样每一轮都看得到三条自查和禁走名单，而你说的话原封不动，存下来也是原话。

@@ -37,6 +37,7 @@
  * `{ kind: 'success' | 'error', text }`).
  */
 
+import { homedir } from 'node:os'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { readModeRecord, setMode } from './mode.js'
@@ -202,6 +203,26 @@ function stopWords(stopReason: string | undefined): string {
 }
 
 /**
+ * A checkpoint file as the status answer may print it: never this machine's layout.
+ *
+ * `/grok status` is read by whoever is at the keyboard and pasted into bug reports,
+ * so the absolute path the reader resolved (`/home/<account>/.dsh/checkpoints/...`)
+ * hands out the account name and the directory layout while telling the reader
+ * nothing the file name does not. A path under home collapses to `~`; a path
+ * outside home keeps only its file name behind an ellipsis.
+ * @param path - the resolved checkpoint path.
+ * @returns A path safe to print; a relative input is returned unchanged.
+ */
+export function displayCheckpointPath(path: string): string {
+  const normalized = path.replace(/\\/g, '/')
+  const home = homedir().replace(/\\/g, '/').replace(/\/+$/, '')
+  if (home !== '' && normalized.startsWith(home + '/')) return '~/' + normalized.slice(home.length + 1)
+  if (!normalized.startsWith('/')) return normalized
+  const name = normalized.slice(normalized.lastIndexOf('/') + 1)
+  return name === '' ? '…' : '…/' + name
+}
+
+/**
  * Compose the `/grok status` answer: run state, why it stopped, what the guard saw,
  * whether a checkpoint can be resumed, and what is still unfinished.
  *
@@ -213,6 +234,13 @@ function stopWords(stopReason: string | undefined): string {
  * @returns The settled text (never empty).
  */
 export function grokStatusText(session: Session | undefined, checkpointDirOverride?: string): string {
+  // The landing page has no session yet, and a status answer is the one place a
+  // reader checks a claim they cannot otherwise see: scanning the global checkpoint
+  // directory here would answer with *another* session's run (and its path), which is
+  // worse than saying plainly that there is nothing to report.
+  if (session === undefined) {
+    return 'Grok workflow status: no session yet. The toggle and the run history belong to a session, so there is nothing to report — send a message first, then /grok status again.'
+  }
   const toggle = readModeRecord(session)
   const facts = readRunStatusFacts(session)
   const sessionId = typeof (session as { id?: unknown } | undefined)?.id === 'string' ? (session as { id: string }).id : undefined
@@ -244,7 +272,7 @@ export function grokStatusText(session: Session | undefined, checkpointDirOverri
   }
   const checkpoint = latest.checkpoint
   const unfinished = checkpoint.tasks.filter(task => task.status !== 'verified').map(task => `${task.id}${task.status === 'pending' ? '' : ` (${task.status})`}`)
-  lines.push(`- Resumable checkpoint: ${checkpoint.run.status} at ${new Date(checkpoint.time.updatedAtMs).toISOString()} (${latest.path})`)
+  lines.push(`- Resumable checkpoint: ${checkpoint.run.status} at ${new Date(checkpoint.time.updatedAtMs).toISOString()} (${displayCheckpointPath(latest.path)})`)
   const running = checkpoint.inFlight ?? []
   if (running.length > 0) {
     lines.push(`- Checkpointed in-flight calls: ${running.map(row => `${row.childId ?? `#${row.seq}`} — ${row.lastStep}`).join('; ')}`)
@@ -296,6 +324,16 @@ export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
           text: isPromptShapedArgument(arg)
             ? refuseDiscardedCommandPrompt(arg).text
             : GROK_USAGE_TEXT,
+        }
+      }
+      // A page with no session yet still reaches this handler, and the write path's
+      // own reason ("the session cannot persist plugin records") describes plumbing the
+      // reader cannot act on. Name the situation and the next step instead: the switch is
+      // durable per session, so there is nowhere to put it until the page has one.
+      if (agent.session === undefined) {
+        return {
+          kind: 'error',
+          text: `Grok workflow toggle not changed: no session exists yet, so there is nothing to hold the switch. Send a message first, then /grok ${enable ? 'on' : 'off'}.`,
         }
       }
       const turn = typeof agent.turn === 'number' && Number.isFinite(agent.turn) ? agent.turn : 0
