@@ -755,6 +755,9 @@ export function assertWorkflowReport(value: unknown, objective: string, config: 
     if (task === undefined) {
       throw new Error(`workflow result confirmed evidence references unknown task ${item.taskId}`)
     }
+    if (task.status !== 'verified') {
+      throw new Error(`workflow result confirmed evidence references ${task.status} task ${item.taskId}`)
+    }
     const lastVerification = task.attempts[task.attempts.length - 1]!.verification
     const supported = lastVerification !== null && lastVerification.criteria.some(criterion =>
       criterion.met
