@@ -1,3 +1,27 @@
+## 2026-12-02 — Issue #86 独立审查交接（reviewer-s2 有条件可合，等维护者二选一）
+
+- **From:** reviewer-s2（只读）+ lead 汇总 · **To:** 维护者（下一轮）
+- **做了什么**：reviewer-s2 只读审查 #91/#92/#93（tsc×3 全 0、spec 实跑、lib diff 全同步）+ 七 PR 全量路径交集（`comm -12` 两两全空）；lead 交叉确认 src 零交集、pairwise lib 交集 0、client.js 无人碰。结论：P0/P1 无；P2 非阻塞 3 条（cap×窗口冲突、unknown-tag 60s 假拒绝、command 无消费者，均有便宜修法）；P3 多条（见 Issue 留言）；verdict 有条件可合；建议合并顺序 #93→#91→#92→#87→#88→#89→#90。
+- **证据**：审查回执全文（命令+结果逐条，NOT_RUN 项如实列）；Issue #86 留言 `7319682015`；checkpoint `review` 节。
+- **没做**：未修任何 P2/P3（等维护者二选一：直接按序合后续轮处理，或先修两条 P2 再合）；未合并；未碰 docs；soak `NOT_RUN`；未碰 live/重启/force-push/tag。
+- **下一步**：维护者一句话（二选一）→ lead 按令执行；合入后进文档轮（doc-drift + ARCHITECTURE:853 + prune 说明 + 审查缺口 9 项补测）+ soak + 总报告。
+
+## 2026-12-02 — Issue #86 阶段 2 交接（prune/update/dead-code 三 PR CI 全绿，未合并，等维护者定夺）
+
+- **From:** lead · **To:** lead/维护者（下一轮）
+- **做了什么**：阶段 2 三个 P2/P3 分支独立 worktree 并行、各守文件所有权（与阶段 1/doc-drift 零重叠）：prune（`stage-2-checkpoint-prune` @ `38b9edc2`，活路径 checkpoint 清扫 + 陈旧种子不重放，schema 未动）/ update（`stage-2-update-rollback` @ `0ed24fe3`，失败带安装命令 + tag 查询 60s 缓存，PATTERN 未放宽）/ dead-code（`stage-2-workflow-dead-code` @ `1fd63f95`，4 commits，删死 HARD_LIMITS 两项 + 三处注释债，行为零变化）；三分支已 push，PR #91/#92/#93 已开（均 `Refs #86`），远端 Node22/24 6/6 pass，`MERGEABLE` + `CLEAN`，OPEN 未合并。
+- **证据**：lead 独立复跑（非自报）：prune 3 specs / 64 passed、update 5 specs / 100 passed、deadcode 4 specs / 129 passed；子代理 worktree 内 tsc/lint/build/verify:lib 全过（deadcode 14 specs 451 passed、update 148 相关断言、prune 全量 136 files / 2373 passed）；`gh pr checks/view` 实查；Issue #86 已同步 8 条进度留言（含启动/审计/基线/所有权/阶段 1 验货×3/开 PR/CI 绿/阶段 2 派发/心跳×3/prune 验货/update 验货/阶段 2 CI 绿）。
+- **没做**：未合并任一 PR（等维护者决定合并顺序；建议先合阶段 1 三行为 PR 再合阶段 2，#90 记忆可随同）；soak `NOT_RUN`；ARCHITECTURE.md:853 过时待文档轮（子代理未碰 docs）；`refactor/issue-86/doc-drift` 空分支仍待 ChatGPT 认领；未碰 live/重启/force-push/tag。
+- **下一步**：维护者一句话定七 PR 合并顺序 → lead 按序跟进（如需 rebase 则逐个小步处理）→ 合入后进文档轮（doc-drift + ARCHITECTURE:853 + 记忆收尾）；soak 另行安排。
+
+## 2026-12-02 — Issue #86 阶段 1 交接（三 PR CI 全绿，未合并，等维护者定夺）
+
+- **From:** lead · **To:** lead/维护者（下一轮）
+- **做了什么**：阶段 0 三路只读审计收齐（audit-a/b/c 落 `.session-stage/refactor-issue-86/`，gitignored）；阶段 1 三个修复分支独立 worktree 并行、各守文件所有权：budget（`workflow-budget-replan` @ `78877868`）/ locks+cycles（`persistence-locks-cycles` @ `0a3f34c1`）/ run（`run-cancel-delivery` @ `dcf69bb0`，含 4 commits）；三分支已 push，PR #87/#88/#89 已开（均 `Refs #86`），远端 Node22/24 6/6 pass（#87 1m41s/1m21s、#88 1m37s/1m36s、#89 1m47s/1m31s），`MERGEABLE` + `CLEAN`，OPEN 未合并。
+- **证据**：lead 独立复跑（非自报）：budget 4 specs / 86 passed、locks 3 specs / 38 passed、run 5 specs / 31 passed；子代理 worktree 内 tsc/lint/build/verify:lib 全过（locks 全量 137 files / 2367 passed）；`gh pr checks` + `gh pr view` 实查记录在 checkpoint；Issue #86 已同步 5 条进度留言（含启动/审计/基线/所有权/验货/开 PR/CI 绿）。
+- **没做**：未合并任一 PR（等维护者决定）；soak `NOT_RUN`（fork profile 真机跑另行安排）；记忆 STATE 已落本轮首行，VALIDATION/DECISIONS 未动（等合入后再记门禁结论）；`refactor/issue-86/doc-drift` 空分支已建待 ChatGPT 认领；未碰 live/重启/force-push/tag。
+- **下一步**：二选一——（A）维护者合 #87/#88/#89 后进入阶段 2（剩余 P2/P3：fold 三倍、redact 债、records 债、replan 死写、maxActiveRuns 死常量、update-surface 回滚、checkpoint 种子/prune 等）；（B）先等 doc-drift 认领结果再排阶段 2。无论哪条，阶段 2 每块仍独立分支 + worktree + 小 PR + lead 复跑 + CI 绿才报。
+
 ## 2026-11-30 — 外部子代理活跃会话缓存修复交接（PR #55）
 
 - **状态**：PR #55 `fix(progress): retain live parent run state under cache pressure`，分支 `fix/retain-live-external-run-state`，代码与产物验证 head `1a2321f811653200704472b86643dfec8df41d70`；后续提交只补证据与交接文档，不改实现和 lib；open、mergeable、未合并。
