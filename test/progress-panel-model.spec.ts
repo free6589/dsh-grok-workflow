@@ -909,7 +909,7 @@ describe('the three-step bar of a task, and the three acceptance frames of the r
   })
 
   it('does not mark acceptance complete while any required frame is missing or failed', () => {
-    const completedWithoutScreens = graphOf(doneRun())
+    const completedWithoutScreens = graphOf(finishedRun())
     expect(boxOf(completedWithoutScreens, 'accept').state).toBe('pending')
 
     const failedLedger = graphOf(checksRun())
