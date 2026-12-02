@@ -4,7 +4,7 @@
  * This module is the only place that connects the checkpoint schema
  * (`./schema.js`) and its atomic writer (`./writer.js`) to a live run started
  * through `ctx.workflowEngine.start` and to the plugin's disposal path. It owns
- * four obligations, and nothing else:
+ * five obligations, and nothing else:
  *
  * 1. **Periodic checkpoints.** While a run is live, one host timer rewrites the
  *    run's checkpoint file on a fixed interval. The timer is `unref()`ed, so a
@@ -28,6 +28,11 @@
  *    is not one of {@link HOST_ROLES planner, worker, verifier, supervisor, synthesizer} is
  *    dropped rather than given a label. Wiring never calls `agent()` and never
  *    starts a model turn: it costs zero model calls and adds zero roles.
+ * 5. **Bounded retention.** The first adopted run in a process sweeps its own
+ *    checkpoint directory once (`pruneCheckpoints`), removing only files past
+ *    the retention window and temporary files a crashed write left behind. The
+ *    sweep is fire-and-forget, warned-once and narrower than the resume window
+ *    it must never undercut, so tidying cannot cost a run its seed or its start.
  *
  * What wiring deliberately does NOT do:
  * - It never touches the engine. It subscribes to the observe-only
@@ -84,7 +89,7 @@ import type {
   CheckpointWatchdog,
   WorkflowCheckpoint,
 } from './schema.js'
-import { checkpointFileName, readCheckpoint, writeCheckpoint } from './writer.js'
+import { checkpointFileName, pruneCheckpoints, readCheckpoint, writeCheckpoint } from './writer.js'
 
 /* ------------------------------------------------------------------ *
  * Bounds and host vocabulary
@@ -120,6 +125,20 @@ export const CHECKPOINT_WIRING_LIMITS = {
    * 5 minutes.
    */
   staleAfterMs: { min: 1_000, max: 86_400_000, default: 120_000 },
+  /**
+   * How old a checkpoint may be and still be replayed as a resume seed.
+   *
+   * This is the window, and it answers a question neither `staleAfterMs` nor
+   * retention answers: `staleAfterMs` only asks whether a `running` file may
+   * still be owned by a live process (seconds to a day), while retention
+   * (`CHECKPOINT_PRUNE_LIMITS.retainMs` in `./writer.ts`, 30 days) only asks when
+   * a file may be deleted. A crash is worth continuing for a week — days later
+   * the code, the branch and the request have moved on, and replaying its seed
+   * would tell a fresh run to re-drive work nobody asked for any more.
+   * Deliberately narrower than retention, so a file the scan accepts is never one
+   * the sweep is about to delete.
+   */
+  resumeAgeMs: { min: 3_600_000, max: 2_592_000_000, default: 604_800_000 },
   /**
    * Files the synchronous status reader parses per call, newest mtime first.
    *
@@ -177,6 +196,18 @@ export function checkpointDir(options: CheckpointDirectoryOptions = {}): string 
 export function checkpointFile(runId: string, options: CheckpointDirectoryOptions = {}): string {
   return join(checkpointDir(options), checkpointFileName(runId))
 }
+
+/**
+ * Checkpoint directories this process has already swept.
+ *
+ * Retention is housekeeping, not a per-run duty: one sweep per directory per
+ * process takes the cost off the run path entirely while still reclaiming disk on
+ * the next start. Bounded, and cleared when full, so a test process or a
+ * long-lived one that points at many directories cannot grow it without limit;
+ * clearing only costs one extra listing.
+ */
+const prunedDirectories = new Set<string>()
+const PRUNED_DIRECTORY_MEMORY = 8
 
 /**
  * Read the freshest readable checkpoint synchronously.
@@ -427,6 +458,18 @@ function boundedStaleness(value: number): number {
   return Math.min(CHECKPOINT_WIRING_LIMITS.staleAfterMs.max, Math.max(CHECKPOINT_WIRING_LIMITS.staleAfterMs.min, Math.trunc(value)))
 }
 
+/**
+ * Clamp how old a checkpoint may be and still seed a run.
+ *
+ * Its own bounds (1 h .. 30 d) for the same reason as {@link boundedStaleness}:
+ * the window answers a question about a finished run, not about a live one, so it
+ * must not inherit either the write interval or the staleness range.
+ */
+function boundedResumeAge(value: number): number {
+  if (!Number.isFinite(value)) return CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default
+  return Math.min(CHECKPOINT_WIRING_LIMITS.resumeAgeMs.max, Math.max(CHECKPOINT_WIRING_LIMITS.resumeAgeMs.min, Math.trunc(value)))
+}
+
 /** One resumable checkpoint found on disk, with the decision it produced. */
 export interface ResumableCheckpoint {
   /** Absolute path of the checkpoint file that answered `resume`. */
@@ -448,6 +491,12 @@ export interface FindResumableOptions extends ResumeOptions, CheckpointDirectory
   /** Only consider checkpoints recorded for this session; others belong to other chats. */
   sessionId?: string
   logger?: CheckpointLogger
+  /**
+   * How old (by file mtime) a checkpoint may be and still seed a run. Defaults to
+   * {@link CHECKPOINT_WIRING_LIMITS.resumeAgeMs}; a non-finite value falls back to
+   * that default, and a finite one is clamped into the documented range.
+   */
+  maxResumeAgeMs?: number
   /**
    * Filesystem access for the scan. Production passes nothing (real `readdir`
    * + `stat`, same as the recorder's writer). Tests pass a stub or an empty
@@ -495,19 +544,24 @@ const realLister: CheckpointLister = {
  * Read-only and fail-closed: an unreadable directory, a torn file, a
  * version the schema no longer accepts, or a file whose checksum no longer
  * matches is skipped, never thrown — the absence of a usable checkpoint is a
- * normal answer ("start fresh"), not a failed start. `completed` and `wait`
- * files are skipped in the same pass: there is nothing to re-drive, or the
- * writer may still be alive.
+ * normal answer ("start fresh"), not a failed start.
  *
  * Files are read newest-first (by mtime, then by name for a stable order), and
- * the first `resume` wins, so a run that crashed yesterday restarts from its
- * freshest unfinished state rather than its oldest one. When `sessionId` is
- * given, files recorded for other sessions are skipped: one chat's crash must
- * never seed another chat's run. A file with no recorded session (older
- * builds did not write one) is skipped when a session filter is active, for
- * the same reason.
+ * the answer is decided by the **newest readable file that belongs to this
+ * session**: `resume` replays its seed, and anything else (`completed`, `wait`,
+ * nothing left to re-drive) ends the scan. Stepping past a finished run to an
+ * older unfinished file would replay a seed whose outage is already over, on
+ * every later run of the chat — the failure this rule exists to prevent. A file
+ * older than {@link CHECKPOINT_WIRING_LIMITS.resumeAgeMs} is history and is not
+ * replayed at all.
  *
- * @param options - checkpoint directory (`dir`), clock and staleness overrides.
+ * When `sessionId` is given, files recorded for other sessions are skipped: one
+ * chat's crash must never seed another chat's run, and another chat's newer file
+ * must not end this chat's scan. A file with no recorded session (older builds
+ * did not write one) is skipped when a session filter is active, for the same
+ * reason.
+ *
+ * @param options - checkpoint directory (`dir`), clock, staleness and window overrides.
  * @returns the newest resumable checkpoint, or `undefined` when there is none.
  */
 export async function findResumableCheckpoint(
@@ -575,7 +629,23 @@ async function scanDirectory(
   )
   const logger = options.logger
   const sessionId = options.sessionId
+  const resumeAgeMs = boundedResumeAge(options.maxResumeAgeMs ?? CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default)
+  const now = options.now ?? Date.now()
+  let windowNoted = false
   for (const candidate of withTime) {
+    // The window: a file older than this describes an outage that is over. It is
+    // the coarse half of the stale-seed guard — the newest-file rule below is the
+    // precise half — and it is what stops a lone months-old crash from seeding
+    // every later run of the same chat.
+    if (now - candidate.mtimeMs > resumeAgeMs) {
+      if (!windowNoted) {
+        windowNoted = true
+        logger?.info?.(
+          `checkpoint ${basename(candidate.path)} is older than the ${resumeAgeMs} ms resume window and was not replayed`,
+        )
+      }
+      continue
+    }
     let checkpoint: WorkflowCheckpoint
     try {
       checkpoint = await readCheckpoint(candidate.path)
@@ -590,7 +660,13 @@ async function scanDirectory(
       if (checkpoint.run.sessionId !== sessionId) continue
     }
     const decision = resumeDecision(checkpoint, options)
-    if (decision.action !== 'resume') continue
+    if (decision.action !== 'resume') {
+      // The newest readable checkpoint for this session has the final word.
+      // Stepping past a `completed` file to an older unfinished one is exactly
+      // how a finished run's seed used to be replayed on every later run of the
+      // chat; the older file is history, not a pending outage.
+      return undefined
+    }
     logger?.info?.(
       `resuming from ${basename(candidate.path)} (${decision.unfinished.length} unfinished task(s)): ${decision.reason}`,
     )
@@ -776,6 +852,22 @@ export interface CheckpointRecorderOptions {
   /** Timer seam. Defaults to `setInterval`/`clearInterval`. */
   schedule?: (fn: () => void, ms: number) => unknown
   cancelSchedule?: (handle: unknown) => void
+  /**
+   * Whether the first adopted run sweeps expired checkpoints out of its own
+   * directory. Defaults to `true`; `false` is the seam for a caller that wants
+   * the files kept (a suite inspecting a directory, an operator archiving runs).
+   * The sweep is conservative and never deletes a recent file — see
+   * {@link pruneCheckpoints}.
+   */
+  prune?: boolean
+  /**
+   * The resume window the sweep's count cap must respect, matching what a
+   * caller passes to `findResumableCheckpoint` (`maxResumeAgeMs` there).
+   * Defaults to {@link CHECKPOINT_WIRING_LIMITS.resumeAgeMs} — the window the
+   * scanner itself uses — so a sweep can never delete a checkpoint the scan
+   * would still replay, whatever the directory count.
+   */
+  maxResumeAgeMs?: number
 }
 
 type EngineEventName = 'workflow/start' | 'workflow/phase' | 'workflow/log' | 'workflow/agent-start' | 'workflow/agent-end' | 'workflow/end'
@@ -1397,6 +1489,50 @@ export function createCheckpointRecorder(options: CheckpointRecorderOptions): Ru
     return write(false)
   }
 
+  /**
+   * One conservative retention sweep, once per directory per process, off the
+   * run path.
+   *
+   * Runs after the timer is armed so nothing the run awaits waits for a disk
+   * listing, and every failure is a warning: keeping the directory tidy must
+   * never be able to break the work it tidies. `prune: false` turns it off for
+   * this recorder. The sweep removes files past the retention window and
+   * abandoned temporary files, and — only when the directory is over its count
+   * cap — checkpoints past the resume window, which it is handed here: the
+   * window the resume scanner (`findResumableCheckpoint`) would apply, passed
+   * through `boundedResumeAge` so the sweep and the scan cannot drift apart. A
+   * checkpoint inside the resume window therefore survives the cap, whatever
+   * the directory count.
+   */
+  const pruneInBackground = (): void => {
+    if (options.prune === false) return
+    let dir: string
+    try {
+      dir = checkpointDir(directoryOptions)
+    } catch (error) {
+      logger.warn(`checkpoint prune skipped: ${redactError(error)}`)
+      return
+    }
+    if (prunedDirectories.has(dir)) return
+    if (prunedDirectories.size >= PRUNED_DIRECTORY_MEMORY) prunedDirectories.clear()
+    prunedDirectories.add(dir)
+    const resumeWindowMs = boundedResumeAge(options.maxResumeAgeMs ?? CHECKPOINT_WIRING_LIMITS.resumeAgeMs.default)
+    void pruneCheckpoints({ dir, resumeAgeMs: resumeWindowMs }).then((result) => {
+      if (result.error !== undefined) {
+        logger.warn(`checkpoint prune of ${result.dir} failed: ${result.error}`)
+        return
+      }
+      if (result.removed.length > 0) {
+        logger.info?.(`checkpoint prune removed ${result.removed.length} expired file(s) from ${result.dir}`)
+      }
+      for (const failure of result.failed) {
+        logger.warn(`checkpoint prune could not remove ${basename(failure.path)}: ${failure.reason}`)
+      }
+    }).catch((error: unknown) => {
+      logger.warn(`checkpoint prune failed: ${redactError(error)}`)
+    })
+  }
+
   const adopt = (run: CheckpointRunHandle): void => {
     if (wiring.disposed) return
     const id = typeof run?.id === 'string' || typeof run?.id === 'number' ? String(run.id).trim() : ''
@@ -1418,6 +1554,7 @@ export function createCheckpointRecorder(options: CheckpointRecorderOptions): Ru
     warnLimitContract(id)
     if (options.state !== undefined) registerCheckpointRecorder(options.state, recorder)
     armTimer()
+    pruneInBackground()
   }
 
   const finish = async (outcome: CheckpointFinish = {}): Promise<CheckpointWriteOutcome | undefined> => {
