@@ -1,3 +1,10 @@
+## 2026-12-02 — 三 PR 落地记录补齐 + 已合分支清棚（memory-hygiene，`docs/memory-closeout-3pr`，Refs #86）
+
+- **From:** memory-hygiene · **To:** lead / 维护者（下一轮）
+- **做了什么**：① 补齐 #96/#97/#94 三笔已合记录（merge commit `ce7df1a0` / `97929eec` / `a168e3c0`，主线 CI run `46815027115` success）；② 确认三条分支 tip 都是 `origin/main` 祖先（`git merge-base --is-ancestor` 各一次，删除前复验）后删本地 + 远端分支，`git worktree prune -v` 清掉 20 条失效 worktree 登记；③ 只读核对剩 8 个 OPEN PR 的 HEAD / 可合状态 / CI。
+- **证据**：`git merge-base --is-ancestor` ×3 全 true；`gh pr view 94/96/97 --json state,mergeCommit` 三条 `MERGED`；`gh run view 46815027115` = `completed/success`（Node 22 05:09:34Z→05:11:01Z、Node 24 05:09:34Z→05:10:54Z）；`git branch -d` + `git push origin --delete` 六行输出（三本地 + 三远端 `[deleted]`）；`git branch -r | grep -E "soak-|doc-drift"` 零行；`git worktree list` 现两条（主树 + `.agents/worktrees/fix-resume-reuse`）；`gh pr list --state open` 八条全 `MERGEABLE`/`CLEAN` 且 Node 22/24 全 `SUCCESS`。逐条命令与读数见 `VALIDATION.md` 同日条目。
+- **没做**：未合任何 PR（8 个仍 OPEN）；未碰 `src/**` / `lib/**`；未 force-push、未动 tag、未 publish、未碰 live `~/.dsh`、未重启 3080；未发 Issue 评论。点名的三个 worktree 目录**早已不存在**，故 `git worktree remove` 未执行、由 prune 一并清掉（不是跳过）。
+- **下一步**：维护者按建议顺序合 8 个 PR（#93→#91→#92→#87→#88→#89→#85→#90），**#90 与本记忆 PR 同改 `STATE.md` / `HANDOFF.md` 首行，后合者需 rebase**（纯前置插入，机械解冲突）；#95 另计——CI 双 FAILURE，需先修再谈合并。
 ## 2026-12-02 — Issue #86 独立审查交接（reviewer-s2 有条件可合，等维护者二选一）
 
 - **From:** reviewer-s2（只读）+ lead 汇总 · **To:** 维护者（下一轮）

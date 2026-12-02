@@ -10468,3 +10468,30 @@ Safari/WebKit: `NOT_RUN` — no local engine, `playwright install webkit` needs 
 这一轮的教训接着上一条：上一轮把理由挂在「它不可能在跑」上，这一轮把理由挂在「跑着就一定有告警」上 ——
 两个都是假前提。记录器对写失败的处理是有限次重试后放弃，放弃以后不再发声；30 天规则能成立，靠的是续跑窗口
 这条与 run 死活无关的判据，而不是任何关于告警的假设。
+
+## 2026-12-02 — #96/#97/#94 落地核对 + 已合分支清棚 + 8 个 OPEN PR 只读复核（`docs/memory-closeout-3pr`，memory-hygiene 执行）
+
+| state | command / evidence | result |
+| --- | --- | --- |
+| 起点 | `git status --short --branch` + `git log --oneline -15` + `git worktree list`（主树 `/home/fish/projects_mine/dsh-grok-workflow`） | 仅 `## main...origin/main`，无改动；`HEAD` 首行 `a168e3c0 Merge pull request #94`；20 条 worktree 登记全带 `prunable`（目录已不在）`CONFIRMED` |
+| 三 PR 状态 | `gh pr view 94/96/97 --json number,state,mergedAt,mergeCommit,headRefName,url,title` | 三条均 `MERGED`：#96 `ce7df1a0`（05:07:15Z，`fix/soak-A-task-panel`）、#97 `97929eec`（05:08:08Z，`fix/soak-B-house-rules`）、#94 `a168e3c0`（05:09:29Z，`refactor/issue-86/doc-drift`）`CONFIRMED` |
+| 主线含其提交 | `git fetch origin --prune` + `git merge-base --is-ancestor <merge> origin/main` ×3 | `ce7df1a0` / `97929eec` / `a168e3c0` 三条全 `ANCESTOR-of-origin/main`；`git rev-parse origin/main` = `a168e3c0d05e26839c3d80267827043f0ced8515` `CONFIRMED` |
+| 主线 CI | `gh run list --branch main --limit 5` + `gh run view 46815027115 --json conclusion,headSha,jobs` | run `46815027115`（head `a168e3c0`）`completed/success`；Node 22 `success` 05:09:34Z→05:11:01Z、Node 24 `success` 05:09:34Z→05:10:54Z；前两笔 `ce7df1a0`→run `46814760410`、`97929eec`→run `46814865119` 亦 success `CONFIRMED` |
+| 删前复验 | 对三条分支名（非 SHA）各跑一次 `git merge-base --is-ancestor <branch> origin/main` | `fix/soak-A-task-panel`（05e61235）、`fix/soak-B-house-rules`（83c547a8）、`refactor/issue-86/doc-drift`（fa79fb06）全 `MERGED-INTO-main` `CONFIRMED` |
+| 删本地 | `git branch -d fix/soak-A-task-panel fix/soak-B-house-rules refactor/issue-86/doc-drift` | `Deleted branch … (was 05e61235 / 83c547a8 / fa79fb06)`；用 `-d` 而非 `-D`，未合分支会被拒，三条均通过即等于合入复验 `CONFIRMED` |
+| 删远端 | `git push origin --delete fix/soak-A-task-panel fix/soak-B-house-rules refactor/issue-86/doc-drift` | 输出三行 `- [deleted]`；随后 `git branch -r \| grep -E "soak-\|doc-drift"` 零行 `CONFIRMED` |
+| 清棚 | `git worktree prune -v` | 移除 20 条失效登记（`wt-c1-28`、`wt-pr41-71/72/73/74` 及 `-merged`/`-r2` 系列、`wt-issue86-budget/locks/run/workflow-dead-code/checkpoint-prune/update-rollback/doc-drift`、`wt-soak-A`、`wt-soak-B`），逐条报 `gitdir file points to non-existent location` `CONFIRMED` |
+| 清棚口径 | 任务点名 `.tmp/wt-soak-A`、`.tmp/wt-soak-B`、`.tmp/wt-issue86-doc-drift` | `ls -la .tmp/` → `No such file or directory`：三个目录（连同整个 `.tmp/`）**早已不存在**，`git worktree remove` 无对象可删，故改由 `prune` 清登记；不是跳过、不是失败 `CONFIRMED` |
+| 清棚后 | `git worktree list` + `git branch` | 两条：主树 `a168e3c0 [main]` 与 `.agents/worktrees/fix-resume-reuse` `fe6d6313`；本地分支剩 17 条，三条目标分支已不在 `CONFIRMED` |
+| 八 PR 只读复核 | `gh pr list --state open --json number,headRefOid,mergeable,mergeStateStatus,statusCheckRollup` | #85 32e45d95 / #87 78877868 / #88 0a3f34c1 / #89 dcf69bb0 / #90 e5d2b83c / #91 edc73d00 / #92 75e71fca / #93 1fd63f95：八条全 `MERGEABLE` + `CLEAN`，Node 22 与 Node 24 全 `SUCCESS`（非 pending、非 neutral）`CONFIRMED` |
+| 八 PR 落后度 | 逐条 `git rev-list --count <head>..origin/main` / `origin/main..<head>` | 八条一致 `behind=12`；`ahead`：#85 6、#87 1、#88 1、#89 4、#90 3、#91 3、#92 3、#93 4 `CONFIRMED` |
+| 八 PR 交集 | 逐条 `gh pr view <n> --json files` 取改动路径 | `src/**` 两两零交集（`src/replan.ts`+`script-parts/main.ts`、`taskboard/store.ts`+`types.ts`、`dispatcher/session.ts`+`run.ts`、`checkpoint/wiring.ts`+`writer.ts`、`update-surface.ts`+三个 client 片段、`config/guardian/records/redact.ts`、`docs/ARCHITECTURE.md`+README、纯记忆）；`lib/**` 亦逐文件不相交 `CONFIRMED`（只比了路径，未比内容） |
+| 记忆文件冲突面 | `git show e5d2b83c -- docs/knowledge/STATE.md docs/knowledge/HANDOFF.md` | #90 在 `STATE.md:1` 与 `HANDOFF.md:1` **前置插入**（`@@ -1,3 +1,4 @@` / `@@ -1,3 +1,11 @@`）；本记忆 PR 同位置前置插入，两者必然在首行相撞——后合者需 rebase，冲突是机械的 `CONFIRMED` |
+| 范围外发现 | `gh pr list` 多出第 9 条 | #95 `fix/acceptance-gates-and-supervisor-state` @ `d74a28cb`：`MERGEABLE` 但 `mergeStateStatus=UNSTABLE`，Node 22 / Node 24 双 `FAILURE`（run `46781177778`）。不在这 8 个之内，**不能并入「全绿可合」口径** `CONFIRMED` |
+| stash 现状 | `git stash list` | 空。旧记忆多处记「stash 三条原位」（`foreman-stash` / `entry-guard-hold-…` / `entry-guard-temp-hold-…`），现已不在；谁清的 `HYPOTHESIS`，本轮未追 `CONFIRMED` |
+| 未做 | `npm run typecheck` / `lint` / spec / `npm run ci` | `NOT_RUN`：本 PR 只改 `docs/knowledge/**` 三份记忆，无 `src/`、无 `lib/`、无测试改动；门禁由远端 CI（Node 22 + 24）代跑，结果见本 PR 的 checks |
+| 未做 | 合并、真机 soak、Issue 评论 | `NOT_RUN`：合并归维护者；纯文档无运行时可观测面；按要求只回报不发 Issue 评论 |
+
+这一轮的边界要写清：**「目录没了」不等于「worktree 删掉了」**。三个点名棚子的目录在上一轮收尾时已被清空，
+`git worktree list` 里仍留着登记，`prunable` 标的就是这个状态；`git worktree remove` 对着不存在的路径只会报错，
+真正收尾的动作是 `prune`。把「跑过 remove」写成「已删棚」会是假账，所以这里记成「目录早已不在 + prune 清登记」。
