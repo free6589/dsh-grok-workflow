@@ -727,3 +727,189 @@ describe('chat task list: the node producer folds this plugin\'s records', () =>
     expect(warnings.join('\n')).toContain('chat node producer could not be registered')
   })
 })
+
+/**
+ * The wiring that makes the producer reach a live composition.
+ *
+ * The block above drives the Definition in isolation, and the mount tests above drive
+ * `mount()` with a conversation face handed in by the test itself. Neither says the
+ * *shell* ever hands one over. That is where the defect lived: the panel is mounted from
+ * the `uiWorkspace` fiber, the registry arrives on the `uiConversation` fiber, and the two
+ * land independently — in the shipped composition the workspace one usually lands first.
+ * A panel mounted before the registry existed has no producer for the life of the page,
+ * the chat draws no run block, and every test that only drives `mount()` stays green.
+ *
+ * These drive `apply()` with a context whose `inject` seam runs the callbacks the way
+ * Cordis does, so they see what really gets registered.
+ */
+describe('chat task list: the shell hands the panel its producer', () => {
+  /** A `ctx` shaped like the one `apply()` walks: slots, config form, nested inject. */
+  function shellContext(options: { workspace?: boolean, conversation?: boolean, failProducer?: boolean } = {}) {
+    const slots: Array<{ options: Record<string, unknown>, disposed: boolean }> = []
+    const registrations: Array<Record<string, unknown>> = []
+    const warned: string[] = []
+    /** The disposers each injection handed back, in the order the scopes were entered. */
+    const scopeDisposers: Array<{ deps: string[], dispose: () => void }> = []
+    const face = {
+      subscribe: () => () => {},
+      getSnapshot: () => ({ status: 'ready', view: { namespaces: [{ ns: 'grok-workflow', value: { roles: {} } }] } }),
+      ensure: async () => undefined,
+    }
+    const workspace = { openSession: () => {} }
+    const conversation = {
+      events: {
+        register: (definition: Record<string, unknown>) => {
+          if (options.failProducer === true) throw new Error('duplicate kind')
+          registrations.push(definition)
+          return () => { registrations.splice(registrations.indexOf(definition), 1) }
+        },
+      },
+      views: { register: () => () => {} },
+    }
+    const sessions = { binding: () => undefined, subagentAddress: () => undefined }
+    const ctx = {
+      effect: (fn: () => unknown) => {
+        const dispose = fn()
+        return typeof dispose === 'function' ? dispose : () => {}
+      },
+      // Cordis' seam: the callback runs only once every requested service is present.
+      inject: (deps: string[], callback: (scope: Record<string, unknown>) => unknown) => {
+        // The locale fiber is not part of what these tests read, and `apply` remounts the
+        // panel from inside it as well; leaving it out keeps one arrival path per test.
+        if (deps.includes('locale')) return {}
+        const scope: Record<string, unknown> = {}
+        if (deps.includes('uiWorkspace') && options.workspace !== false) scope['uiWorkspace'] = workspace
+        if (deps.includes('uiConversation') && options.conversation !== false) {
+          scope['uiConversation'] = conversation
+          scope['sessions'] = sessions
+        }
+        if (!deps.every(dep => scope[dep] !== undefined)) return {}
+        // `apply` opens one nested fiber inside this callback (the tab's optional
+        // `conversation` face); it is not what these tests read, so it stays empty.
+        const result = callback({ ...scope, inject: () => ({}) })
+        const dispose: unknown = result
+        if (typeof dispose === 'function') scopeDisposers.push({ deps, dispose: dispose as () => void })
+        return result === undefined ? {} : result
+      },
+      configForms: {
+        describe: () => face,
+        whileServed: (_ns: string[], fn: () => unknown) => {
+          const dispose = fn()
+          return typeof dispose === 'function' ? dispose : () => {}
+        },
+        get: () => ({ mutate: async () => true }),
+      },
+      slots: {
+        inject: (_name: string, fn: () => unknown) => fn(),
+        register: (options: Record<string, unknown>) => {
+          const entry = { options, disposed: false }
+          slots.push(entry)
+          return () => { entry.disposed = true }
+        },
+      },
+    }
+    const warn = console.warn
+    console.warn = (...args: unknown[]) => { warned.push(args.map(String).join(' ')) }
+    return {
+      ctx,
+      slots,
+      registrations,
+      warned,
+      scopeDisposers,
+      restore: () => { console.warn = warn },
+      liveSlots: () => slots.filter(entry => !entry.disposed),
+    }
+  }
+
+  /**
+   * This bundle's producer registrations of one Definition kind.
+   *
+   * The registry is shared: the progress tab registers its own `grok-progress-run`
+   * Definition through the same `events.register`, so a bare count would read the tab's
+   * contribution as the panel's.
+   */
+  function producers(harness: ReturnType<typeof shellContext>, kind: string) {
+    return harness.registrations.filter(definition => definition['kind'] === kind)
+  }
+
+  /** The live `conversation.chat.node` entry for the run block, if one is mounted. */
+  function panelSlot(harness: ReturnType<typeof shellContext>) {
+    return harness.liveSlots().find(entry => entry.options['name'] === 'conversation.chat.node'
+      && entry.options['key'] === panel.nodeKind)
+  }
+
+  it('registers the producer when the conversation face is present', () => {
+    const harness = shellContext()
+    try {
+      bundle.apply(harness.ctx)
+      const produced = producers(harness, panel.definitionKind)
+      expect(produced, 'the run-block producer reaches the registry').toHaveLength(1)
+      expect(produced[0]).toBe(panel.definition)
+      expect(panel.definition.kind).toBe(panel.definitionKind)
+      // And the renderer is mounted under the kind the producer emits, or the two halves
+      // never meet and the chat draws nothing for the run.
+      expect(panelSlot(harness), 'the renderer is mounted for the emitted kind').toBeDefined()
+      expect(panel.nodeKind).toBe('workflow-run')
+    } finally {
+      harness.restore()
+    }
+  })
+
+  it('mounts the renderer without a producer when there is no conversation face', () => {
+    // A composition with a workspace but no `uiConversation`: the shadow renderer still
+    // earns its place (it fixes the openable rows of a stock-produced node), and the only
+    // loss is this plugin's own run block. Nothing throws, nothing is claimed.
+    const harness = shellContext({ conversation: false })
+    try {
+      expect(() => bundle.apply(harness.ctx)).not.toThrow()
+      expect(producers(harness, panel.definitionKind)).toHaveLength(0)
+      expect(panelSlot(harness), 'the renderer is still mounted').toBeDefined()
+    } finally {
+      harness.restore()
+    }
+  })
+
+  it('mounts neither when no workspace ever arrives', () => {
+    // The panel is a workspace-fiber registration: without that face there is no session
+    // to open a child into, so it stays out and the producer stays out with it.
+    const harness = shellContext({ workspace: false })
+    try {
+      bundle.apply(harness.ctx)
+      // The tab does not need a workspace, so it may still register its own Definition;
+      // this reads the panel's kind, not the registry count.
+      expect(producers(harness, panel.definitionKind)).toHaveLength(0)
+      expect(panelSlot(harness)).toBeUndefined()
+    } finally {
+      harness.restore()
+    }
+  })
+
+  it('drops the producer when the conversation scope leaves', () => {
+    const harness = shellContext()
+    try {
+      bundle.apply(harness.ctx)
+      expect(producers(harness, panel.definitionKind)).toHaveLength(1)
+      const scope = harness.scopeDisposers.find(entry => entry.deps.includes('uiConversation'))
+      expect(scope, 'the uiConversation scope handed back a disposer').toBeDefined()
+      scope!.dispose()
+      // The registry the producer was registered into is going away: keeping the
+      // registration would leave a disposer belonging to a dead fiber.
+      expect(producers(harness, panel.definitionKind)).toHaveLength(0)
+    } finally {
+      harness.restore()
+    }
+  })
+
+  it('keeps the plugin alive when the registry refuses the producer', () => {
+    // A refusal costs the run block and says so; it must never take the settings page,
+    // the renderer or the switches down with it.
+    const harness = shellContext({ failProducer: true })
+    try {
+      expect(() => bundle.apply(harness.ctx)).not.toThrow()
+      expect(panelSlot(harness), 'the renderer survives the refusal').toBeDefined()
+      expect(harness.warned.join('\n')).toContain('chat node producer could not be registered')
+    } finally {
+      harness.restore()
+    }
+  })
+})
