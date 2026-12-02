@@ -56,3 +56,9 @@
 - 未碰 `src/report.ts`、`src/report-audit.ts`、`src/client/progress-tab.js`、`DESIGN-progress-tab.md`、
   `src/command.ts`、`src/house-rules.ts`、`src/client/task-panel.js`、`docs/knowledge/STATE.md`、`HANDOFF.md`、`main`、其他 PR 分支。
 - 未改 `progress-tab.js`（进度页本身中文无英文，按要求不动）。
+
+## 远端
+
+- 分支 `fix/soak-subsession-toggle`，work commit `24c0d695`，PR #101（`Refs #86`）。
+- CI run `46926837951`：`Node 22` pass（1m24s）、`Node 24` pass（1m40s），conclusion `success`。
+- 排入队列比推送晚约 9 分钟；早于它的 `gh pr checks` 查询返回 "no checks reported"。
