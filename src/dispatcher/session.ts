@@ -23,7 +23,8 @@
  * below). WHY lazy-open instead of a separate `await session.ready()`: there
  * is no second init call for callers to forget; every entry point ensures the
  * board exactly once. Callers must `await` each handle (documented on the
- * methods); concurrent un-awaited handles interleave like any racing writers.
+ * methods); un-awaited concurrent handles are serialized FIFO (W-P2-3), so
+ * the last-issued intent decides against the state the earlier ones wrote.
  *
  * Field placement (no silent drops):
  * - `id`/`title`-on-create/`status`/`owner`/`detail` live on the board — truth.
@@ -138,6 +139,32 @@ export class DispatcherSession implements TaskReader {
   /** Memory overlay for objective/title patches the board cannot store. */
   private readonly overlays = new Map<string, SessionOverlay>()
   private active = false
+  /**
+   * W-P2-3: FIFO chain serializing `handle`/`handleRaw`, one decide-then-apply
+   * at a time.
+   *
+   * WHY: the decision reads the live board and the effect writes it, so two
+   * concurrent intents each decided against stale state and the later write
+   * silently overwrote the earlier one — a same-id create pair both answered
+   * ok while one insert was swallowed, and an intent that depended on a
+   * concurrent create was refused task-missing although the create succeeded.
+   * A single promise chain is the whole mechanism (same shape as loop.ts's
+   * FIFO queue): every entry appends behind the previous one, and a failed
+   * body never poisons the chain because the chain itself is reset to a
+   * resolved promise either way.
+   */
+  private mutex: Promise<void> = Promise.resolve()
+
+  /**
+   * Run `body` after every intent queued before it has finished, success or
+   * failure. The returned promise carries the body's own outcome; the chain
+   * does not, so one refused intent cannot refuse its neighbours.
+   */
+  private serialize<T>(body: () => Promise<T>): Promise<T> {
+    const run = this.mutex.then(body, body)
+    this.mutex = run.then(() => undefined, () => undefined)
+    return run
+  }
 
   constructor(boardDir?: string) {
     this.boardDir = boardDir
@@ -308,22 +335,28 @@ export class DispatcherSession implements TaskReader {
    * already reflects the decision.
    */
   async handle(intent: DispatcherIntent): Promise<DispatcherDecision> {
-    if (!this.active) {
-      const id = 'id' in intent ? intent.id : undefined
-      return {
-        ok: false,
-        op: intent.op,
-        ...(id === undefined ? {} : { id }),
-        code: 'invalid:session-inactive',
-        message: `dispatcher refused ${intent.op}: session is not active (先 start/resume 再记事)`,
+    // The inactive check rides inside the queue: an intent that waited behind
+    // an earlier one is judged against the state it will actually write, and a
+    // stop() that lands while it waits still refuses it instead of letting it
+    // write into a dropped board.
+    return this.serialize(async () => {
+      if (!this.active) {
+        const id = 'id' in intent ? intent.id : undefined
+        return {
+          ok: false,
+          op: intent.op,
+          ...(id === undefined ? {} : { id }),
+          code: 'invalid:session-inactive',
+          message: `dispatcher refused ${intent.op}: session is not active (先 start/resume 再记事)`,
+        }
       }
-    }
-    const board = await this.ensureBoard()
-    const decision = decideIntent(this, intent)
-    if (decision.ok) {
-      await this.applyEffect(decision.effect, board)
-    }
-    return decision
+      const board = await this.ensureBoard()
+      const decision = decideIntent(this, intent)
+      if (decision.ok) {
+        await this.applyEffect(decision.effect, board)
+      }
+      return decision
+    })
   }
 
   /**
@@ -333,23 +366,26 @@ export class DispatcherSession implements TaskReader {
    * verdict writes are refused before anything is touched.
    */
   async handleRaw(raw: Record<string, unknown>): Promise<DispatcherDecision> {
-    if (!this.active) {
-      const op = typeof raw['op'] === 'string' ? (raw['op'] as string) : String(raw['op'])
-      const id = typeof raw['id'] === 'string' ? (raw['id'] as string) : undefined
-      return {
-        ok: false,
-        op,
-        ...(id === undefined ? {} : { id }),
-        code: 'invalid:session-inactive',
-        message: `dispatcher refused ${op}: session is not active (先 start/resume 再记事)`,
+    // Same queue as {@link handle}: one decide-then-apply at a time (W-P2-3).
+    return this.serialize(async () => {
+      if (!this.active) {
+        const op = typeof raw['op'] === 'string' ? (raw['op'] as string) : String(raw['op'])
+        const id = typeof raw['id'] === 'string' ? (raw['id'] as string) : undefined
+        return {
+          ok: false,
+          op,
+          ...(id === undefined ? {} : { id }),
+          code: 'invalid:session-inactive',
+          message: `dispatcher refused ${op}: session is not active (先 start/resume 再记事)`,
+        }
       }
-    }
-    const board = await this.ensureBoard()
-    const decision = decideRawIntent(this, raw)
-    if (decision.ok) {
-      await this.applyEffect(decision.effect, board)
-    }
-    return decision
+      const board = await this.ensureBoard()
+      const decision = decideRawIntent(this, raw)
+      if (decision.ok) {
+        await this.applyEffect(decision.effect, board)
+      }
+      return decision
+    })
   }
 
   /**

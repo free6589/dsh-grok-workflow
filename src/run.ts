@@ -691,6 +691,14 @@ export interface RunWorkflowOptions {
   /** Extra cancellation sources (the tool's exec signal, or the gate's own). */
   signals?: AbortSignal[]
   /**
+   * W-P2-1: with no deadline armed (`timeoutMs: 0`), how long the run waits for
+   * the engine to settle after a caller abort before returning its own
+   * cancelled report. Default {@link DEFAULT_CANCEL_SETTLE_MS}; tests set a
+   * small value to keep the suite fast. Never used when a deadline is armed —
+   * the deadline itself is the bound there.
+   */
+  cancelSettleMs?: number
+  /**
    * The conversation this run may be steered from (L2), or absent for no channel.
    *
    * A mid-run demand (`grok_steer`) is resolved by session id, so the caller — the
@@ -1001,6 +1009,16 @@ export function assertRunCapacity(state: ActiveState, config: ResolvedConfig, ag
   }
 }
 
+/**
+ * W-P2-1: how long a run with no deadline armed (timeoutMs = 0) waits for the
+ * engine to settle after a caller abort. The abort listener has already asked
+ * the engine to cancel; if the engine honours it, the normal cancelled branch
+ * keeps whatever finished. A hung engine must not hang the caller with it, so
+ * past this window the run returns its own cancelled report. Tests override
+ * the window through {@link RunWorkflowOptions.cancelSettleMs}.
+ */
+export const DEFAULT_CANCEL_SETTLE_MS = 15_000
+
 export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutcome> {
   const { ctx, config, state, logger, agent, objective } = options
   if (state.disposed) throw new Error(`${workflowLabel(config)} is unavailable: plugin has been unloaded`)
@@ -1119,6 +1137,23 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     : undefined
   const combined = anySignal([state.controller.signal, timeoutController.signal, ...options.signals ?? []])
   const signal = combined.signal
+  // W-P2-1: the caller's abort as a promise, so the post-start wait can race
+  // the engine result against it even when no deadline is armed (the deadline
+  // promise plays this role when one is). Same ordering rule as the startup
+  // race below: when the deadline also fired, the deadline branch must win, so
+  // a deadline is never misreported as a caller cancellation. The listener is
+  // removed in the outer `finally` with the other abort wiring.
+  let removeCallerAbort: (() => void) | undefined
+  const callerCancelled = new Promise<'cancelled'>(resolve => {
+    const onAbort = (): void => {
+      if (!timedOut) resolve('cancelled')
+    }
+    if (signal.aborted) onAbort()
+    else {
+      signal.addEventListener('abort', onAbort, { once: true })
+      removeCallerAbort = () => signal.removeEventListener('abort', onAbort)
+    }
+  })
   // The category tells a reader who failed: a deadline or a broken engine is
   // infrastructure (a retry may succeed), while a deliberate stop or a report
   // we could not validate is a configuration/runtime problem of ours (G-4).
@@ -1186,6 +1221,11 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     const inFlight = inFlightNow()
     return deliverReport(report, {
       diagnostics: FIXED_SHOW_DIAGNOSTICS,
+      // C-P2-1: the copy language was already read once per run for the panel
+      // naming; the human block used to miss it and fall back to the shipped
+      // zh default, so an en-locale host got a Chinese answer under an English
+      // panel. Same value, same fallback semantics (zh when no preference).
+      lang: namingLanguage,
       ...guard === undefined ? {} : { guard },
       ...inFlight === 0 ? {} : { inFlight },
     })
@@ -1689,7 +1729,54 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     // The deadline wins the race even when the engine keeps working: the caller asked
     // for bounded work and must be told the bound was hit, not left waiting for an
     // engine that ignores `cancel`. With no deadline armed the run simply settles.
-    const raced = deadlineArmed ? await Promise.race([activeRun.result, deadline]) : await activeRun.result
+    //
+    // W-P2-1: "simply settles" used to mean "no matter how long". A caller abort
+    // with no deadline armed raced nothing: the abort listener asked the engine
+    // to cancel, and if the engine never settled its result the caller hung
+    // forever with no report. Now the abort races the result; on an abort the
+    // run waits one bounded window for the engine to settle (so finished work
+    // still reaches the normal cancelled branch) and past the window returns its
+    // own cancelled report. With a deadline armed the deadline race already
+    // bounds everything, so the old path is untouched.
+    const cancelSettleMs = options.cancelSettleMs ?? DEFAULT_CANCEL_SETTLE_MS
+    let raced: 'deadline' | 'cancel-window' | Awaited<typeof activeRun.result>
+    if (deadlineArmed) {
+      raced = await Promise.race([activeRun.result, deadline])
+    } else {
+      const aborted = await Promise.race([
+        activeRun.result.then(() => false as const),
+        callerCancelled.then(() => true as const),
+      ])
+      if (!aborted) {
+        raced = await activeRun.result
+      } else {
+        let settleTimer: ReturnType<typeof setTimeout> | undefined
+        try {
+          const settled = await Promise.race([
+            activeRun.result.then(value => ({ kind: 'settled' as const, value })),
+            new Promise<{ kind: 'window' }>(resolve => {
+              settleTimer = setTimeout(() => resolve({ kind: 'window' }), cancelSettleMs)
+            }),
+          ])
+          if (settled.kind === 'settled') {
+            raced = settled.value
+          } else {
+            // The engine ignored the cancel and the window closed. No result will
+            // ever arrive from it, so this report is the authoritative one — the
+            // caller-abort counterpart of the deadline branch above.
+            const phase = state.unloadedAt !== undefined ? 'Unloaded' : 'Cancelled'
+            const cause = state.unloadedAt !== undefined ? 'unloaded' : 'cancelled'
+            const message = state.unloadedAt !== undefined
+              ? `${workflowLabel(config)} was unloaded while the run was in flight and the engine did not settle within ${cancelSettleMs} ms; finished tasks could not be kept because the engine produced no result, and resending the same request continues from here`
+              : `${workflowLabel(config)} was cancelled by its caller and the engine did not settle within ${cancelSettleMs} ms; no engine report will arrive, so this report is the authoritative result, and resending the same request continues from here`
+            settledStop = 'cancelled'
+            return asReport(phase, message, cause)
+          }
+        } finally {
+          if (settleTimer !== undefined) clearTimeout(settleTimer)
+        }
+      }
+    }
     if (raced === 'deadline') {
       void activeRun.cancel(`workflow deadline exceeded after ${deadlineMs} ms`)
       settledStop = 'cancelled'
@@ -1853,6 +1940,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     }
     for (const off of stopProgressListeners ?? []) off()
     removeStartupAbort?.()
+    removeCallerAbort?.()
     combined.dispose()
     if (run !== undefined) {
       state.runs.delete(run)

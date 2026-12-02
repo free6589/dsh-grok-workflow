@@ -23,7 +23,8 @@
  * below). WHY lazy-open instead of a separate `await session.ready()`: there
  * is no second init call for callers to forget; every entry point ensures the
  * board exactly once. Callers must `await` each handle (documented on the
- * methods); concurrent un-awaited handles interleave like any racing writers.
+ * methods); un-awaited concurrent handles are serialized FIFO (W-P2-3), so
+ * the last-issued intent decides against the state the earlier ones wrote.
  *
  * Field placement (no silent drops):
  * - `id`/`title`-on-create/`status`/`owner`/`detail` live on the board — truth.
@@ -96,6 +97,27 @@ export declare class DispatcherSession implements TaskReader {
     /** Memory overlay for objective/title patches the board cannot store. */
     private readonly overlays;
     private active;
+    /**
+     * W-P2-3: FIFO chain serializing `handle`/`handleRaw`, one decide-then-apply
+     * at a time.
+     *
+     * WHY: the decision reads the live board and the effect writes it, so two
+     * concurrent intents each decided against stale state and the later write
+     * silently overwrote the earlier one — a same-id create pair both answered
+     * ok while one insert was swallowed, and an intent that depended on a
+     * concurrent create was refused task-missing although the create succeeded.
+     * A single promise chain is the whole mechanism (same shape as loop.ts's
+     * FIFO queue): every entry appends behind the previous one, and a failed
+     * body never poisons the chain because the chain itself is reset to a
+     * resolved promise either way.
+     */
+    private mutex;
+    /**
+     * Run `body` after every intent queued before it has finished, success or
+     * failure. The returned promise carries the body's own outcome; the chain
+     * does not, so one refused intent cannot refuse its neighbours.
+     */
+    private serialize;
     constructor(boardDir?: string);
     /** True while the session accepts intents. */
     get isActive(): boolean;
