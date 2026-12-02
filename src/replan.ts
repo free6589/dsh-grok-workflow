@@ -83,6 +83,15 @@ export interface ReplanState {
 
 /** One applied merge, as the report and the panel narrate it. */
 export interface ReplanDecision {
+  /**
+   * Applied rows: the plan version the merge produced (the last applied row's
+   * value equals the report's plan.version). Rejected/none rows changed nothing,
+   * so they cannot claim a plan version: their value is a per-run decision
+   * sequence number — unique per row, never a plan version — and the row's
+   * reason names the plan version the boundary decided at
+   * ("attempt N at plan vM: ..."). The report gate still requires every row's
+   * value to be an integer above 1, which is why the sequence starts at 2.
+   */
   version: number
   wave: number
   decision: 'applied' | 'rejected' | 'none'
