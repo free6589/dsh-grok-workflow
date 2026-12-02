@@ -160,6 +160,16 @@
       let stopPanel
       /** The `uiConversation` + `sessions` faces once injected: the progress tab's data. */
       let progressServices
+      /**
+       * The conversation registry the task panel's chat-node producer registers into.
+       *
+       * Its own binding, not `progressServices.uiConversation`: the panel is mounted under
+       * the *workspace* fiber and the tab under the `uiConversation` fiber, and the two
+       * arrive independently. Reading it here lets `startPanel` mount the producer when the
+       * registry is present and skip it when it is not, without the panel depending on the
+       * tab's lifetime.
+       */
+      let conversationFace
       /** Disposer of the current progress-tab registrations, if any. */
       let stopProgress
       /**
@@ -176,7 +186,7 @@
       const startPanel = () => {
         if (disposed) return
         if (workspace === undefined) return
-        stopPanel = mountPanel(ctx, workspace, i18n)
+        stopPanel = mountPanel(ctx, workspace, i18n, conversationFace)
       }
       /** Drop the current panel registration and mount it again. */
       const restartPanel = () => {
@@ -254,6 +264,7 @@
         if (typeof stopProgress === 'function') stopProgress()
         stopProgress = undefined
         progressServices = undefined
+        conversationFace = undefined
         offerModeSessions(undefined)
         workspace = undefined
       }
@@ -295,6 +306,11 @@
         // plugin that never boots. `status.progressMissing` names the absence on the page.
         ctx.inject(['uiConversation', 'sessions'], (scope) => {
           progressServices = { uiConversation: scope.uiConversation, sessions: scope.sessions }
+          // The task panel's chat-node producer needs the same registry. Two independent
+          // readers of one face, so the panel is remounted here rather than made to wait
+          // for the tab: a composition whose tab never mounts still draws its run block.
+          conversationFace = scope.uiConversation
+          restartPanel()
           // The workflow switch follows the same face for a different reason: it is how a
           // record `/grok off` wrote reaches an already-mounted button. Two readers of one
           // injection, so no second optional dependency is added to the graph.
@@ -323,6 +339,11 @@
             if (typeof stopProgress === 'function') stopProgress()
             stopProgress = undefined
             progressServices = undefined
+            // The registry the panel's producer was registered into is going away: drop the
+            // producer with it, and remount so the panel does not keep a registration whose
+            // disposer belongs to a dead fiber.
+            conversationFace = undefined
+            restartPanel()
             offerModeSessions(undefined)
             // The face that served the tab is gone: say so, so the page does not keep a
             // "mounted" claim about a tab nobody can open.
@@ -374,10 +395,21 @@
       command: UPDATE_COMMAND,
       state: UPDATE_UP_TO_DATE ? 'latest' : 'newer',
     }
-    /** Task panel: the `workflow-run` node renderer this bundle registers in place of the stock one. */
+    /** Task panel: the `workflow-run` node this bundle produces and draws in place of the stock pair. */
     exports.GROK_WORKFLOW_PANEL = {
       NS: PANEL_NS,
       DICT: PANEL_DICT,
+      nodeKind: PANEL_NODE_KIND,
+      definitionKind: PANEL_RUN_DEFINITION,
+      eventNames: {
+        runStart: PANEL_RUN_START_EVENT,
+        agentStart: PANEL_AGENT_START_EVENT,
+        agentEnd: PANEL_AGENT_END_EVENT,
+        runEnd: PANEL_RUN_END_EVENT,
+      },
+      definition: panelRunDefinition,
+      registerDefinition: registerRunDefinition,
+      projectRun: panelProjectRun,
       component: WorkflowRunPanel,
       mount: mountPanel,
       translate: panelTranslate,
