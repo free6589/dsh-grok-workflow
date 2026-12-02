@@ -937,6 +937,14 @@ describe('the figure is drawn from the mermaid text it carries', () => {
     for (const check of hooksOf(waiting, 'data-gw-progress-check')) expect(attr(check, 'data-state')).toBe('pending')
   })
 
+  it('does not show acceptance done when required frames were never run', () => {
+    const page = pageOf(doneRun())
+    const accept = nodesOf(page).find((node) => attr(node, 'data-kind') === 'accept')!
+    expect(attr(accept, 'data-state')).toBe('pending')
+    expect(hooksOf(accept, 'data-gw-progress-check').map((frame) => [attr(frame, 'data-gw-progress-accept-grid'), attr(frame, 'data-state')]))
+      .toEqual([['ledger', 'done'], ['isolated', 'pending'], ['human', 'pending']])
+  })
+
   it('holds acceptance black when the real-machine frame fails, even on a completed run', () => {
     // 真机不过不发版: the run reached `completed`, but the 真机验 frame failed, so the acceptance
     // card is the one place that says nothing ships. The three frames still read in order.
