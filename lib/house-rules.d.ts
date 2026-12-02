@@ -4,18 +4,22 @@
  * The operator's complaint (2026-11-29, requirement §9) is that the switch used to be
  * decoration: turning it on changed nothing the model could see, so a session still had to
  * name `grok_workflow` out loud before multi-step work went through the plugin. The fix is
- * one fixed rule block appended to the user-authored message the model reads, for as long
- * as the switch is on. Turning the switch off removes the rule; the tool is then used only
- * when the user names it.
+ * one fixed rule block the model reads on every request for as long as the switch is on.
+ * Turning the switch off removes the rule; the tool is then used only when the user names it.
  *
- * **Why `agent/pre-step`.** It is the one admission point the Host gives this plugin for a
- * turn's model-facing text (the same seam `src/force-team.ts` uses). A `ctx.systemPrompt`
- * section is registered once at load and cannot read a session's toggle, so it cannot say
- * "on for this conversation, off for that one". The listener therefore appends one text
- * block to every user-authored message of an `enter` decision, and changes nothing else:
- * the message keeps its id, role, source and every existing block byte-for-byte, the batch
- * keeps its length and order, and a session whose switch is off is handed over as the very
- * same decision object.
+ * **Why a prompt section and not `agent/pre-step`.** The first version of this module did
+ * append the rule to the user-authored message the step entered with: the words stayed a
+ * byte-identical prefix, but the message the loop committed — the one written to the session
+ * file — carried nine extra lines, and the transcript showed the operator's own turn with
+ * the plugin's rule glued to it. That contradicts the plugin's standing contract that a user
+ * message reaches the model and the log exactly as the user wrote it, so the append was
+ * wrong even though the intent (one durable rule, per session) was right. A
+ * `ctx.systemPrompt.section` is the Host's own channel for exactly this: registered once at
+ * load, but with `text` as a function it is evaluated at **every** assembly with that
+ * assembly's agent, which is what lets it answer "on for this conversation, off for that
+ * one" without writing a byte into the conversation. Nothing is appended to a message, the
+ * batch is handed over as the very same decision object, and the archived session holds the
+ * operator's words alone.
  *
  * **The rule itself is a router, not an enforcement.** Three self-checks decide whether a
  * request is workflow work (touch things / more than one step / needs acceptance), and the
@@ -25,18 +29,26 @@
  * why `src/external.ts` also watches the session afterwards and records a violation when a
  * foreign child works while the switch is on (see `PROGRESS_VIOLATION` in `src/records.ts`).
  *
- * **A child is not the user.** A delegated session's "user" message is the prompt its parent
- * wrote; appending the rule there would nest the rule under a workflow that already follows
- * it. The listener skips every delegated session, the same rule the narrow heartbeat
- * listener and the forced-team route apply.
+ * **A child is not the user.** A delegated session's prompt is its parent's task text, and
+ * the parent already runs under the rule; a child that carried it too would nest the rule
+ * under the workflow that follows it. The section answers the empty string for every
+ * delegated session, the same rule the narrow heartbeat listener and the forced-team route
+ * apply.
+ *
+ * **Off is silence, and it is silence the model can see nothing of.** A session with no
+ * toggle record, or with `enabled: false`, gets an empty section: the assembled prompt is
+ * the prompt the deployment would have had without this feature, and a section that
+ * renders to nothing is dropped before it reaches a request.
  *
  * @module dsh-grok-workflow/house-rules
  */
 import type { Session } from '@deepseek-ai/dsh-session';
-import type { UserMessage } from '@deepseek-ai/dsh-llm';
 import type { ResolvedConfig } from './types.js';
-/** Language of one injected rule block: the language of the message it rides on. */
-export type HouseRuleLang = 'zh' | 'en';
+import type { NamingLanguage } from './naming.js';
+/** Language of the rule block: one of the two languages this plugin ships copy for. */
+export type HouseRuleLang = NamingLanguage;
+/** Section name of the rule in the assembled system prompt. */
+export declare const HOUSE_RULE_SECTION = "grok-workflow:house-rules";
 /**
  * The fixed rule block, Chinese.
  *
@@ -60,37 +72,36 @@ export declare function houseRuleText(toolName: string, lang: HouseRuleLang): st
  * yet", and the house rules must agree with the switch the user is looking at: a default
  * that says "on" must not silently attach a rule the pill denies. An unreadable session
  * answers false rather than guessing, because injecting a rule into a conversation that
- * never opted in is the mistake this listener cannot undo.
+ * never opted in is the mistake this section cannot undo.
  * @param session - the session whose toggle is read.
  * @returns true only for an explicit per-session `enabled: true`.
  */
 export declare function houseRulesOn(session: Session | undefined): boolean;
 /**
- * The same message with the rule appended as one more text block.
+ * The rule text one assembly should carry, or the empty string for "nothing".
  *
- * A shallow copy whose only difference is the trailing block: identity (`id`, `role`,
- * `source`) and every existing block stay byte-for-byte, so the loop commits this message
- * instead of the one it claimed and the transcript gains no second row.
- * @param message - the claimed user message.
- * @param text - the rule block for that message's language.
- * @returns the message the step should enter with.
+ * Pure on purpose: every input is a parameter, so the policy ("whose session, which
+ * switch, what does the model read") can be pinned without registering a prompt at all.
+ * A session that is a delegated child answers `''` even when its toggle happens to say
+ * on, and an unreadable session answers `''` rather than guessing — the caller logs that
+ * case, because a silent empty rule is a switch that looks on and does nothing.
+ * @param session - the session this assembly belongs to.
+ * @param toolName - the live tool name to name in the rule.
+ * @param lang - language of the block.
+ * @returns the rule block, or `''` when this session carries no rule.
  */
-export declare function withHouseRules(message: UserMessage, text: string): UserMessage;
-/** Payload shape of one `agent/pre-step` dispatch (only the fields read here). */
-export interface HouseRulePayload {
-    agent?: {
-        session?: Session;
-    } | undefined;
-    messages?: UserMessage[] | undefined;
-}
-/** Dependencies of the listener. */
+export declare function houseRuleSectionText(session: Session | undefined, toolName: string, lang: HouseRuleLang): string;
+/** Dependencies of the section registration. */
 export interface HouseRuleInput {
     /**
-     * Host context; only `on` is used. Typed as `unknown` for the same reason the
-     * forced-team listener does: cordis's `on` is a generic overload over its own event map.
+     * Host context; `systemPrompt` is used, plus `get` for the deployment language.
+     * Typed structurally for the same reason the forced-team listener does it: cordis's
+     * `on` and service accessors are generic overloads over the host's own event map, and
+     * the runtime check below is what actually guards them.
      */
     ctx: {
-        on?: unknown;
+        systemPrompt?: unknown;
+        get?: unknown;
     };
     logger: {
         warn(message: string): void;
@@ -101,12 +112,13 @@ export interface HouseRuleInput {
     readConfig?: (() => ResolvedConfig) | undefined;
 }
 /**
- * Install the house-rule listener for the life of the plugin.
+ * Register the house-rule section for the life of the plugin.
  *
  * Always registered: the switch is per-session durable state that can change between
- * turns, so there is no load-time switch that could decide this once. A session whose
- * switch is off (or that never wrote one) is handed the same decision object it proposed,
- * which is what makes "off attaches nothing" observable rather than promised.
+ * turns, so there is no load-time switch that could decide this once. The registration
+ * itself is unconditional and cheap — a session whose switch is off renders the empty
+ * string, which the prompt renderer drops, so "off attaches nothing" is still a fact
+ * about the request rather than a promise.
  * @param input - context, logger and the configuration reader.
  * @returns the disposer cordis already owns.
  */

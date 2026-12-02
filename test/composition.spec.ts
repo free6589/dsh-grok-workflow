@@ -234,10 +234,11 @@ describe('composed pre-step waterfall', () => {
       'dsh-time-context',
       'dsh-tmux-context',
     ]))
-    // The plugin's own four: the narrow heartbeat listener, the forced-team route, the
-    // intake observer and the house rules. Counted on a real context, so "the chain
-    // carries them" is the shipped wiring.
-    expect(listenerCount(harness().ctx)).toBe(listeners.length + 4)
+    // The plugin's own three: the narrow heartbeat listener, the forced-team route and
+    // the intake observer. The house rules are a prompt section, not a listener, so they
+    // are absent here by design. Counted on a real context, so "the chain carries them"
+    // is the shipped wiring.
+    expect(listenerCount(harness().ctx)).toBe(listeners.length + 3)
     expect(listenerCount(harness({ withPlugin: false }).ctx)).toBe(listeners.length)
   })
 

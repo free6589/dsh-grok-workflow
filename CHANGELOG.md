@@ -5,6 +5,12 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+- **家规不再写进你的原话 / The house rules no longer go inside your own message** —
+  开关打开后，那九行家规以前是接在你发的那句话后面一起交给模型的，所以你自己的提问在存档和会话记录里也带着它。
+  现在家规走系统提示通道：模型照样每一轮都看得到三条自查和禁走名单，而你说的话原封不动，存下来也是原话。
+  / With the switch on, the nine rule lines used to ride along with the message you sent, so your own words carried them into the
+  model and into the saved conversation. The rule now travels through the system prompt: the model still sees the three
+  self-checks and the forbidden list on every turn, and what you typed stays exactly as you typed it — in the request and on disk.
 - 旧读新跳过 progress.flow.visit（旧版本读到新记录里不认识的行会跳过该行，不会整页失败；不要指望降级后新功能还能用）。
   / Old builds skip unknown new record rows (progress.flow.visit) instead of failing the read; do not expect new features to work after a downgrade.
 

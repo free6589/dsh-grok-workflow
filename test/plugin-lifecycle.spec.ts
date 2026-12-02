@@ -146,7 +146,10 @@ describe('plugin lifecycle and tool boundary', () => {
     apply(ctx as never, { maxConcurrency: 2 })
     expect(ctx.tool?.name).toBe('grok_workflow')
     expect(ctx.status?.name).toBe('grok_workflow_status')
-    expect(ctx.promptSections).toHaveLength(1)
+    // Two sections: the tool guidance and the house rules. The rule is a prompt section
+    // rather than a rewrite of the user's message (`src/house-rules.ts`), and it renders
+    // empty for a session whose switch is off — this card's sessions write no mode record.
+    expect(ctx.promptSections).toHaveLength(2)
     const started = await ctx.tool!.execute({
       objective: 'do the thing',
       tasks: [callerTask('a')],
