@@ -2,7 +2,7 @@
 
 - **分支**：`fix/soak-D-report-i18n`
 - **base**：`origin/main` = `a168e3c0`
-- **head**：`d2666057`（实现提交 `f9a26be3` + 空提交 `d2666057` 触发 CI）
+- **head**：`6e9acbbd`（实现 `f9a26be3` → 空提交 `d2666057` 触发 CI → 证据 `6e9acbbd`）
 - **PR**：https://github.com/free6589/dsh-grok-workflow/pull/102 （Refs #86，未合并）
 
 ## 问题（CONFIRMED，读码 + 实测渲染）
@@ -40,7 +40,8 @@
 
 ## 远端 CI
 
-- run `46932049963`（`workflow_dispatch`，head SHA `d2666057` = PR head）：**Node 22 与 Node 24 都是 success**，无失败步骤。
+- run `46932740869`（`workflow_dispatch`，head SHA `6e9acbbd` = 最终 PR head）：**Node 22 与 Node 24 都是 success**。
+- run `46932049963`（更早的 `d2666057`）同样双版本 success。
 - 说明：PR checks 面板对 `pull_request` 事件一直没有出现 run（其他分支正常，属平台侧识别问题），
   因此用同一 SHA 上的 `workflow_dispatch` 跑同一套 `.github/workflows/ci.yml` 拿到绿。
 
