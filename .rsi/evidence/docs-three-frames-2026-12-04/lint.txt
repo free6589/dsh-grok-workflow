@@ -1,0 +1,11 @@
+(node:4) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> dsh-grok-workflow@0.13.73 lint
+> oxlint src test --ignore-pattern 'src/client/*.js'
+
+(node:16) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Found 0 warnings and 0 errors.
+Finished in 84ms on 243 files with 96 rules using 6 threads.
+LINT_EXIT=0

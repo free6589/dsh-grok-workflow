@@ -5218,6 +5218,7 @@ spine 为空，pre-fix 形状会进脊柱。
 ## D-175 · 进度页改成**横排分叉**：七层、每张任务卡六环、一轮五验；文本改 `flowchart LR`，用户点「收下这版」那个接受动作整个删掉（2026-11-26，`feat/task-fork`，worktree `.agents/worktrees/feat-task-fork`，基线 `main` 尖端 **`fe6d631`**；**未合、未推、未打 tag、版本仍是 `0.13.53`**）
 
 - **Date:** 2026-11-26
+- **Status:** 两处口径已先后被取代，原文保留作记录：任务卡「六环」由 `D-182`（三步进度条）取代，「一轮五验」由 `D-188`（三格：账面 / 真机 / 用户视角）取代；本条的七层、`flowchart LR`、删掉「收下这版」仍然成立。
 - **Context:** 操作者这一轮的板换掉了 `D-173`（§25）那张竖排步骤树，改画一张**横排**的分叉：
   起点在左、终点在右，中间「规划(分叉) → 任务 1 / 任务 2 … → 每条任务的子任务(横排分支) → 汇合 → 验收」。
   竖排树的问题是它把「一步一节点」当主语，计划任务只是挂在腿下面的小枝；操作者要的是**任务当主语**：
@@ -5684,3 +5685,13 @@ spine 为空，pre-fix 形状会进脊柱。
 
 
 - **D-187 修订：** reducer 的可见状态更新采用 copy-on-write。不能原地修改已经被上一版 view node / builder snapshot 引用的 members 数组、member 对象、images、violations、Map 或 Set；否则先前发出的 snapshot 会在下一条事件后被追溯性改写。汇总定稿后的同稿重交要复制旧成员、撤掉旧定稿标记，再在最新一行标记定稿。
+
+## D-188 · 验收拆三格：账面 / 真机 / 用户视角；真机不过硬压验收（2026-11-29，`fix/w5-accept-redo`；发布记录见 `STATE.md` 的 `v0.13.66`）
+
+- **Decision:** 验收卡不再挂五颗匿名灯（`machine` / `model` / `isolated` / `human` / `ledger`），改挂三个**带名字**的格子，按阅读顺序 `ledger` → `isolated` → `human`（`PANEL_CHECK_KEYS`，`src/client/progress-tab.js`）。账面验（齐不齐）把**检查腿 + 复核腿 + 运行自报的对账行**折在一起；真机验与用户视角验只认标签或相位里自带词的行（`真机/隔离/soak/isolated`、`人验/人工/human`）。三格共用 `panelCheckState()` 折叠，**没跑过的格子保持 `pending`（暗），页面不替谁打勾**。
+- **Release gate:** `isolated` 一格 `failed` → 验收节点强制 `failed`，不管这一轮的 `stopReason` 是不是 `completed`；运行 `completed` 但还有格子 `pending` / `doing`，验收停在 `pending` / `doing`，不许提前显示成已验收。其余两格不触发这条硬闸。
+- **Key set:** `progress.verify.machine` / `.model` 与 `progress.panel.steps` / `progress.panel.legend.steps` 删除，四个键进 `test/i18n-parity.spec.ts` 的 `REDESIGN_DELETED`；`progress.panel.rings` 重新承担任务卡那排小方块的名字（三步），`progress.panel.checks` 读「三验」；新增 `progress.panel.legend.help`，图例五句折进默认合着的 `<details>`、页面只露圆形问号。每格带 `data-gw-progress-accept-grid` 钩子。
+- **Reason:** 五颗灯里 `machine` 与 `model` 就是检查腿与复核腿本身，账面格已经把这两条腿和回运行自报的对账行折成一件事实，读者不必为同一件事数两颗灯；发版闸门也不能在真机一格从没跑过时显示成已验收。
+- **Alternatives:** ① 保留五颗只加名字——否决：两条腿各挂一颗匿名灯，仍是一件事两个读数。② 保留五颗键、账面当第五颗——否决：账面是**折叠**，不是第五道屏。③ 三格全做硬闸——否决：用户视角与账面本身不构成「不发版」，只有真机装机跑一遍是那一关。
+- **Supersedes:** `D-175` 里「一轮五验」那一半（`D-175` 的「每张任务卡六环」那一半已由 `D-182` 取代）。设计口径记在 `docs/knowledge/DESIGN-progress-tab.md` §30，需求口径与读数记在 `docs/knowledge/ACCEPTANCE-THREE-FRAMES.md`、`docs/ACCEPTANCE.md` 的三格节。
+- **Evidence:** `.rsi/evidence/w5-accept-redo/README.md`（源码、产物同 sha、隔离档案 fork 装机起服 3491、真 Chromium 两档读数、门禁）；断言落点 `test/i18n-parity.spec.ts`、`test/progress-panel.spec.ts`、`test/progress-panel-model.spec.ts`、`test/progress-connector.spec.ts`、`test/client.spec.ts`。

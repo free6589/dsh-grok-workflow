@@ -63,6 +63,16 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   积压的代码检查警告这一版全部清掉（未使用的导入与变量、多余的展开、无必要的转义），只是把检查器一直提醒的东西收拾干净，行为没有任何变化。
   / The outstanding lint warnings are gone this release — unused imports and variables, redundant spreads, needless escapes. Nothing but
   cleanup the linter had been pointing at; behaviour is unchanged.
+- **验收那句旧说明：0.13.66 实际发的是三格 / One old note about the acceptance card: 0.13.66 shipped three frames** —
+  0.13.66 的更新日志里写着「验收仍带五验」，那句话写在这一块自己的分支上，当时验收还是五颗匿名灯；同一个版本合进去的
+  验收重做已经把它换成三个带名字的格子（账面验 / 真机验 / 用户视角验），`verify.machine` 与 `verify.model` 两颗键也一起删了。
+  旧句留在原处当历史，这里说明它不描述 0.13.66 装出来的页面；现在的口径见 `docs/knowledge/DESIGN-progress-tab.md` §30
+  与 `docs/ACCEPTANCE.md` 的三格节。
+  / The 0.13.66 note said the acceptance card "keeps its five checks". That sentence was written on the branch that added the
+  task step bar, while acceptance still had five anonymous lights; the acceptance rework merged into the same release replaced
+  them with three named frames (ledger / real-machine / user-perspective) and deleted the `verify.machine` / `verify.model` keys.
+  The old sentence stays where it was published; this entry records that it does not describe what 0.13.66 installs. The current
+  shape is in `docs/knowledge/DESIGN-progress-tab.md` §30 and the three-frame section of `docs/ACCEPTANCE.md`.
 
 **升级须知：不用迁移任何东西。** / **Upgrade note: nothing to migrate.**
 

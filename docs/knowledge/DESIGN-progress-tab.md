@@ -1498,15 +1498,17 @@ p.gw-progress-stuck[data-gw-progress-stuck]                   role="status"
   ⑤ **live 档案升级 / 重载 / 重启**（红线：live 里那份插件仍读作 `0.13.48`）；⑥ 读屏软件实测；⑦ Firefox / Safari；
   ⑧ 真 Mermaid 渲染器（这台机器上没有，也不联网——真机核的是「文本与 DOM 数得一样」，不是「渲染出来一样」）。
 
-## 26. 横排分叉面板：七层、六环、五验（2026-11-26，`feat/task-fork`）
+## 26. 横排分叉面板：七层、六环、五验（2026-11-26，`feat/task-fork`；§26.3 由 §27 取代、§26.4 由 §30 取代）
 
 **§25 的页面被本节取代**：竖排步骤树（腿一行、计划任务挂在腿下）连同 `flowchart TD` 文本一起退场，
 dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里**仍然成立**的是数据口径那一半：
 §22 的退回事实链（标记 → 读回 → 事件）、§25.7 的诚实边界（不编数字、不从计划里推）、§25.6 的状态词汇与颜色 token。
-本节写的是**现在的模型与契约**（同一块里排版那一半按它渲染：几何、CSS、DOM、真机读数不在本节，见 §26.9）。
+本节写的是**2026-11-26 当时的模型与契约**（同一块里排版那一半按它渲染：几何、CSS、DOM、真机读数不在本节，见 §26.9）。
+自 2026-11-29 起有两处被后来的块换掉：任务卡那排灯由 **§27 的三步条**取代，验收的五盏验由 **§30 的三格**
+（账面 / 真机 / 用户视角）取代。本节余下的形状（七层、每行恰好落一盒、文本是结构来源、边只有那几种）仍然成立。
 
 本节 `CONFIRMED` 的部分：源码 `src/client/index.js` 的模型与文本写入、`test/progress-panel-model.spec.ts`（23 条）、
-`test/i18n-parity.spec.ts`（8 条），以及门禁三条命令（§26.9 逐字）。裁决条目见 `D-175`。
+`test/i18n-parity.spec.ts`（8 条），以及门禁三条命令（§26.9 逐字）。裁决条目见 `D-175`；三格的裁决见 `D-188`。
 
 ### 26.1 七层，一列一件事（`CONFIRMED`）
 
@@ -1517,7 +1519,7 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
 | 2 | 任务 | `t<号>` / `u1` | round | recorder 写的 phase **原文**（计划任务自己的名字） |
 | 3 | 子任务 | `<任务id>_s<seq>` | rect | 那条调用说的腿词（`执行` / `检查` / `复核`）；不认腿的行用自己那一行标签 |
 | 4 | 汇合 | `sum` | stadium | `progress.flow.summarize`（汇总）；它自己的调用 + 退回裁决 |
-| 5 | 验收 | `accept` | stadium | `progress.flow.accept`（验收）；五盏验 |
+| 5 | 验收 | `accept` | stadium | `progress.flow.accept`（验收）；三格（§30，当时是五盏验） |
 | 6 | 终点 | `end` | stadium | `progress.flow.end`（终点），恒为这一轮的收尾状态 |
 
 - **七层永远都在**：等你点头的一轮、走到一半的一轮、从来没跑到汇总的一轮，`nodes[]` 里都画齐这七层；
@@ -1540,7 +1542,7 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
 | `calls` | 全部 | 它拥有的行，按 `seq` 排；两端与 `accept` 恒为 `[]` |
 | `openable` | 全部 | 有调用即可开；`sum` 带着退回裁决时也可开（照 §25.1 的老规矩） |
 | `rings` | 仅层 2 | 六盏，顺序固定（§26.3） |
-| `checks` | 仅层 5 | 五盏（§26.4）；同一份 `graph.checks` |
+| `checks` | 仅层 5 | 三格，顺序 `ledger → isolated → human`（§30，当时是五盏，见 §26.4）；同一份 `graph.checks` |
 | `rejected` | 仅层 4 | 每一稿都被退回的裁决，原样来自 `run.summaryRejected` |
 | `subtask` | 仅层 3 | `{ taskId, taskNumber?, seq, leg?, attempt }` |
 
@@ -1564,9 +1566,12 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
   （那条分支自己仍是红的——它是那一次调用的事实）。
 - **一门没跑就不算过**：`accept` 只在两门都 `done` 时绿；`model` 之类只跑了检查的流，验收灯是暗的，不是绿的。
 
-### 26.4 五验：一轮的五盏灯（`CONFIRMED`）
+### 26.4 五验：一轮的五盏灯（2026-11-26 的旧口径，**已由 §30 取代**，原文留作记录）
 
-顺序固定：`machine` → `model` → `isolated` → `human` → `ledger`（`PANEL_CHECK_KEYS`）。
+> 现在验收是三个带名字的格子（账面 / 真机 / 用户视角），判法与硬闸见 §30。下面这五盏只说明那一版怎么折，
+> `machine` / `model` 两颗键已随 2026-11-29 的改动从两本字典里删掉。
+
+顺序固定：`machine` → `model` → `isolated` → `human` → `ledger`（当时的 `PANEL_CHECK_KEYS`）。
 
 | 灯 | 谁点它 |
 | --- | --- |
@@ -1603,7 +1608,8 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
   页面排的是 `parsePanelMermaid()` 读回来的那份图，不是 `nodes`（§25.5 的规矩不变）。
 - **形状**：`start` / `plan` / `summarize` / `accept` / `end` → `(["…"])`（stadium），任务卡 `("…")`（round），
   分支 `["…"]`（rect）。**终点在文本里仍写 `finish`**（`end` 会关 `subgraph`），模型、DOM 钩子与所有边仍叫 `end`。
-- **六环、五验、第几遍是装饰，不进文本**；但分支自己的词条（含 `· 第 2 遍`）是它的标签，所以那半句在文本里。
+- **任务卡那排小方块、验收三格（当时是六环、五验）、第几遍是装饰，不进文本**；但分支自己的词条
+  （含 `· 第 2 遍`）是它的标签，所以那半句在文本里。
 - **每一种状态都是**一个**连通块**：没有任务卡时（等你点头的一轮、只有规划/汇总行的一轮），`plan` 与 `sum` 之间
   **补一条 `chain` 边**，否则「起点 → 规划」会跟「汇总 → 验收 → 终点」两半分着飘。有任务卡时那道缺口由图的分叉
   自己接上，这条边**一条都不发**，所以「不许有别的边」仍然成立；两种情形 `test/progress-panel-model.spec.ts` 都钉住了。
@@ -1630,18 +1636,21 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
   **夹在两条工作行之间**归它前面那条工作行的那张卡（§25 的老插入规则，用来保证不丢行）。
 - **Guardian 自己那一行不算这一步的活**（它有自己那张卡，照 §25 的规矩），所以它不在任何盒子的 `calls` 里。
 
-### 26.8 文案：加十四颗、删一颗（`CONFIRMED`）
+### 26.8 文案：加十四颗、删一颗（2026-11-26 的记录，键表按 2026-11-29 之后的现状写）
 
 | 键 | 中文 | English |
 | --- | --- | --- |
 | `progress.flow.accept` | 验收 | Accept |
-| `progress.ring.plan` / `.execute` / `.check` / `.review` / `.accept` / `.summarize` | 规划 / 执行 / 检查 / 复核 / 验收 / 汇总 | Plan / Execute / Check / Review / Accept / Summarize |
-| `progress.verify.machine` / `.model` / `.isolated` / `.human` / `.ledger` | 机器远端 / 模型复核 / 真机隔离 / 人验 / 对账 | Remote machine / Model review / Isolated real machine / Human review / Ledger reconciliation |
-| `progress.panel.rings` / `progress.panel.checks` | 六环 / 五验 | Six stages / Five checks |
+| `progress.step.execute` / `.check` / `.review` | 执行 / 检查 / 复核 | Execute / Check / Review |
+| `progress.verify.ledger` / `.isolated` / `.human` | 账面验 / 真机验 / 用户视角验 | Ledger check / Real-machine check / User-perspective check |
+| `progress.panel.rings` / `progress.panel.checks` | 三步 / 三验 | Three steps / Three checks |
 
+- **键表不是那一刻的原文**：`progress.ring.*`（六条）在 2026-11-29 换成 `progress.step.*` 三条（§27.4），
+  `progress.verify.machine` / `.model` 同时被删，验收剩三格（§30）。两批旧键都在
+  `test/i18n-parity.spec.ts` 的 `REDESIGN_DELETED` 清单里，两张表都不许再长回来。
 - **删掉的一颗**：`progress.dock.accept`（收下这版）——点一下接受这一版的那个动作随旧面板一起退场，
   两本字典都不许再出现它，`test/i18n-parity.spec.ts` 的删除清单里有它。dock 只剩「开工」那一颗。
-- **`progress.*` 键数 64 → 77**（+14 −1），两本字典仍然逐键平行。
+- **`progress.*` 键数 64 → 77**（+14 −1，2026-11-26 当时的读数），两本字典仍然逐键平行。
 - **`progress.panel.etaBasis` 的文案没改**：它说的是「按 {n} 个已完成**步骤**的实测耗时推算」，而 `basis` 现在数是**层**。
   这一块没有改文案的授权，照实记在这里（见 §26.9 的开放点）。
 
@@ -1653,8 +1662,8 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
   i18n-parity 8 + progress-tab 72 + progress 14）。整仓套件与 `npm run ci` **`NOT_RUN`**（§12：块里只跑碰到的 spec）。
 - **浏览器包**：`lib/client.js` **422 685** 字节 / `sha256 c6387e1b…be0186`，与 `src/client/index.js` 同哈希、
   `cmp` 空输出（`node scripts/build-client.mjs` 之后）。
-- **这一半管什么**：`test/progress-panel-model.spec.ts`（23 条）管模型（七层与 id、边、六环、五验、一句话与估算、
-  `flowchart LR` 往返、重规划、卡住三级、dock 没有接受键）。**排版、样式与 DOM 钩子是同一块的另一半**，
+- **这一半管什么**：`test/progress-panel-model.spec.ts`（23 条）管模型（七层与 id、边、任务卡那排方块、验收格、一句话与估算、
+  `flowchart LR` 往返、重规划、卡住三级、dock 没有接受键；当时数的是六环与五验）。**排版、样式与 DOM 钩子是同一块的另一半**，
   由 `test/progress-panel.spec.ts`（38 条）与 `test/progress-connector.spec.ts`（15 条）加下面的真机读数覆盖；
   本节只转述它们的结论，不记几何数字。
 - **真机（`CONFIRMED`，隔离档案：克隆 live `web` 档案、`DSH_HOME` 走 scratch、端口 **3412**、真模型、三个任务的真实工作流，收尾已拆）**：
@@ -1662,7 +1671,8 @@ dock 上那颗「收下这版」（`progress.dock.accept`）也删掉。§25 里
   读回 **`0.13.53`**、装好的 `lib/client.js` sha 与工作树相同（`c6387e1b…`）、软链 **0** 个。
   **七张读数**：桌面 1500 进行中 **11 节点 / 12 边**、完成态 **17 / 24**、点开一颗节点 17 / 24（调用列表 **1** 行、亮线 **9** / 暗 **20**）；
   手机 390 三张同计数；外加一张 native-390 完成态 17 / 24。**18 盏环 = 3 张任务卡 × 6**、验收卡 **5 盏验**
-  （`machine=done, model=done, isolated/human/ledger=pending`）、完成态 dock 里 `dock-fill` **0** 颗（没有「收下这版」）、
+  （`machine=done, model=done, isolated/human/ledger=pending`；这是 2026-11-26 的读数，2026-11-29 起验收是三格，见 §30）、
+  完成态 dock 里 `dock-fill` **0** 颗（没有「收下这版」）、
   卡住那句每张都没有、顶上那句进行中 `第 3 步，共 7 步 · 还剩约 …` / 完成态 `第 7 步，共 7 步`。
   **页面真值核对每张都对**：`-source` 首行 `flowchart LR`、节点行 / 线行数与 DOM 相等、**一个连通块**、终点写作 `finish`；
   `document.scrollWidth === clientWidth` 两档成立、390 下图在自己内部横向滚（1078 / 383）；控制台 **0** / 页面异常 **0**；
@@ -1863,7 +1873,7 @@ header.gw-progress-bar
   仍然 `NOT_RUN` 的：隔离档案真机 soak、暗色主题、Firefox/Safari。
 ## 27. 任务卡换成三步进度条；规划列全子任务；调用栏压到输入框上沿（2026-11-29，`feat/tasklights-36`）
 
-**本节取代 §26.3 的「六环」**（其余 §26 仍然成立：七层、五验、文本是结构、边只有那几种）。
+**本节取代 §26.3 的「六环」**（其余 §26 仍然成立：七层、文本是结构、边只有那几种、验收三格见 §30）。
 起因是操作者 2026-11-29 的清单第 4 条：*「执行/检查/复核：干完一步变绿一步……任务名下方小方块进度条：
 任务结束要变满，现在没满是 bug」*——release 0.13.65 的真机截图里，一张跑完的任务卡只亮 2/6 或 5/6：
 `plan` / `summarize` 是整轮的事实，`accept` 要两门都过，任务自己结束时它们仍然暗着，读者就把它读成「没满」。
@@ -1877,13 +1887,13 @@ header.gw-progress-bar
 | 还没走到的步 | 卡片还在动（`pending`/`doing`）时按 `pending` 画出来，让读者看到前面的路 |
 | 任务结束 | 卡片一落定（done/failed/blocked/cancelled），没走过的步**不再画**：做完就是满格，不留空洞 |
 | 形状 | 一条占满卡宽的小方块条（`flex: 1 1 0`、高 5 px、直角），三步时就是三段 |
-| 去哪儿了 | `plan`/`summarize` 回到各自的胶囊、`accept` 回到验收盒；验收盒的五验不变 |
+| 去哪儿了 | `plan`/`summarize` 回到各自的胶囊、`accept` 回到验收盒；验收盒的三格（§30）不变 |
 
 - **为什么不是固定三格**：默认交付链里 `复核` 只有配了监工才跑。固定三格时「没跑复核」的任务永远差一格，
   正是这次要修的 bug；按走过的步画，分母就是它自己走过的路。
 - **重试不算没过**：仍然先过 `progressRecoveredFailures()`，所以「先没过、后来过了」是绿灯。
 - **腿只看标签**：`phase` 只认任务，不绑腿（§26.3 那条不变）。
-- **装饰**：整条 `aria-hidden`、悬停给 `progress.panel.steps`（三步）与每步 `progress.step.*` 的词；
+- **装饰**：整条 `aria-hidden`、悬停给 `progress.panel.rings`（三步）与每步 `progress.step.*` 的词；
   卡自己的朗读句不变。
 
 ### 27.2 点规划 / 点子任务（`CONFIRMED`）
@@ -1913,9 +1923,11 @@ header.gw-progress-bar
 
 ### 27.4 词汇与用例（`CONFIRMED`）
 
-- 字典：`progress.ring.*`（六条）换成 `progress.step.execute|check|review`（三条）；`progress.panel.rings`
-  → `progress.panel.steps`（三步 / Three steps）；`progress.panel.legend.rings` → `progress.panel.legend.steps`
-  （「小方块：执行、检查、复核，走完一步绿一步」）。`progress.ring.plan|accept|summarize` 进了
+- 字典：`progress.ring.*`（六条）换成 `progress.step.execute|check|review`（三条）。这一块当时把
+  `progress.panel.rings` 改名为 `progress.panel.steps`、`legend.rings` 改名为 `legend.steps`，
+  **2026-11-29 的验收重做又把键名收回 `rings`**：现在 `progress.panel.rings` 读「三步 / Three steps」、
+  `progress.panel.legend.rings` 读「小方块：执行、检查、复核，走完一步绿一步」，`panel.steps` / `legend.steps`
+  两个键已删（见 `docs/knowledge/ACCEPTANCE-THREE-FRAMES.md` §1）。`progress.ring.plan|accept|summarize` 进了
   `REDESIGN_DELETED`，两张表都不许再长回来。
 - 用例：`test/progress-panel-model.spec.ts` 的六环两组改成三步条（含「落定即满」「重试不算没过」）；
   `test/progress-panel.spec.ts` 的灯/颜色/图例/抽屉用例同步；`test/progress-connector.spec.ts` 的钩子计数
@@ -2014,3 +2026,39 @@ header.gw-progress-bar
 
 `consoleErrors: []`。截图与 `readings.before/after.json`：`.rsi/evidence/panel-fixes-37/no-jump/`。
 **`NOT_RUN`**：Firefox / Safari、读屏软件、live 档案升级（红线）。
+
+## 30. 验收拆三格：账面验 / 真机验 / 用户视角验（2026-11-29，`fix/w5-accept-redo`）
+
+**本节取代 §26.4 的「五验」**（其余 §26 仍然成立：七层、每行恰好落一盒、文本是结构来源、边只有那几种）。
+验收卡不再挂五颗匿名灯（`machine` / `model` / `isolated` / `human` / `ledger`），改挂三个**带名字的格子**，
+按阅读顺序 `ledger` → `isolated` → `human`（`PANEL_CHECK_KEYS`，源码 `src/client/progress-tab.js`）。
+完整的需求口径与证据见 [`ACCEPTANCE-THREE-FRAMES.md`](ACCEPTANCE-THREE-FRAMES.md) §2、§3，裁决条目 `D-188`。
+
+| # | 格 | 键 | 谁点它 |
+| --- | --- | --- | --- |
+| A1 | 账面验（齐不齐） | `ledger` | 检查腿的行 + 复核腿的行 + 标签或相位带 `对账` / `核对` / `reconcil` 的行，三源折在一起 |
+| A2 | 真机验（装机跑一遍） | `isolated` | 标签或相位带 `真机` / `隔离` / `soak` / `isolated` 的行 |
+| A3 | 用户视角验（认不认得） | `human` | 标签或相位带 `人验` / `人工` / `human` 的行 |
+
+- **折法没变**：三格共用 `panelCheckState()`——一条都没有 → `pending`（暗）；任一行还没结算 → `doing`；
+  全都结算且没有当前失败 → `done`；否则 `failed`。「当前失败」仍先过 `progressRecoveredFailures()`，
+  所以「先没过、后来过了」是绿地，不是红格。
+- **只有记录能点格**：页面不替事件流勾选任何一格。这一轮没跑真机，`isolated` 就是暗的，不会因为「大概没问题」变绿。
+- **真机格是硬闸**：`isolated` 一格 `failed` 就把验收节点强制成 `failed`，不管这一轮的 `stopReason` 是不是 `completed`
+  （`derivePanelGraph()` 里 `failedFrame` 那一条）；运行 `completed` 但三格还有没跑完的，验收节点停在 `pending` / `doing`，
+  不许提前显示成已验收。其余两格不触发这条硬闸，验收仍跟运行自己的结局走。
+- **格子有名字、图上也在**：每格带 `data-gw-progress-accept-grid=<ledger|isolated|human>` 钩子与
+  `progress.verify.ledger|isolated|human` 标题（账面验 / 真机验 / 用户视角验）；行本身 `aria-hidden`，
+  验收卡的读屏句不变。`graph.checks` 与 `accept.checks` 仍是同一份数组，读者在哪一处读都读到同一件事。
+- **图例收进问号**：图下方那段句子折进一个默认合着的 `<details>`，页面上只露一个圆形问号（`legend.help`），
+  里面五句改回 `rings` / `checks` 两套措辞——`legend.rings` 说任务卡那三步小方块，`legend.checks` 说验收三格，
+  `legend.pending` 仍是「暗点是还没跑到，不是没过」。
+- **退场的键**：`progress.verify.machine` / `.model` 与 `progress.panel.steps` / `progress.panel.legend.steps` 已删，
+  两批都在 `test/i18n-parity.spec.ts` 的 `REDESIGN_DELETED` 清单里；`progress.panel.rings` 重新承担那排小方块的名字。
+- **断言落点**：`test/i18n-parity.spec.ts`（键契约）、`test/progress-panel.spec.ts`（三格、折起、真机硬闸）、
+  `test/progress-panel-model.spec.ts`（账面折三源、三格状态）、`test/progress-connector.spec.ts`（三格计数）、
+  `test/client.spec.ts`（键集合）。产物 `src/client/index.js` 与 `lib/client.js` 由同一份源码重建，逐字节一致。
+- **`NOT_RUN`**：读屏软件、Firefox / Safari、暗色主题、320 px。真机那一半有读数但不是端到端工作流：
+  隔离档案 fork live `web` → 装本检出 → 起服 3491 → 真 Chromium 打开、0 console/page error、宿主加载的是本包；
+  外加两档（1440 / 390）真 CSS 面板读数（三格全绿与「运行 completed 但真机格 failed」两条 fixture）。
+  逐条见 `.rsi/evidence/w5-accept-redo/README.md` §3、§4。

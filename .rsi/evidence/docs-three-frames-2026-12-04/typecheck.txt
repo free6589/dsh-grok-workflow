@@ -1,0 +1,7 @@
+(node:5) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> dsh-grok-workflow@0.13.73 typecheck
+> tsc -p tsconfig.json --noEmit
+
+TYPECHECK_EXIT=0
