@@ -154,9 +154,10 @@ describe('splitHash 归一化', () => {
     expect(hashOf(noisy)).toBe(hashOf(previewInput()))
   })
 
-  it('写范围走 normalizeWritePath：大小写、./、重复斜杠都归一', () => {
+  it('写范围归一分隔符但保留文件名大小写', () => {
     const messy = previewInput({ blocks: [entry({ writesPaths: ['./src/./Block//Store.ts'] })] })
-    expect(hashOf(messy)).toBe(hashOf(previewInput()))
+    // Separators still collapse; the file-name case is what keeps the two hashes apart.
+    expect(hashOf(messy)).not.toBe(hashOf(previewInput()))
   })
 
   it('写范围去重后不影响 hash', () => {
@@ -591,7 +592,7 @@ describe('startBlock 落块', () => {
     )
     await startBlock(startInput(preview), { dir })
     const row = (await readBlockRows({ dir }))[0]
-    expect(row?.blocks[0]?.writesPaths).toEqual(['src/block/store.ts'])
+    expect(row?.blocks[0]?.writesPaths).toEqual(['src/block/Store.ts'])
     expect(row?.blocks[1]?.dependsOn).toEqual(['账本'])
   })
 })

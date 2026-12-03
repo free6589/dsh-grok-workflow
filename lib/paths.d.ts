@@ -27,15 +27,14 @@ export declare const WRITE_PATH_LIMITS: {
     readonly total: 64;
 };
 /**
- * Normalize one declared path for comparison.
+ * Normalize a declared path's lexical shape without changing its spelling.
  *
- * Normalization is lexical only: backslashes become separators, `.` segments
- * vanish, `..` pops the previous segment, repeated and trailing separators go
- * away, and the result is lowercased. Nothing touches the filesystem, so a path
- * that does not exist yet still compares correctly, and case-insensitive
- * filesystems cannot hide an overlap behind a difference in case (the same
- * comparison is used on case-sensitive filesystems, which can only serialize
- * *more*, never less).
+ * Backslashes become separators, `.` segments vanish, `..` pops the previous
+ * segment, and repeated/trailing separators go away. File-name case is
+ * preserved: this value is also handed to workers and checked against the real
+ * filesystem, where turning `ReadMe.md` into `readme.md` breaks on a
+ * case-sensitive disk. Case folding belongs only in {@link pathsOverlap}, where
+ * it keeps scheduling conservative on every filesystem type.
  * @param raw - declared path.
  * @returns The normal form, or `undefined` when nothing usable remains (which the
  *   caller must treat as "unknown") — except `''`, which is returned for the tree

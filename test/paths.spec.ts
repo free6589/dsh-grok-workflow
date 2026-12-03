@@ -22,14 +22,14 @@ import { execution, task, verification } from './fixtures.js'
  */
 
 describe('write-path normalisation', () => {
-  it('collapses . and .. segments, separators and case', () => {
+  it('collapses . and .. segments and separators without changing file-name case', () => {
     expect(normalizeWritePath('src/a.ts')).toBe('src/a.ts')
     expect(normalizeWritePath('  ./src/a.ts  ')).toBe('src/a.ts')
     expect(normalizeWritePath('src//a.ts')).toBe('src/a.ts')
     expect(normalizeWritePath('src/./a.ts')).toBe('src/a.ts')
     expect(normalizeWritePath('src/b/../a.ts')).toBe('src/a.ts')
     expect(normalizeWritePath('./docs/knowledge/../knowledge/x.md')).toBe('docs/knowledge/x.md')
-    expect(normalizeWritePath('SRC/A.TS')).toBe('src/a.ts')
+    expect(normalizeWritePath('SRC/A.TS')).toBe('SRC/A.TS')
     expect(normalizeWritePath('src\\a.ts')).toBe('src/a.ts')
     expect(normalizeWritePath('src/a.ts/')).toBe('src/a.ts')
     expect(normalizeWritePath('/abs/./p')).toBe('/abs/p')
@@ -59,6 +59,10 @@ describe('write-path overlap', () => {
     expect(pathsOverlap('src/a', 'src/ab')).toBe(false)
     expect(pathsOverlap('src/a.ts', 'src/a.ts.bak')).toBe(false)
     expect(pathsOverlap('src/a', 'lib/a')).toBe(false)
+    // Spelling is preserved, but the scheduling comparison still folds case so a
+    // case-insensitive disk cannot hide two writers of one file behind `ReadMe.md`
+    // and `readme.md`.
+    expect(pathsOverlap('SRC/ReadMe.md', 'src/readme.md')).toBe(true)
   })
 
   it('treats the tree root as overlapping everything', () => {
