@@ -1,7 +1,7 @@
 ## 2026-12-04 — 文档轮：五盏灯与三格逐处对齐（`refactor/issue-86/docs-three-frames`，PR #103，Refs #86）
 
 - **From:** 文档轮执行块 · **To:** 维护者 / 下一个接手的人
-- **做了什么**：以代码为准把验收的口径从「五盏匿名灯」改成「三格」（账面 / 真机 / 用户视角）。`DESIGN-progress-tab.md` 改 13 处并新增 §30（三格当前契约：折叠规则、真机硬闸、`data-gw-progress-accept-grid`、退场键、断言落点、`NOT_RUN`）；`DECISIONS.md` 新增 D-188 并给 D-175 加 `Status:` 行；`CHANGELOG.md` 的 `[Unreleased]` 加一条中英订正，说明 0.13.66 那节的「验收仍带五验」不描述那个 tag 装出来的页面。
+- **做了什么**：以代码为准把验收的口径从「五盏匿名灯」改成「三格」（账面 / 真机 / 用户视角）。`DESIGN-progress-tab.md` 12 个改动块（+65 −17）并新增 §30（三格当前契约：折叠规则、真机硬闸、`data-gw-progress-accept-grid`、退场键、断言落点、`NOT_RUN`）；`DECISIONS.md` 新增 D-188 并给 D-175 加 `Status:` 行；`CHANGELOG.md` 的 `[Unreleased]` 加一条中英订正，说明 0.13.66 那节的「验收仍带五验」不描述那个 tag 装出来的页面。
 - **证据**：`.rsi/evidence/docs-three-frames-2026-12-04/README.md`（代码事实表 + 逐处处置表 + 门禁）+ `typecheck.txt` / `lint.txt` / `specs.txt` / `grep-after.txt`；门禁实跑 `typecheck exit 0`、`lint 0w0e`（243 文件）、`9 files / 407 passed`；PR #103 `Refs #86`。
 - **没做**：未合并；未碰 `src/**` / `lib/**` / `test/**`；带日期的 STATE/HANDOFF/VALIDATION 条目、已发布 CHANGELOG 节、`.rsi/evidence/` 快照一律没改（记的是各自日期的事实）；整仓 `npm run ci` 与真机 soak `NOT_RUN`（只动文档，按 §12 留给合并/发版轮）；未 force-push、未动 tag、未 publish、未碰 live、未重启 3080。
 - **下一步**：等 PR #103 的 Node 22/24 CI 绿后由维护者按序合并；若之后要防再漂，可照 `test/progress-tab.spec.ts` 的 `HISTORY_SECTIONS` 写法给三格补一条文档守卫。
