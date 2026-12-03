@@ -5695,3 +5695,4 @@ spine 为空，pre-fix 形状会进脊柱。
 - **Alternatives:** ① 保留五颗只加名字——否决：两条腿各挂一颗匿名灯，仍是一件事两个读数。② 保留五颗键、账面当第五颗——否决：账面是**折叠**，不是第五道屏。③ 三格全做硬闸——否决：用户视角与账面本身不构成「不发版」，只有真机装机跑一遍是那一关。
 - **Supersedes:** `D-175` 里「一轮五验」那一半（`D-175` 的「每张任务卡六环」那一半已由 `D-182` 取代）。设计口径记在 `docs/knowledge/DESIGN-progress-tab.md` §30，需求口径与读数记在 `docs/knowledge/ACCEPTANCE-THREE-FRAMES.md`、`docs/ACCEPTANCE.md` 的三格节。
 - **Evidence:** `.rsi/evidence/w5-accept-redo/README.md`（源码、产物同 sha、隔离档案 fork 装机起服 3491、真 Chromium 两档读数、门禁）；断言落点 `test/i18n-parity.spec.ts`、`test/progress-panel.spec.ts`、`test/progress-panel-model.spec.ts`、`test/progress-connector.spec.ts`、`test/client.spec.ts`。
+- **补记说明（2026-12-04，文档轮）：** 实现在 2026-11-29 的 `fix/w5-accept-redo`，当时没有单独落成 D 条。上面 Decision / Release gate / Key set / Supersedes / Evidence 逐条对着源码与证据写；Reason 与 Alternatives 是从需求 §6 与那次改动的形状读回来的，不是当时逐字留下的原话。
