@@ -1,0 +1,50 @@
+.rsi/evidence/legend-fallback-2026-11-27/README.md:12:- 五句话逐字：`亮线：走过的线 / 暗线：没走的线 / 六点：六环，走完六个阶段 / 五点：五验，通过五道验收 / 暗点是还没跑到，不是没过`。
+.rsi/evidence/screen-reader-walk/WALKTHROUGH.md:34:6. 图例 `ul[data-gw-progress-legend]` ——「亮线：走过的线 / 暗线：没走的线 / 六点：六环 / 五点：五验」
+.rsi/evidence/tasklights-36/README.md:19:| `src/client/progress-tab.js` | `PANEL_RING_KEYS` → `PANEL_STEP_KEYS`；`panelRings` → `panelSteps`（走过的步才画，落定后丢掉没走的步）；任务节点 `rings` → `steps`；`ProgressPanelLights` 拆成 `ProgressPanelSteps`（三步条）+ `ProgressPanelChecks`（五验）；`ProgressPanelTaskList` 供规划打开；`ProgressPanelSheet` 带 inline 高度；新增 `progressPanelScrollBox` / `progressPanelSheetHeight`；`progressPanelReveal` 改成滚滚动盒到「抽屉顶 = 盒顶 + 8」；量尺在两帧 + 320 ms + 输入框 `ResizeObserver` 三处收敛；CSS 用 `.gw-progress-block` / `.gw-progress-pnode-steps` / `.gw-progress-sheet-tasks`，删掉 `.gw-progress-sheet-room` |
+.rsi/evidence/tasklights-36/README.md:20:| `src/client/i18n.js` | `progress.ring.*`（六条）→ `progress.step.execute|check|review`；`progress.panel.rings` → `progress.panel.steps`；`progress.panel.legend.rings` → `progress.panel.legend.steps` |
+.rsi/evidence/w5-accept-redo/README.md:7:  键名按本轮要求回到 `rings`（三步条）/`checks`（三验），旧的 `steps`/五验键退场。
+.rsi/evidence/w5-accept-redo/README.md:16:| 4 | `src/client/i18n.js` | 中英两表同步：`verify.isolated/human/ledger` 改「真机验 / 用户视角验 / 账面验」；`legend.rings`（小方块三步条）/`legend.checks`（三点三验）/`legend.pending`/**新增 `legend.help`**；`panel.rings` 三步、`panel.checks` 三验。**删** `verify.machine`、`verify.model`、`panel.steps`、`legend.steps`（旧五验与旧 steps 拼法退场）。 |
+CHANGELOG.md:67:  0.13.66 的更新日志里写着「验收仍带五验」，那句话出自任务三步条那一块的提交（`b686853b`），当时验收还是五颗匿名灯；同一个版本合进去的
+CHANGELOG.md:68:  验收重做已经把它换成三个带名字的格子（账面验 / 真机验 / 用户视角验），`verify.machine` 与 `verify.model` 两颗键也一起删了。
+CHANGELOG.md:73:  them with three named frames (ledger / real-machine / user-perspective) and deleted the `verify.machine` / `verify.model` keys.
+CHANGELOG.md:419:  任务结束后不再画它没走过的步，所以做完就是满格，不会永远半亮。规划／验收／汇总仍各有自己的盒子，验收仍带五验。
+CHANGELOG.md:741:- **The progress tab is one horizontal fork now, with six lights on every task and five on the run / 进度页现在是一张横排分叉图，每张任务卡六盏灯、每轮五盏验** —
+CHANGELOG.md:757:  汇总），验收那一列带五盏验（机器远端、模型复核、真机隔离、人验、对账）。**灯只照着这一轮真报过的事折**：
+docs/knowledge/ACCEPTANCE-THREE-FRAMES.md:18:- 旧的 `progress.panel.legend.steps`、`progress.panel.steps` 两个「三步」旧拼法退场；`panel.rings` 重新承担那排小方块的名字。
+docs/knowledge/ACCEPTANCE-THREE-FRAMES.md:46:- 文案：`src/client/i18n.js`（中英两表同步改；`verify.machine/model` 与两个旧 `steps` 键删除）。
+docs/knowledge/DECISIONS.md:5218:## D-175 · 进度页改成**横排分叉**：七层、每张任务卡六环、一轮五验；文本改 `flowchart LR`，用户点「收下这版」那个接受动作整个删掉（2026-11-26，`feat/task-fork`，worktree `.agents/worktrees/feat-task-fork`，基线 `main` 尖端 **`fe6d631`**；**未合、未推、未打 tag、版本仍是 `0.13.53`**）
+docs/knowledge/DECISIONS.md:5221:- **Status:** 两处口径已先后被取代，原文保留作记录：任务卡「六环」由 `D-182`（三步进度条）取代，「一轮五验」由 `D-188`（三格：账面 / 真机 / 用户视角）取代；本条的七层、`flowchart LR`、删掉「收下这版」仍然成立。
+docs/knowledge/DECISIONS.md:5225:  一张任务卡自己带六盏灯（规划 / 执行 / 检查 / 复核 / 验收 / 汇总），一轮运行再带五盏验
+docs/knowledge/DECISIONS.md:5239:  5. **五验**：`machine` = 检查腿的行、`model` = 复核腿的行，其余三盏由标签或相位里的词点亮
+docs/knowledge/DECISIONS.md:5243:     终点仍写 `finish`，六环与五验**不进文本**（文本仍是结构来源，页面排的是解析回来的那份图）。
+docs/knowledge/DECISIONS.md:5250:  - **五验从「这一轮跑没跑」推**：这就是 `D-173` 已经否掉的「编数字」的另一种写法。验收必须是记录，不是推断。
+docs/knowledge/DECISIONS.md:5559:  2. **`plan`/`summarize`/`accept` 从卡上退场**：前两个在各自的胶囊上有状态，验收在验收盒上有五验；
+docs/knowledge/DECISIONS.md:5693:- **Key set:** `progress.verify.machine` / `.model` 与 `progress.panel.steps` / `progress.panel.legend.steps` 删除，四个键进 `test/i18n-parity.spec.ts` 的 `REDESIGN_DELETED`；`progress.panel.rings` 重新承担任务卡那排小方块的名字（三步），`progress.panel.checks` 读「三验」；新增 `progress.panel.legend.help`，图例五句折进默认合着的 `<details>`、页面只露圆形问号。每格带 `data-gw-progress-accept-grid` 钩子。
+docs/knowledge/DECISIONS.md:5696:- **Supersedes:** `D-175` 里「一轮五验」那一半（`D-175` 的「每张任务卡六环」那一半已由 `D-182` 取代）。设计口径记在 `docs/knowledge/DESIGN-progress-tab.md` §30，需求口径与读数记在 `docs/knowledge/ACCEPTANCE-THREE-FRAMES.md`、`docs/ACCEPTANCE.md` 的三格节。
+docs/knowledge/DESIGN-progress-tab.md:1501:## 26. 横排分叉面板：七层、六环、五验（2026-11-26，`feat/task-fork`；§26.3 由 §27 取代、§26.4 由 §30 取代）
+docs/knowledge/DESIGN-progress-tab.md:1507:自 2026-11-29 起有两处被后来的块换掉：任务卡那排灯由 **§27 的三步条**取代，验收的五盏验由 **§30 的三格**
+docs/knowledge/DESIGN-progress-tab.md:1522:| 5 | 验收 | `accept` | stadium | `progress.flow.accept`（验收）；三格（§30，当时是五盏验） |
+docs/knowledge/DESIGN-progress-tab.md:1545:| `checks` | 仅层 5 | 三格，顺序 `ledger → isolated → human`（§30，当时是五盏，见 §26.4）；同一份 `graph.checks` |
+docs/knowledge/DESIGN-progress-tab.md:1569:### 26.4 五验：一轮的五盏灯（2026-11-26 的旧口径，**已由 §30 取代**，原文留作记录）
+docs/knowledge/DESIGN-progress-tab.md:1571:> 现在验收是三个带名字的格子（账面 / 真机 / 用户视角），判法与硬闸见 §30。下面这五盏只说明那一版怎么折，
+docs/knowledge/DESIGN-progress-tab.md:1611:- **任务卡那排小方块、验收三格（当时是六环、五验）、第几遍是装饰，不进文本**；但分支自己的词条
+docs/knowledge/DESIGN-progress-tab.md:1649:  `progress.verify.machine` / `.model` 同时被删，验收剩三格（§30）。两批旧键都在
+docs/knowledge/DESIGN-progress-tab.md:1666:  `flowchart LR` 往返、重规划、卡住三级、dock 没有接受键；当时数的是六环与五验）。**排版、样式与 DOM 钩子是同一块的另一半**，
+docs/knowledge/DESIGN-progress-tab.md:1927:  `progress.panel.rings` 改名为 `progress.panel.steps`、`legend.rings` 改名为 `legend.steps`，
+docs/knowledge/DESIGN-progress-tab.md:1929:  `progress.panel.legend.rings` 读「小方块：执行、检查、复核，走完一步绿一步」，`panel.steps` / `legend.steps`
+docs/knowledge/DESIGN-progress-tab.md:2032:**本节取代 §26.4 的「五验」**（其余 §26 仍然成立：七层、每行恰好落一盒、文本是结构来源、边只有那几种）。
+docs/knowledge/DESIGN-progress-tab.md:2056:- **退场的键**：`progress.verify.machine` / `.model` 与 `progress.panel.steps` / `progress.panel.legend.steps` 已删，
+docs/knowledge/HANDOFF.md:1:## 2026-12-04 — 文档轮：五盏灯与三格逐处对齐（`refactor/issue-86/docs-three-frames`，PR #103，Refs #86）
+docs/knowledge/HANDOFF.md:4:- **做了什么**：以代码为准把验收的口径从「五盏匿名灯」改成「三格」（账面 / 真机 / 用户视角）。`DESIGN-progress-tab.md` 12 个改动块（+65 −17）并新增 §30（三格当前契约：折叠规则、真机硬闸、`data-gw-progress-accept-grid`、退场键、断言落点、`NOT_RUN`）；`DECISIONS.md` 新增 D-188 并给 D-175 加 `Status:` 行；`CHANGELOG.md` 的 `[Unreleased]` 加一条中英订正，说明 0.13.66 那节的「验收仍带五验」不描述那个 tag 装出来的页面。
+docs/knowledge/HANDOFF.md:305:  横排布局常量与六环五验模型保留；`lib/client.js` 重建与 `src/` 逐字节相同。test 断言兼容新模型
+docs/knowledge/HANDOFF.md:316:  七列永远画齐；每张任务卡带**六盏灯**（规划 / 执行 / 检查 / 复核 / 验收 / 汇总），验收一列带**五盏验**（机器远端 / 模型复核 / 真机隔离 / 人验 / 对账），
+docs/knowledge/HANDOFF.md:7276:- 做了什么：在当前主线 `59b6c07` 重做需求 §5§6：说明书 `<details>` 默认收起只露 `?`（五句藏盒内全部改为 `rings/checks` 措辞）；验收五灯换三格 `ledger/isolated/human`（账面验=检查腿+复核腿+对账行），真机格 `failed` 硬压验收 `failed`；旧 `verify.machine/model`、`panel.steps`、`legend.steps` 退场。index.js 与 lib/client.js 同源重建同 sha。docs/ACCEPTANCE.md + knowledge/ACCEPTANCE-THREE-FRAMES.md 记三格。
+docs/knowledge/STATE.md:1:Last updated: 2026-12-04 01:45 +08:00（**文档轮：五盏灯与三格逐处对齐，PR #103 已开（`CONFIRMED`）** — 分支 `refactor/issue-86/docs-three-frames`，起点 `main` = `4c7e7082`（PR #95 的 merge commit），文档提交 `4c54b935`；事实以代码为准：`src/client/progress-tab.js` 的 `PANEL_CHECK_KEYS = ['ledger','isolated','human']`、账面格折检查腿+复核腿+对账行、真机格 `failed` 硬压验收 `failed`，`src/client/i18n.js` 只剩三颗 `progress.verify.ledger/.isolated/.human`、`progress.panel.rings` 读「三步」；全仓按 `git ls-files '*.md'` 核旧词（改前 38 行 / 11 个文件，改后 50 行——多出的 12 行是这一轮新记录在引用旧词）：活文档逐处改成三格——`DESIGN-progress-tab.md` 12 个改动块（+65 −17，覆盖起点文件里的 12 处旧词），新增 §30 写三格当前契约；`DECISIONS.md` 新增 D-188（裁决+三种被否决的替代+取代关系），D-175 加 `Status:` 行指向 D-182/D-188、正文不动；`CHANGELOG.md` 的 `[Unreleased]` 加一条中英订正——0.13.66 那节写着「验收仍带五验」，而 `git show v0.13.66:src/client/progress-tab.js` 读到三格、`i18n.js` 里 `progress.verify.machine` 计数 0，旧行按「不改已发布记录」原样留着；带日期的 STATE/HANDOFF/VALIDATION 条目、已发布 CHANGELOG 节、`.rsi/evidence/` 快照一律不改（记的是各自日期的事实，与 `test/progress-tab.spec.ts` 文档守卫「不改写测量」同一条界线）；门禁（本树实跑）：`TMPDIR=$PWD/.tmp npm run typecheck` exit 0、`npm run lint` `0 warnings / 0 errors`（243 文件 / 96 规则）、9 份相关 spec `9 files / 407 passed`（docs-version / docs-architecture-version / docs-config-keys / i18n-parity / progress-tab / progress-panel / progress-panel-model / progress-connector / client），`SPECS_EXIT=0`；证据 `.rsi/evidence/docs-three-frames-2026-12-04/`（README + 三份门禁转录 + `grep-after.txt` 45 行）；PR #103 `Refs #86`，远端 Node 22/24 CI 已触发；整仓 `npm run ci` 与真机 soak `NOT_RUN`（只动文档，按 AGENTS.md §12 留给合并/发版轮）；红线全守：未改 `src/**` `lib/**` `test/**`、未合并、未 force-push、未动 tag、未 publish、未碰 live `~/.dsh`、未重启 3080）—
+docs/knowledge/STATE.md:150:**操作者看到的两件事同时成立**：① 从左往右一张横排分叉（七列、每张任务卡六环、每轮五验、`flowchart LR`、无「收下这版」）；
+docs/knowledge/STATE.md:160:七列按这个顺序排开（没有记录的那一列就不画盒子）；每张任务卡自己带**六盏灯**（规划 / 执行 / 检查 / 复核 / 验收 / 汇总），验收那一列带**五盏验**（机器远端 / 模型复核 / 真机隔离 / 人验 / 对账）。
+docs/knowledge/STATE.md:4387:Last updated: 2026-11-29（**W5验收重做：说明书收进问号+验收拆三格（fix/w5-accept-redo，未合未推）** — 从主线`59b6c07`重做（`1571b61`只当参考不cherry-pick）；`legend.rings/checks/pending/help`+`panel.rings/checks`，`details`默认收起只露`?`；验收`ledger/isolated/human`三格（账面折检查+复核+对账），真机格failed则验收强制failed；旧`verify.machine/model`+`panel.steps`+`legend.steps`退场；产物index.js/lib/client.js同sha重建；门禁tsc0/lint14w0e/5文件268绿；隔离fork web档案装包起服3491零报错、真Chromium真面板两档读数全对；证据`.rsi/evidence/w5-accept-redo/`；红线：未碰live、未重启3080、未推未打tag）
+docs/knowledge/VALIDATION.md:6:| 全仓核对 | `git ls-files '*.md' \| xargs grep -n "五验\|五盏\|verify\.machine\|verify\.model\|panel\.steps\|legend\.steps"` | 改前 38 行 / 11 个跟踪文件（`grep-before.txt`，起点 `4c7e7082`），改后 50 行（`grep-after.txt`，多出的 12 行是本轮新记录引用旧词）；活文档已改、记录类保留，逐条处置见证据 README §2 `CONFIRMED` |
+docs/knowledge/VALIDATION.md:7:| 0.13.66 反查 | `git show v0.13.66:src/client/progress-tab.js \| grep PANEL_CHECK_KEYS`；同 tag 的 `i18n.js` 数 `progress.verify.machine` | `['ledger','isolated','human']`；计数 **0**——该 tag 装的是三格，而 CHANGELOG 0.13.66 节写着「验收仍带五验」 `CONFIRMED` |
+docs/knowledge/VALIDATION.md:381:**这一轮是什么**：`feat/task-fork` 把进度页换成一张横排分叉（七列、每张任务卡六环、每轮五验、接受动作删除）。本条目只记**真机读数、门禁与红线**；
+docs/knowledge/VALIDATION.md:408:- **六环与五验真的在**：七张里 `[data-gw-progress-ring]` 都是 **18**（= 3 张任务卡 × 6 盏），`[data-gw-progress-check]` 都是 **5**，
+docs/knowledge/VALIDATION.md:409:  且五盏的值是 `machine=done, model=done, isolated=pending, human=pending, ledger=pending`——这一轮跑了检查与复核、没跑真机 / 人验 / 对账，
