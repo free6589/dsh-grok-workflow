@@ -1,3 +1,17 @@
+## 文档轮验证记（2026-12-04，`refactor/issue-86/docs-three-frames`，PR #103，文档块执行）
+
+| state | command | result |
+| --- | --- | --- |
+| 事实基线 | `grep -n "PANEL_CHECK_KEYS" src/client/progress-tab.js src/client/index.js`；`grep -n "progress.verify" src/client/i18n.js` | 三格 `['ledger','isolated','human']`；字典只剩 `progress.verify.isolated/human/ledger`，`machine`/`model` 无命中 `CONFIRMED` |
+| 全仓核对 | `git ls-files '*.md' \| xargs grep -n "五验\|五盏\|verify\.machine\|verify\.model\|panel\.steps\|legend\.steps"` | 45 行 / 11 个跟踪文件（`grep-after.txt`）；活文档已改、记录类保留，逐条处置见证据 README §2 `CONFIRMED` |
+| 0.13.66 反查 | `git show v0.13.66:src/client/progress-tab.js \| grep PANEL_CHECK_KEYS`；同 tag 的 `i18n.js` 数 `progress.verify.machine` | `['ledger','isolated','human']`；计数 **0**——该 tag 装的是三格，而 CHANGELOG 0.13.66 节写着「验收仍带五验」 `CONFIRMED` |
+| 类型 | `TMPDIR=$PWD/.tmp npm run typecheck` | `TYPECHECK_EXIT=0`（`typecheck.txt`） |
+| Lint | `TMPDIR=$PWD/.tmp npm run lint` | `Found 0 warnings and 0 errors.`，243 文件 / 96 规则，`LINT_EXIT=0`（`lint.txt`） |
+| 相关 spec | `TMPDIR=$PWD/.tmp npx vitest run` docs-version / docs-architecture-version / docs-config-keys / i18n-parity / progress-tab / progress-panel / progress-panel-model / progress-connector / client | `9 files / 407 passed`，`SPECS_EXIT=0`（`specs.txt`） |
+| 证据 | `.rsi/evidence/docs-three-frames-2026-12-04/` | README + typecheck / lint / specs 转录 + `grep-after.txt` `CONFIRMED` |
+
+整仓 `npm run ci` 与真机 soak `NOT_RUN`：本块只改文档，按 `AGENTS.md` §12 留给合并/发版轮；远端 Node 22/24 CI 由 PR #103 触发。
+
 ## 双记竞态修复验证记（2026-11-29，`fix/bg-only-38` commit `035651b`，agent-79 执行）
 
 | state | command | result |
