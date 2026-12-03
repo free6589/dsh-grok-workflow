@@ -3,7 +3,7 @@
 | state | command | result |
 | --- | --- | --- |
 | 事实基线 | `grep -n "PANEL_CHECK_KEYS" src/client/progress-tab.js src/client/index.js`；`grep -n "progress.verify" src/client/i18n.js` | 三格 `['ledger','isolated','human']`；字典只剩 `progress.verify.isolated/human/ledger`，`machine`/`model` 无命中 `CONFIRMED` |
-| 全仓核对 | `git ls-files '*.md' \| xargs grep -n "五验\|五盏\|verify\.machine\|verify\.model\|panel\.steps\|legend\.steps"` | 45 行 / 11 个跟踪文件（`grep-after.txt`）；活文档已改、记录类保留，逐条处置见证据 README §2 `CONFIRMED` |
+| 全仓核对 | `git ls-files '*.md' \| xargs grep -n "五验\|五盏\|verify\.machine\|verify\.model\|panel\.steps\|legend\.steps"` | 改前 38 行 / 11 个跟踪文件（`grep-before.txt`，起点 `4c7e7082`），改后 50 行（`grep-after.txt`，多出的 12 行是本轮新记录引用旧词）；活文档已改、记录类保留，逐条处置见证据 README §2 `CONFIRMED` |
 | 0.13.66 反查 | `git show v0.13.66:src/client/progress-tab.js \| grep PANEL_CHECK_KEYS`；同 tag 的 `i18n.js` 数 `progress.verify.machine` | `['ledger','isolated','human']`；计数 **0**——该 tag 装的是三格，而 CHANGELOG 0.13.66 节写着「验收仍带五验」 `CONFIRMED` |
 | 类型 | `TMPDIR=$PWD/.tmp npm run typecheck` | `TYPECHECK_EXIT=0`（`typecheck.txt`） |
 | Lint | `TMPDIR=$PWD/.tmp npm run lint` | `Found 0 warnings and 0 errors.`，243 文件 / 96 规则，`LINT_EXIT=0`（`lint.txt`） |

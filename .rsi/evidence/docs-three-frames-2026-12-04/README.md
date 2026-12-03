@@ -19,8 +19,13 @@
 ## 2. 全仓逐处核对与处置
 
 全仓 grep 的词面：`五验`、`五盏`、`verify.machine`、`verify.model`、`panel.steps`、`legend.steps`。
-范围是**跟踪在册的 markdown**（`git ls-files '*.md'`，不含 `.tmp/` 里别的会话的 worktree 副本）；
-改完之后的 45 行命中留在 `grep-after.txt`，逐条对应下面两张表。
+范围是**跟踪在册的 markdown**（`git ls-files '*.md'`，不含 `.tmp/` 里别的会话的 worktree 副本，也不含本证据目录自己）。
+
+- `grep-before.txt`：起点 `4c7e7082` 上的命中，**38 行 / 11 个文件**。
+- `grep-after.txt`：改完之后的命中，**50 行 / 11 个文件**——多出来的 12 行是这一轮新写的记录本身在引用旧词
+  （D-188、§30、`[Unreleased]` 订正条、三份记忆的新条目），不是漏改。
+
+两个文件逐条对应下面两张表。
 
 ### 2.1 改成现状的（活文档 / 契约）
 
