@@ -32,14 +32,16 @@
  * rows that did parse. Writing is the strict side: a row that does not validate
  * is refused before any byte is written.
  *
- * ## What this module does not do
+ * ## Write serialization
  *
- * It takes no lock. Two processes appending to the same ledger at the same
- * instant could both read the same "last version" and append the same number;
- * the second rename wins and the first line is lost. The caller in this plugin
- * is one session's tool layer, and the idempotency check in `startBlock` means
- * a retry does not append at all — but a multi-writer deployment would need the
- * lock the task board uses, and that is a deliberate, documented boundary here.
+ * Writes to each ledger file are serialized by a path-keyed promise queue in
+ * this Node process. The queue covers the full read → version check → atomic
+ * replacement transaction, not just the final rename. This prevents concurrent
+ * tool calls in one plugin process from overwriting one another.
+ *
+ * The queue is not an inter-process lock. Two separate Node processes sharing
+ * the same ledger directory still require an OS-level lock; that deployment
+ * remains outside this module's current guarantee.
  */
 import { type BlockLedgerOptions } from './paths.js';
 import { type BlockRow, type VerdictRow } from './types.js';
@@ -72,20 +74,19 @@ export declare function sha256Hex(text: string): string;
  */
 export declare function rowHashOf(row: BlockRow): string;
 /**
- * Append one version of an intake row.
- *
- * The writer owns the version: it is `上一版 + 1`, and a row claiming any other
- * number is refused (`invalid`) rather than silently renumbered, because a
- * caller that read a stale version must be told, not guessed around. Above
- * `versionsPerBlock` appended versions the ledger refuses with `version-limit`.
- *
- * `rowHash` may be left empty (the writer stamps it) but, when supplied, it must
- * already be the hash of the row as written.
- * @param row - the row to append; `version` must be the next one for its id.
- * @param options - ledger directory.
- * @returns The row as written, `rowHash` stamped.
+ * Append one version of a block row. The complete read → version check →
+ * atomic replacement is serialized against other writes to this file.
  */
 export declare function appendBlockRow(row: BlockRow, options?: BlockStoreOptions): Promise<BlockRow>;
+/**
+ * Atomically create the first row for a session + split, or reuse the row another
+ * concurrent start already created. This keeps startBlock's idempotency check in
+ * the same transaction as the initial append.
+ */
+export declare function appendBlockRowIfSplitMissing(row: BlockRow, options?: BlockStoreOptions): Promise<{
+    row: BlockRow;
+    reused: boolean;
+}>;
 /** Every usable block row, in file order, plus the lines that were skipped. */
 export declare function readBlockRows(options?: BlockStoreOptions): Promise<BlockRowsRead>;
 /** The current (highest-version) row for this session + split, if one was accepted. */
