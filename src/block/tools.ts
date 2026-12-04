@@ -287,8 +287,8 @@ function authorizedScopeOverride(
 
   if (who === '' || why === '' || quote === '') fail()
   if (!SCOPE_OVERRIDE_APPROVAL_PHRASES.some(phrase => carriesQuote(quote, phrase))) fail()
-  const compactQuote = quote.replace(/\\s+/gu, '')
-  const compactWhy = why.replace(/\\s+/gu, '')
+  const compactQuote = quote.replace(/\s+/gu, '')
+  const compactWhy = why.replace(/\s+/gu, '')
   const hasReasonMarker = [
     `原因是：${compactWhy}`,
     `原因是:${compactWhy}`,
