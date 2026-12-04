@@ -1,3 +1,11 @@
+## 2026-12-04 — DSH 0.2.3 connection fence 兼容（`fix/connection-trust-dsh-0.2.3`）
+
+- **From:** lead（本机实测）· **To:** 维护者（review）
+- **做了什么**：DSH 0.2.3-alpha.3 上三条 composer 服务（续跑/自迭代/模式）全部 500，报 `cannot get property "connection.authentication" without inject`；先前的 0.2.3 上还有 `connection?.requestRejection is not a function`。两处根因：(1) 0.2.3 移除了 `connection.requestRejection()`，只保留 `admit()`，而 0.2.2 的 `requestRejection` 本就是 `admit` 的薄包装；(2) 0.2.3 把认证拆成 `connection.authentication` 子服务，`connection` 服务代理在读取 `this.authentication` 时按 fiber 的 inject 名单把关，路由 fiber 只注入了 `webServer`+`connection` 就被拒。修复：新增 `src/connection-trust.ts`，`trustFenceRejection()` 优先走 0.2.2 的旧方法、回退到 `admit()` 并兼容其 503；四个 surface 改为条件挂载——先 `mount(['webServer','connection','connection.authentication'])`，再以 `mount(['webServer','connection'])` 作 0.2.2 兜底，靠 `routeMounted` 保证只注册一次。
+- **证据**：`npx tsc -p tsconfig.json --noEmit` exit 0；`npx oxlint src test` 0 warnings / 0 errors；`npm run build` exit 0；`test/connection-trust.spec.ts` 新增 9 例、8 个相关 spec 共 323 例全绿；隔离 home（`DSH_HOME=/home/fish/dsh-alpha-test/home`、端口 3099）装构建包后直连四条路由：`/grok-workflow/loop` 405 `loop/method`、`/grok-workflow/mode` 400 `mode/body`、`/grok-workflow/config-notices` 200、`/grok-workflow/update` 200 `action:status`；无头浏览器 dump 首页，`没有回应` 0 次、`requestRejection` 0 次、`without inject` 0 次（修复前分别为 3/3/0）。
+- **没做**：全量 `npm run ci` 未跑（块内按 §12 只跑相关 spec）；`test/memory-archive.spec.ts`(2)、`test/iterate-plan.spec.ts`(1)、`test/run-cancel-bound.spec.ts`(1) 共 4 例在全量里红，但干净基线 worktree `4c7e708` 复跑同样 4 例同样红，属既有问题、与本次无关；未碰 live `~/.dsh`、未重启 3080；未发版、未打 tag。
+- **下一步**：维护者 review；合入后可随下个 patch 版本发布，live 升级按 §13 另行处理。
+
 ## 2026-12-02 — 三 PR 落地记录补齐 + 已合分支清棚（memory-hygiene，`docs/memory-closeout-3pr`，Refs #86）
 
 - **From:** memory-hygiene · **To:** lead / 维护者（下一轮）

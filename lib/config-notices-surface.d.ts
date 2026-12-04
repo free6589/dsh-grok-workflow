@@ -21,6 +21,7 @@
  * load, because a missing notice is not worth taking the settings page down for.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ConnectionTrustFence } from './connection-trust.js';
 import type { WorkflowLogger } from './run.js';
 /** Exact Host route of the settings page's configuration notice. */
 export declare const CONFIG_NOTICES_ROUTE_PATH = "/grok-workflow/config-notices";
@@ -47,13 +48,12 @@ export interface ConfigNoticesWebServer {
     }): unknown;
 }
 /** The connection trust fence slice this module asks for a rejection. */
-export interface ConfigNoticesConnection {
-    requestRejection(request: unknown): number | undefined;
-}
+export type ConfigNoticesConnection = ConnectionTrustFence;
 /** The Host context slice the wiring needs, typed structurally like the other surfaces. */
 export interface ConfigNoticesHostContext {
     readonly webServer?: ConfigNoticesWebServer | undefined;
     readonly connection?: ConfigNoticesConnection | undefined;
+    readonly get?: ((name: string) => unknown) | undefined;
     readonly inject?: unknown;
     readonly effect?: (installer: () => undefined | (() => unknown)) => unknown;
 }

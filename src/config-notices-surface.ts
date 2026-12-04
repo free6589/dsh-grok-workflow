@@ -22,6 +22,8 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolveConnection, trustFenceRejection } from './connection-trust.js'
+import type { ConnectionTrustFence } from './connection-trust.js'
 import { removedKeyWarning } from './config.js'
 import { redactError } from './redact.js'
 import type { WorkflowLogger } from './run.js'
@@ -55,14 +57,13 @@ export interface ConfigNoticesWebServer {
 }
 
 /** The connection trust fence slice this module asks for a rejection. */
-export interface ConfigNoticesConnection {
-  requestRejection(request: unknown): number | undefined
-}
+export type ConfigNoticesConnection = ConnectionTrustFence
 
 /** The Host context slice the wiring needs, typed structurally like the other surfaces. */
 export interface ConfigNoticesHostContext {
   readonly webServer?: ConfigNoticesWebServer | undefined
   readonly connection?: ConfigNoticesConnection | undefined
+  readonly get?: ((name: string) => unknown) | undefined
   readonly inject?: unknown
   readonly effect?: (installer: () => undefined | (() => unknown)) => unknown
 }
@@ -115,7 +116,7 @@ export function handleConfigNoticesRoute(
   try {
     // The fence first: a cross-site or unauthenticated request must not read anything,
     // even a list of key names, and it answers with the fence's own status.
-    const rejection = deps.connection?.requestRejection(req)
+    const rejection = trustFenceRejection(deps.connection, req)
     if (rejection !== undefined) {
       res.statusCode = rejection
       res.end()
@@ -155,8 +156,26 @@ export function installConfigNoticesRoute(options: {
 }): void {
   const { ctx } = options
   if (typeof ctx.inject !== 'function') return
-  const inject = ctx.inject as (deps: readonly string[], cb: (child: ConfigNoticesHostContext) => void) => unknown
-  inject(['webServer', 'connection'], (child) => {
+  const mount = (
+    services: readonly string[],
+    callback: (child: ConfigNoticesHostContext) => void,
+    guard?: (child: ConfigNoticesHostContext) => boolean,
+  ): void => {
+    const inject = ctx.inject as (deps: readonly string[], cb: (child: ConfigNoticesHostContext) => void) => unknown
+    inject(services, (child) => {
+      if (guard !== undefined && !guard(child)) return
+      callback(child)
+    })
+  }
+  // DSH 0.2.3 builds its `connection` service from a `connection.authentication`
+  // sub-service, and the service proxy refuses `this.authentication` unless the reading
+  // fiber named that sub-service: the fence throws `cannot get property
+  // "connection.authentication" without inject` and the route answers 500. 0.2.2 has no
+  // such sub-service, so its first mount never fires and the second one takes over.
+  let routeMounted = false
+  const mountRoute = (child: ConfigNoticesHostContext): void => {
+    if (routeMounted) return
+    routeMounted = true
     const webServer = child.webServer
     if (webServer === undefined) {
       options.logger?.warn?.(
@@ -165,15 +184,23 @@ export function installConfigNoticesRoute(options: {
       )
       return
     }
+    const connection = resolveConnection<ConfigNoticesConnection>(child)
     child.effect?.(() => asDisposer(webServer.register({
       kind: 'exact',
       path: CONFIG_NOTICES_ROUTE_PATH,
       handler: (req, res) => handleConfigNoticesRoute({
         leftovers: options.leftovers,
-        ...child.connection === undefined ? {} : { connection: child.connection },
+        ...connection === undefined ? {} : { connection },
         ...options.logger === undefined ? {} : { logger: options.logger },
       }, req, res),
     })))
+  }
+  mount(['webServer', 'connection', 'connection.authentication'], mountRoute)
+  mount(['webServer', 'connection'], (child) => {
+    // A Host that provides no authentication sub-service (0.2.2) mounts here; 0.2.3
+    // waits on the mount above, whose inject list the service proxy accepts.
+    if (child.get?.('connection.authentication') !== undefined) return
+    mountRoute(child)
   })
 }
 

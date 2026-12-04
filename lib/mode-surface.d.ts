@@ -23,6 +23,7 @@
  * refused before any state is touched.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ConnectionTrustFence } from './connection-trust.js';
 import type { Session } from '@deepseek-ai/dsh-session';
 import type { WorkflowLogger } from './run.js';
 /** Exact Host route of the composer switch. */
@@ -121,9 +122,7 @@ export interface ModeWebServer {
     }): unknown;
 }
 /** The connection trust fence slice this module asks for a rejection. */
-export interface ModeConnection {
-    requestRejection(request: unknown): number | undefined;
-}
+export type ModeConnection = ConnectionTrustFence;
 /**
  * The Host context slice the wiring needs, typed structurally like
  * `LoopHostContext`: `webServer`/`connection`/`sessions` are services this external

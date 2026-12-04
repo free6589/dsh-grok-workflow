@@ -18,6 +18,7 @@
  * switch cannot be driven by a cross-site request or an unauthenticated one.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ConnectionTrustFence } from './connection-trust.js';
 import type { LoopService, LoopSnapshot } from './loop.js';
 import type { WorkflowLogger } from './run.js';
 /** The route carrier slice this module registers on. */
@@ -29,9 +30,7 @@ export interface LoopWebServer {
     }): unknown;
 }
 /** The connection trust fence slice this module asks for a rejection. */
-export interface LoopConnection {
-    requestRejection(request: unknown): number | undefined;
-}
+export type LoopConnection = ConnectionTrustFence;
 /**
  * The Host context slice the wiring needs.
  *
@@ -46,6 +45,7 @@ export interface LoopHostContext {
     };
     readonly webServer?: LoopWebServer;
     readonly connection?: LoopConnection;
+    readonly get?: ((name: string) => unknown) | undefined;
     readonly inject?: unknown;
     readonly on?: (event: string, listener: (request: {
         readonly sessionId?: unknown;
