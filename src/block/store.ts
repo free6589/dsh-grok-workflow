@@ -32,19 +32,21 @@
  * rows that did parse. Writing is the strict side: a row that does not validate
  * is refused before any byte is written.
  *
- * ## What this module does not do
+ * ## Write serialization
  *
- * It takes no lock. Two processes appending to the same ledger at the same
- * instant could both read the same "last version" and append the same number;
- * the second rename wins and the first line is lost. The caller in this plugin
- * is one session's tool layer, and the idempotency check in `startBlock` means
- * a retry does not append at all — but a multi-writer deployment would need the
- * lock the task board uses, and that is a deliberate, documented boundary here.
+ * Writes to each ledger file are serialized by a path-keyed promise queue in
+ * this Node process. The queue covers the full read → version check → atomic
+ * replacement transaction, not just the final rename. This prevents concurrent
+ * tool calls in one plugin process from overwriting one another.
+ *
+ * The queue is not an inter-process lock. Two separate Node processes sharing
+ * the same ledger directory still require an OS-level lock; that deployment
+ * remains outside this module's current guarantee.
  */
 
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdir, open, readFile, rename, rm } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { blocksFile, verdictsFile, type BlockLedgerOptions } from './paths.js'
 import {
   BLOCK_INTAKE_LIMITS,
@@ -57,6 +59,27 @@ import {
 
 /** Where the ledger lives; `dir` wins over the environment (see `./paths.ts`). */
 export type BlockStoreOptions = BlockLedgerOptions
+
+/**
+ * Per-file write queues. A queue is deliberately process-local: it serializes
+ * concurrent tool calls within this plugin instance without claiming to be an
+ * inter-process lock.
+ */
+const ledgerWriteQueues = new Map<string, Promise<void>>()
+
+/** Run one read-modify-replace transaction after earlier writes to the same file. */
+async function serializeLedgerWrite<T>(file: string, work: () => Promise<T>): Promise<T> {
+  const key = resolve(file)
+  const previous = ledgerWriteQueues.get(key) ?? Promise.resolve()
+  const current = previous.then(work, work)
+  const settled = current.then(() => undefined, () => undefined)
+  ledgerWriteQueues.set(key, settled)
+  try {
+    return await current
+  } finally {
+    if (ledgerWriteQueues.get(key) === settled) ledgerWriteQueues.delete(key)
+  }
+}
 
 /** One line the reader could not use, kept so the caller can say why. */
 export interface SkippedLedgerLine {
@@ -354,10 +377,17 @@ function latestById(rows: readonly BlockRow[], id: string): BlockRow | undefined
  * @param options - ledger directory.
  * @returns The row as written, `rowHash` stamped.
  */
-export async function appendBlockRow(row: BlockRow, options: BlockStoreOptions = {}): Promise<BlockRow> {
-  assertBlockRow(row)
-  const read = await readBlockRows(options)
-  const previous = read.filter((entry) => entry.id === row.id)
+/**
+ * Validate and append one row using a snapshot read while the caller holds the
+ * per-file queue. The read, next-version decision, and replacement are one
+ * serialized transaction for this process.
+ */
+async function appendBlockRowFromSnapshot(
+  row: BlockRow,
+  options: BlockStoreOptions,
+  currentRows: readonly BlockRow[],
+): Promise<BlockRow> {
+  const previous = currentRows.filter((entry) => entry.id === row.id)
   const highest = previous.reduce((max, entry) => Math.max(max, entry.version), 0)
   if (highest >= BLOCK_INTAKE_LIMITS.versionsPerBlock) {
     throw new BlockIntakeError(
@@ -379,6 +409,43 @@ export async function appendBlockRow(row: BlockRow, options: BlockStoreOptions =
   const final: BlockRow = { ...row, version, rowHash: stamped }
   await appendLineAtomic(blocksFile(options), JSON.stringify(final))
   return final
+}
+
+/**
+ * Append one version of a block row. The complete read → version check →
+ * atomic replacement is serialized against other writes to this file.
+ */
+export async function appendBlockRow(row: BlockRow, options: BlockStoreOptions = {}): Promise<BlockRow> {
+  assertBlockRow(row)
+  const file = blocksFile(options)
+  return serializeLedgerWrite(file, async () => {
+    const rows = await readBlockRows(options)
+    return appendBlockRowFromSnapshot(row, options, rows)
+  })
+}
+
+/**
+ * Atomically create the first row for a session + split, or reuse the row another
+ * concurrent start already created. This keeps startBlock's idempotency check in
+ * the same transaction as the initial append.
+ */
+export async function appendBlockRowIfSplitMissing(
+  row: BlockRow,
+  options: BlockStoreOptions = {},
+): Promise<{ row: BlockRow; reused: boolean }> {
+  assertBlockRow(row)
+  const file = blocksFile(options)
+  return serializeLedgerWrite(file, async () => {
+    const rows = await readBlockRows(options)
+    let existing: BlockRow | undefined
+    for (const entry of rows) {
+      if (entry.sessionId !== row.sessionId || entry.splitHash !== row.splitHash) continue
+      if (existing === undefined || entry.version > existing.version) existing = entry
+    }
+    if (existing !== undefined) return { row: existing, reused: true }
+    const written = await appendBlockRowFromSnapshot(row, options, rows)
+    return { row: written, reused: false }
+  })
 }
 
 /** Every usable block row, in file order, plus the lines that were skipped. */
@@ -419,8 +486,11 @@ export async function appendVerdictRow(
   options: BlockStoreOptions = {},
 ): Promise<VerdictRow> {
   assertVerdictRow(row)
-  await appendLineAtomic(verdictsFile(options), JSON.stringify(row))
-  return row
+  const file = verdictsFile(options)
+  return serializeLedgerWrite(file, async () => {
+    await appendLineAtomic(file, JSON.stringify(row))
+    return row
+  })
 }
 
 /** Every usable verdict row, in file order, plus the lines that were skipped. */
