@@ -1002,7 +1002,7 @@ describe('the approval directory: preview, then the row, then the close', () => 
     const dir = tempDir('scope-override-auth')
     mkdirSync(join(dir, 'approved'), { recursive: true })
     mkdirSync(join(dir, 'outside'), { recursive: true })
-    writeFileSync(join(dir, 'outside', 'a.md'), '# outside scope\\n')
+    writeFileSync(join(dir, 'outside', 'a.md'), '# outside scope\n')
     const live = headed('sess-scope-override-auth', dir)
     const previewed = await preview(mounted, live, {
       blocks: [{
@@ -1033,7 +1033,7 @@ describe('the approval directory: preview, then the row, then the close', () => 
       '证据：账本里有一行，结论也写出来了',
       '没做：没有做其他目录的清理',
       '下一步：等待复核',
-    ].join('\\n')
+    ].join('\n')
     const override = { who: 'user', why: '紧急修复需要修改该文件。', quote }
 
     // Model-authored override fields alone are not authorization.
