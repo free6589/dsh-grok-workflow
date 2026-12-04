@@ -287,6 +287,15 @@ function authorizedScopeOverride(
 
   if (who === '' || why === '' || quote === '') fail()
   if (!SCOPE_OVERRIDE_APPROVAL_PHRASES.some(phrase => carriesQuote(quote, phrase))) fail()
+  const compactQuote = quote.replace(/\\s+/gu, '')
+  const compactWhy = why.replace(/\\s+/gu, '')
+  const hasReasonMarker = [
+    `原因是：${compactWhy}`,
+    `原因是:${compactWhy}`,
+    `because:${compactWhy}`,
+    `reason:${compactWhy}`,
+  ].some(marker => compactQuote.toLowerCase().includes(marker.toLowerCase()))
+  if (compactWhy.length < 4 || !hasReasonMarker) fail()
 
   // Re-confirm after the latest ledger update (normally the claim). Approval of the
   // original split is not permission to write outside that split.
