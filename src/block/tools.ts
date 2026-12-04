@@ -306,8 +306,15 @@ function authorizedScopeOverride(
   const messages = userMessagesSince(agent.session as Session | undefined, sinceMs)
   const backedByUser = messages.some(message => {
     if (message.kind !== 'user') return false
-    if (!carriesQuote(message.text, quote) || !carriesQuote(message.text, why)) return false
-    return who === 'user' || who === '用户' || carriesQuote(message.text, who)
+    const userText = message.text.trimStart()
+    // A quote embedded after a denial or in explanatory text is not an approval.
+    // The user must lead with the explicit authorization phrase itself.
+    const beginsWithAuthorization = SCOPE_OVERRIDE_APPROVAL_PHRASES.some(phrase =>
+      userText.slice(0, phrase.length).toLocaleLowerCase() === phrase.toLocaleLowerCase(),
+    )
+    if (!beginsWithAuthorization) return false
+    if (!carriesQuote(userText, quote) || !carriesQuote(userText, why)) return false
+    return who === 'user' || who === '用户' || carriesQuote(userText, who)
   })
   if (!backedByUser) fail()
   return { who, why }

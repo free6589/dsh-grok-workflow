@@ -1053,6 +1053,14 @@ describe('the approval directory: preview, then the row, then the close', () => 
     expect(first['block_status']).toBe('open')
     expect(verdictLines()).toHaveLength(1)
 
+    // An explicit phrase quoted after a denial is not authorization.
+    await delay(5)
+    say(live, `我不批准：${quote}`)
+    await expect(call(mounted, BLOCK_TOOL_NAMES.close, {
+      block_id: started['block_id'], handoff, tasks, override,
+    }, live)).rejects.toMatchObject({ code: 'scope-override-required' })
+    expect(verdictLines()).toHaveLength(1)
+
     // A bare approval phrase is not enough: the reason must be stated by the user.
     await delay(5)
     say(live, '我明确批准本次超出原批准范围的写入')
