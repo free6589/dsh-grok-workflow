@@ -130,6 +130,10 @@ export declare function evidenceHashOf(input: {
     acceptance: readonly string[];
     tasks: readonly BlockTaskRow[];
     handoff: string;
+    override?: {
+        who: string;
+        why: string;
+    };
 }): string;
 /** The reasons a set of criteria yields, in criterion order. */
 export declare function reasonsFromCriteria(criteria: readonly VerdictCriterion[]): VerdictReason[];
