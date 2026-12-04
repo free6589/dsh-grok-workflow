@@ -49,6 +49,7 @@
  * installation does afterwards.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ConnectionTrustFence } from './connection-trust.js';
 import type { WorkflowLogger } from './run.js';
 /** Exact Host route of the upgrade button. */
 export declare const UPDATE_ROUTE_PATH = "/grok-workflow/update";
@@ -136,9 +137,7 @@ export interface UpdatePluginManager {
     installBundle(spec: string, options?: UpdateInstallOptions): Promise<unknown>;
 }
 /** The connection trust fence slice this module asks for a rejection. */
-export interface UpdateConnection {
-    requestRejection(request: unknown): number | undefined;
-}
+export type UpdateConnection = ConnectionTrustFence;
 /** The route carrier slice this module registers on. */
 export interface UpdateWebServer {
     register(route: {

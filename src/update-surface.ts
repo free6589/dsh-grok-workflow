@@ -50,6 +50,8 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolveConnection, trustFenceRejection } from './connection-trust.js'
+import type { ConnectionTrustFence } from './connection-trust.js'
 import { readFileSync } from 'node:fs'
 import { redactError } from './redact.js'
 import type { WorkflowLogger } from './run.js'
@@ -220,9 +222,7 @@ async function withUpdateInstallLock<T>(manager: UpdatePluginManager, work: () =
 }
 
 /** The connection trust fence slice this module asks for a rejection. */
-export interface UpdateConnection {
-  requestRejection(request: unknown): number | undefined
-}
+export type UpdateConnection = ConnectionTrustFence
 
 /** The route carrier slice this module registers on. */
 export interface UpdateWebServer {
@@ -526,13 +526,31 @@ export async function discoverReleaseTags(): Promise<readonly string[] | undefin
 export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
   const { ctx } = options
   if (typeof ctx.inject !== 'function') return
-  const inject = ctx.inject as (names: readonly string[], cb: (child: UpdateHostContext) => void) => unknown
+  const mount = (
+    services: readonly string[],
+    callback: (child: UpdateHostContext) => void,
+    guard?: (child: UpdateHostContext) => boolean,
+  ): void => {
+    const inject = ctx.inject as (deps: readonly string[], cb: (child: UpdateHostContext) => void) => unknown
+    inject(services, (child) => {
+      if (guard !== undefined && !guard(child)) return
+      callback(child)
+    })
+  }
   // Only the two services the route cannot answer without are required here. The
   // plugin manager is resolved per request instead: requiring it would have meant that
   // a composition listing `pluginManager` later than this fiber mounted *nothing*, and
   // the card would have kept offering a command in a profile that could have installed
   // it itself.
-  inject(['webServer', 'connection'], (child) => {
+  // DSH 0.2.3 builds its `connection` service from a `connection.authentication`
+  // sub-service, and the service proxy refuses `this.authentication` unless the reading
+  // fiber named that sub-service: the fence throws `cannot get property
+  // "connection.authentication" without inject` and the route answers 500. 0.2.2 has no
+  // such sub-service, so its first mount never fires and the second one takes over.
+  let routeMounted = false
+  const mountRoute = (child: UpdateHostContext): void => {
+    if (routeMounted) return
+    routeMounted = true
     const webServer = child.webServer
     if (webServer === undefined) {
       options.logger?.warn?.(
@@ -559,6 +577,7 @@ export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
           ...envValue === undefined ? {} : { envValue },
         })
         : undefined)
+    const connection = resolveConnection<UpdateConnection>(child)
     child.effect?.(() => asDisposer(webServer.register({
       kind: 'exact',
       path: UPDATE_ROUTE_PATH,
@@ -566,10 +585,17 @@ export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
         resolvePluginManager,
         discover,
         ...releaseCache === undefined ? {} : { updateCache: releaseCache },
-        ...child.connection === undefined ? {} : { connection: child.connection },
+        ...connection === undefined ? {} : { connection },
         ...options.logger === undefined ? {} : { logger: options.logger },
       }, req, res),
     })))
+  }
+  mount(['webServer', 'connection', 'connection.authentication'], mountRoute)
+  mount(['webServer', 'connection'], (child) => {
+    // A Host that provides no authentication sub-service (0.2.2) mounts here; 0.2.3
+    // waits on the mount above, whose inject list the service proxy accepts.
+    if (child.get?.('connection.authentication') !== undefined) return
+    mountRoute(child)
   })
 }
 
@@ -854,7 +880,7 @@ export async function handleUpdateRoute(
   try {
     // The fence is checked before anything else: a refused request must not be able to
     // read the profile or start an installation, and it answers with the fence's status.
-    const rejection = deps.connection?.requestRejection(req)
+    const rejection = trustFenceRejection(deps.connection, req)
     if (rejection !== undefined) {
       res.statusCode = rejection
       res.end()

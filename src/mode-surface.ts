@@ -24,6 +24,8 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolveConnection, trustFenceRejection } from './connection-trust.js'
+import type { ConnectionTrustFence } from './connection-trust.js'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { readModeRecord, setMode } from './mode.js'
 import type { ModeRecord } from './mode.js'
@@ -206,9 +208,7 @@ export interface ModeWebServer {
 }
 
 /** The connection trust fence slice this module asks for a rejection. */
-export interface ModeConnection {
-  requestRejection(request: unknown): number | undefined
-}
+export type ModeConnection = ConnectionTrustFence
 
 /**
  * The Host context slice the wiring needs, typed structurally like
@@ -244,13 +244,31 @@ export interface InstallModeRouteOptions {
 export function installModeRoute(options: InstallModeRouteOptions): void {
   const { ctx } = options
   if (typeof ctx.inject !== 'function') return
-  const inject = ctx.inject as (deps: readonly string[], cb: (child: ModeHostContext) => void) => unknown
+  const mount = (
+    services: readonly string[],
+    callback: (child: ModeHostContext) => void,
+    guard?: (child: ModeHostContext) => boolean,
+  ): void => {
+    const inject = ctx.inject as (deps: readonly string[], cb: (child: ModeHostContext) => void) => unknown
+    inject(services, (child) => {
+      if (guard !== undefined && !guard(child)) return
+      callback(child)
+    })
+  }
   // Only the two services the route cannot answer without are required. The
   // live-session store is resolved per request instead: requiring it here meant that a
   // composition listing `sessions` later than this fiber mounted *nothing*, and the
   // browser's POST then fell through to the Host's own unknown-route answer — the
   // `HTTP 405` the operator saw, with no plugin-side explanation attached to it.
-  inject(['webServer', 'connection'], (child) => {
+  // DSH 0.2.3 builds its `connection` service from a `connection.authentication`
+  // sub-service, and the service proxy refuses `this.authentication` unless the reading
+  // fiber named that sub-service: the fence throws `cannot get property
+  // "connection.authentication" without inject` and the route answers 500. 0.2.2 has no
+  // such sub-service, so its first mount never fires and the second one takes over.
+  let routeMounted = false
+  const mountRoute = (child: ModeHostContext): void => {
+    if (routeMounted) return
+    routeMounted = true
     const webServer = child.webServer
     if (webServer === undefined) {
       options.logger?.warn?.(
@@ -261,16 +279,24 @@ export function installModeRoute(options: InstallModeRouteOptions): void {
     }
     const resolveSessions = (): ModeSessionStore | undefined => storeOf(serviceOf(child, 'sessions'))
       ?? storeOf(serviceOf(ctx, 'sessions'))
+    const connection = resolveConnection<ModeConnection>(child)
     child.effect?.(() => asDisposer(webServer.register({
       kind: 'exact',
       path: MODE_ROUTE_PATH,
       handler: (req, res) => handleModeRoute({
         resolveSessions,
         fallback: options.fallback,
-        ...child.connection === undefined ? {} : { connection: child.connection },
+        ...connection === undefined ? {} : { connection },
         ...options.logger === undefined ? {} : { logger: options.logger },
       }, req, res),
     })))
+  }
+  mount(['webServer', 'connection', 'connection.authentication'], mountRoute)
+  mount(['webServer', 'connection'], (child) => {
+    // A Host that provides no authentication sub-service (0.2.2) mounts here; 0.2.3
+    // waits on the mount above, whose inject list the service proxy accepts.
+    if (child.get?.('connection.authentication') !== undefined) return
+    mountRoute(child)
   })
 }
 
@@ -340,7 +366,7 @@ export async function handleModeRoute(
   try {
     // The fence is checked before anything else: a refused request must not be
     // able to read or move the switch, and it answers with the fence's own status.
-    const rejection = deps.connection?.requestRejection(req)
+    const rejection = trustFenceRejection(deps.connection, req)
     if (rejection !== undefined) {
       res.statusCode = rejection
       res.end()

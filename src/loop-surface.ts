@@ -19,6 +19,8 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolveConnection, trustFenceRejection } from './connection-trust.js'
+import type { ConnectionTrustFence } from './connection-trust.js'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { LOOP_ROUTE_PATH, LOOP_TOOL_NAME, ITERATE_ROUTE_PATH, LoopError } from './loop.js'
@@ -47,9 +49,7 @@ export interface LoopWebServer {
 }
 
 /** The connection trust fence slice this module asks for a rejection. */
-export interface LoopConnection {
-  requestRejection(request: unknown): number | undefined
-}
+export type LoopConnection = ConnectionTrustFence
 
 /**
  * The Host context slice the wiring needs.
@@ -63,6 +63,7 @@ export interface LoopHostContext {
   readonly tools?: { register(tool: unknown): unknown }
   readonly webServer?: LoopWebServer
   readonly connection?: LoopConnection
+  readonly get?: ((name: string) => unknown) | undefined
   readonly inject?: unknown
   readonly on?: (event: string, listener: (request: { readonly sessionId?: unknown }) => unknown) => unknown
   readonly effect?: (installer: () => undefined | (() => unknown)) => unknown
@@ -127,10 +128,17 @@ export function installLoop(options: InstallLoopOptions): void {
     }
   })
 
-  const mount = (services: readonly string[], callback: (child: LoopHostContext) => void): void => {
+  const mount = (
+    services: readonly string[],
+    callback: (child: LoopHostContext) => void,
+    guard?: (child: LoopHostContext) => boolean,
+  ): void => {
     if (typeof ctx.inject !== 'function') return
     const inject = ctx.inject as (deps: readonly string[], cb: (child: LoopHostContext) => void) => unknown
-    inject(services, callback)
+    inject(services, (child) => {
+      if (guard !== undefined && !guard(child)) return
+      callback(child)
+    })
   }
 
   mount(['schedule', 'tools'], (child) => {
@@ -140,10 +148,18 @@ export function installLoop(options: InstallLoopOptions): void {
     child.effect?.(() => asDisposer(child.tools?.register(createLoopTool(loop))))
   })
 
-  mount(['webServer', 'connection'], (child) => {
+  // DSH 0.2.3 builds its `connection` service from a `connection.authentication` sub-service,
+  // and the service proxy refuses `this.authentication` unless the reading fiber named that
+  // sub-service in its own inject list: the read throws `cannot get property
+  // "connection.authentication" without inject` and the route answers 500. 0.2.2 has no such
+  // sub-service, so its first mount below never fires and the second one takes over.
+  let routeMounted = false
+  const mountRoute = (child: LoopHostContext): void => {
+    if (routeMounted) return
+    routeMounted = true
     const webServer = child.webServer
     if (webServer === undefined) return
-    const connection = child.connection
+    const connection = resolveConnection<LoopConnection>(child)
     const register = (): undefined | (() => unknown) => {
       const dispose = webServer.register({
         kind: 'exact',
@@ -169,6 +185,13 @@ export function installLoop(options: InstallLoopOptions): void {
     // `register` returns the route disposer; handing it to `effect` ties the route to
     // this plugin's lifetime instead of leaving it registered after an unload.
     child.effect?.(register)
+  }
+  mount(['webServer', 'connection', 'connection.authentication'], mountRoute)
+  mount(['webServer', 'connection'], (child) => {
+    // A Host that provides no authentication sub-service (0.2.2) mounts here; 0.2.3 waits
+    // on the mount above, whose inject list the proxy accepts.
+    if (child.get?.('connection.authentication') !== undefined) return
+    mountRoute(child)
   })
 }
 
@@ -288,7 +311,7 @@ export async function handleLoopRoute(
   dispatch: typeof dispatchLoopAction = dispatchLoopAction,
 ): Promise<void> {
   try {
-    const rejection = connection?.requestRejection(req)
+    const rejection = trustFenceRejection(connection, req)
     if (rejection !== undefined) {
       res.statusCode = rejection
       res.end()
