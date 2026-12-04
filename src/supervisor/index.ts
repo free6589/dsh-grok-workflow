@@ -110,14 +110,6 @@ export async function runBlockSupervisor(input: BlockSupervisorInput): Promise<B
   const options = ledgerOptions(input.dir)
   const at = new Date(input.now ?? Date.now()).toISOString()
   const tasks = input.tasks ?? block.tasks
-  const evidenceHash = evidenceHashOf({
-    blockId: row.id,
-    acceptance: block.acceptance,
-    tasks,
-    handoff,
-    ...input.override === undefined ? {} : { override: input.override },
-  })
-
   // 1. Bookkeeping first, and the model is never spent on it.
   const checks = runDeterministicChecks({
     row,
@@ -126,6 +118,14 @@ export async function runBlockSupervisor(input: BlockSupervisorInput): Promise<B
     tasks,
     ...input.exists === undefined ? {} : { exists: input.exists },
     ...input.root === undefined ? {} : { root: input.root },
+  })
+  const scopeOnly = checks.failures.length > 0 && checks.failures.every(failure => failure.criterion === SCOPE_CRITERION)
+  const evidenceHash = evidenceHashOf({
+    blockId: row.id,
+    acceptance: block.acceptance,
+    tasks,
+    handoff,
+    ...scopeOnly && input.override !== undefined ? { override: input.override } : {},
   })
 
   // 2. The same evidence never earns a second verdict line.
@@ -173,7 +173,6 @@ export async function runBlockSupervisor(input: BlockSupervisorInput): Promise<B
   }
 
   // A scope-only veto is the one a human may overrule; anything else is not overridable.
-  const scopeOnly = checks.failures.length > 0 && checks.failures.every(failure => failure.criterion === SCOPE_CRITERION)
   const overridden = scopeOnly && input.override !== undefined
 
   if (!checks.ok && !overridden) {
