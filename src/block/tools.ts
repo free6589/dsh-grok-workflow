@@ -70,6 +70,7 @@ export const BLOCK_TOOL_NAMES = {
  */
 const NEXT_STEP: Record<string, string> = {
   'approval-required': '让用户先回一句逐字包含预览里那句话的确认，再提交一次',
+  'scope-override-required': '让用户在当前会话明确发送指定的范围越权授权语句和原因，再用原话提交 override',
   'not-found': '先调 grok_open_block 的 preview 模式重新出单，拿到新的 preview_id',
   'not-approval': '这次提交没有明确点头；请用户回「确认」或「开始」，再提交',
   'split-changed': '切分在预览之后改过；用新的 split_hash 重新出单，不要沿用旧的',
@@ -259,6 +260,50 @@ interface UserMessageAfterPreview {
  * @param session - the calling session.
  * @param sinceMs - the preview's creation time (epoch ms).
  */
+const SCOPE_OVERRIDE_APPROVAL_PHRASES = [
+  '我明确批准本次超出原批准范围的写入',
+  'I explicitly approve this out-of-scope write',
+] as const
+
+/**
+ * A tool call is authored by the model, not the user. A scope exception must be
+ * backed by a literal typed user message, not merely by override fields in tool args.
+ */
+function authorizedScopeOverride(
+  agent: Agent,
+  row: BlockRow,
+  value: unknown,
+): { who: string; why: string } {
+  const raw = value as { who?: unknown; why?: unknown; quote?: unknown } | undefined
+  const who = typeof raw?.who === 'string' ? raw.who.trim() : ''
+  const why = typeof raw?.why === 'string' ? raw.why.trim() : ''
+  const quote = typeof raw?.quote === 'string' ? raw.quote.trim() : ''
+  const fail = (): never => {
+    throw new BlockToolError(
+      'scope-override-required',
+      '范围越权不能由 agent 自行声明；override.quote 必须包含明确授权语句，why 必须是用户原话中的原因',
+    )
+  }
+
+  if (who === '' || why === '' || quote === '') fail()
+  if (!SCOPE_OVERRIDE_APPROVAL_PHRASES.some(phrase => carriesQuote(quote, phrase))) fail()
+
+  // Re-confirm after the latest ledger update (normally the claim). Approval of the
+  // original split is not permission to write outside that split.
+  const updatedAt = Date.parse(row.updatedAt)
+  const sinceMs = Number.isFinite(updatedAt) ? updatedAt : Date.parse(row.createdAt)
+  if (!Number.isFinite(sinceMs)) fail()
+
+  const messages = userMessagesSince(agent.session as Session | undefined, sinceMs)
+  const backedByUser = messages.some(message => {
+    if (message.kind !== 'user') return false
+    if (!carriesQuote(message.text, quote) || !carriesQuote(message.text, why)) return false
+    return who === 'user' || who === '用户' || carriesQuote(message.text, who)
+  })
+  if (!backedByUser) fail()
+  return { who, why }
+}
+
 function userMessagesSince(session: Session | undefined, sinceMs: number): UserMessageAfterPreview[] {
   if (session === undefined || typeof session.ownEvents !== 'function') return []
   const events = session.ownEvents() as unknown as readonly { type: string, time?: unknown, data?: unknown }[]
@@ -664,10 +709,11 @@ export function registerBlockTools(deps: BlockToolDeps): void {
       override: {
         type: 'object' as const,
         additionalProperties: false as const,
-        description: 'A human overruling the SCOPE veto only. Recorded in the verdict.',
+        description: 'A human overruling the SCOPE veto only. The quote and reason must be present in a typed user message sent after the block was last updated.',
         properties: {
-          who: { type: 'string' as const, required: true as const, description: 'Who overruled it.' },
-          why: { type: 'string' as const, required: true as const, description: 'Why, in their words.' },
+          who: { type: 'string' as const, required: true as const, description: 'Who overruled it (use "user" when no name was given).' },
+          why: { type: 'string' as const, required: true as const, description: 'The reason, copied from the user message.' },
+          quote: { type: 'string' as const, required: true as const, description: 'The user\'s exact authorization quote, including "我明确批准本次超出原批准范围的写入" or "I explicitly approve this out-of-scope write".' },
         },
       },
     },
@@ -704,6 +750,11 @@ export function registerBlockTools(deps: BlockToolDeps): void {
       if (!judge) logger.warn(`block ${blockId}: 本次未过监工（verify.blockSupervisor=false），只跑了确定性检查`)
       const rowRoot = row.root ?? sessionDirOf(ctx, agent)
 
+      // Verify the model's claimed override against an actual typed user message first.
+      const override = args.override === undefined
+        ? undefined
+        : authorizedScopeOverride(agent, row, args.override)
+
       const outcome = await runBlockSupervisor({
         ctx,
         config: config(),
@@ -717,7 +768,7 @@ export function registerBlockTools(deps: BlockToolDeps): void {
         // close may arrive from a session standing somewhere else (or after a restart).
         // Only a row written before this field existed falls back to this session.
         ...rowRoot === undefined ? {} : { root: rowRoot },
-        ...args.override === undefined ? {} : { override: args.override as { who: string, why: string } },
+        ...override === undefined ? {} : { override },
         judge,
         ...deps.now === undefined ? {} : { now: deps.now() },
       })

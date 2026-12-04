@@ -110,7 +110,13 @@ export async function runBlockSupervisor(input: BlockSupervisorInput): Promise<B
   const options = ledgerOptions(input.dir)
   const at = new Date(input.now ?? Date.now()).toISOString()
   const tasks = input.tasks ?? block.tasks
-  const evidenceHash = evidenceHashOf({ blockId: row.id, acceptance: block.acceptance, tasks, handoff })
+  const evidenceHash = evidenceHashOf({
+    blockId: row.id,
+    acceptance: block.acceptance,
+    tasks,
+    handoff,
+    ...input.override === undefined ? {} : { override: input.override },
+  })
 
   // 1. Bookkeeping first, and the model is never spent on it.
   const checks = runDeterministicChecks({
