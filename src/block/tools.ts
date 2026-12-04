@@ -320,7 +320,7 @@ function userMessagesSince(session: Session | undefined, sinceMs: number): UserM
   const out: UserMessageAfterPreview[] = []
   for (const event of events) {
     if (event.type !== 'user/message') continue
-    if (typeof event.time === 'number' && event.time <= sinceMs) continue
+    if (typeof event.time !== 'number' || !Number.isFinite(event.time) || event.time <= sinceMs) continue
     const message = event.data as { source?: { kind?: unknown, callId?: unknown } } | undefined
     const source = message?.source
     // Both kinds are the user's own words; the card answer then has to pass its two

@@ -1004,6 +1004,7 @@ describe('the approval directory: preview, then the row, then the close', () => 
     mkdirSync(join(dir, 'outside'), { recursive: true })
     writeFileSync(join(dir, 'outside', 'a.md'), '# outside scope\n')
     const live = headed('sess-scope-override-auth', dir)
+    const quote = '我明确批准本次超出原批准范围的写入，原因是：紧急修复需要修改该文件。'
     const previewed = await preview(mounted, live, {
       blocks: [{
         title: '写笔记',
@@ -1014,7 +1015,8 @@ describe('the approval directory: preview, then the row, then the close', () => 
         execution: 'workflow',
       }],
     })
-    await approveAfterPreview(live)
+    await delay(5)
+    say(live, quote) // Stale: this was sent before the block row was created.\n    await approveAfterPreview(live)
     const started = await call(mounted, BLOCK_TOOL_NAMES.open, {
       mode: 'start',
       preview_id: previewed['preview_id'],
@@ -1022,7 +1024,6 @@ describe('the approval directory: preview, then the row, then the close', () => 
       approval: { kind: 'user', quote: '确认' },
     }, live)
 
-    const quote = '我明确批准本次超出原批准范围的写入，原因是：紧急修复需要修改该文件。'
     const tasks = [{
       title: '写笔记',
       acceptanceCriteria: ['账本里有一行', '结论写出来了'],
