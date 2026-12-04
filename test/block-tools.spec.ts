@@ -1016,7 +1016,8 @@ describe('the approval directory: preview, then the row, then the close', () => 
       }],
     })
     await delay(5)
-    say(live, quote) // Stale: this was sent before the block row was created.\n    await approveAfterPreview(live)
+    say(live, quote) // Stale: this was sent before the block row was created.
+    await approveAfterPreview(live)
     const started = await call(mounted, BLOCK_TOOL_NAMES.open, {
       mode: 'start',
       preview_id: previewed['preview_id'],
