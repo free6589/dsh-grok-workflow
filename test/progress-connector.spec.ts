@@ -37,13 +37,13 @@ type ProgressRun = {
 }
 
 interface Bundle {
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     css: string
     stages: Array<{ key: string, tokens: string[], edge: boolean }>
     deriveProgressFlow: (run: ProgressRun) => { nodes: Array<{ kind: string }> }
   }
-  GROK_WORKFLOW_INTERNALS: { translator(locale: string): (key: string, params?: Record<string, unknown>) => string }
+  DSH_WORKFLOW_INTERNALS: { translator(locale: string): (key: string, params?: Record<string, unknown>) => string }
 }
 
 /** The bundle the host serves: retired names are prose facts about this file. */
@@ -83,8 +83,8 @@ function loadBundle(): Bundle {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const t = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const t = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 /** Every element of a stub tree, depth first. */
 function walk(node: unknown, out: Element[] = []): Element[] {
@@ -123,7 +123,7 @@ function renderRun(run: ProgressRun): unknown {
   return progress.component({
     t,
     progressT: t,
-    useGrokProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
   })
 }
 

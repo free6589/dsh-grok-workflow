@@ -2,7 +2,7 @@
     //
     // A third tab next to the stock chat and trajectory views. It exists because the
     // stock renderer cannot show what this plugin's own recorder measures: it folds the
-    // nine `plugin:grok-workflow/progress/*` records into one run node with rows, and there is no channel
+    // nine `plugin:dsh-workflow/progress/*` records into one run node with rows, and there is no channel
     // for a task-level state (`docs/task-progress-panel.md`, P1-2: BLOCKED upstream).
     //
     // What this tab is, stated so nothing below overclaims:
@@ -31,11 +31,11 @@
     // page says so in its status area (`status.progressMissing` / `status.progressFailed`).
 
     /** Registered conversation target of the progress view; namespaced so a collision throws. */
-    const PROGRESS_TARGET = 'grok-progress'
+    const PROGRESS_TARGET = 'dsh-workflow-progress'
     /** Node kind contributed by this bundle; namespaced for the same reason. */
-    const PROGRESS_KIND = 'grok-progress-run'
+    const PROGRESS_KIND = 'dsh-workflow-progress-run'
     /** View tab id, second on the strip so the 390 px budget keeps it visible. */
-    const PROGRESS_VIEW_ID = 'grok-progress'
+    const PROGRESS_VIEW_ID = 'dsh-workflow-progress'
     // Chat is order 0 and the trajectory view order 10; the host folds the
     // strip by width (visibleViewLimit = max(1, floor((rowWidth - 48) / 120))),
     // so 390 keeps two entries and the third rank folds into the overflow menu.
@@ -49,27 +49,27 @@
      * The ten progress records the tab folds; all others are ignored.
      *
      * The names moved house (from `tool-workflow/*` session events to
-     * `plugin:grok-workflow/progress/*` plugin records — same facts, a channel the
+     * `plugin:dsh-workflow/progress/*` plugin records — same facts, a channel the
      * harness never rejects); the semantics did not. `summary-final`, `summary-rejected` and
      * `plan-announce` belong on this list and not only in the fold's own special cases: an
      * event type the view definition does not match never reaches the tab, so a claim the
      * recorder wrote would be dropped before any folding could see it.
      */
     const PROGRESS_EVENT_TYPES = [
-      'plugin:grok-workflow/progress/run-start',
-      'plugin:grok-workflow/progress/agent-start',
-      'plugin:grok-workflow/progress/agent-end',
-      'plugin:grok-workflow/progress/summary-final',
-      'plugin:grok-workflow/progress/summary-rejected',
-      'plugin:grok-workflow/progress/plan-announce',
-      'plugin:grok-workflow/progress/guardian-start',
-      'plugin:grok-workflow/progress/guardian-finding',
-      'plugin:grok-workflow/progress/guardian-end',
+      'plugin:dsh-workflow/progress/run-start',
+      'plugin:dsh-workflow/progress/agent-start',
+      'plugin:dsh-workflow/progress/agent-end',
+      'plugin:dsh-workflow/progress/summary-final',
+      'plugin:dsh-workflow/progress/summary-rejected',
+      'plugin:dsh-workflow/progress/plan-announce',
+      'plugin:dsh-workflow/progress/guardian-start',
+      'plugin:dsh-workflow/progress/guardian-finding',
+      'plugin:dsh-workflow/progress/guardian-end',
       // Pictures one member row carries (a foreign child's own result). Routed like every
       // other reading: an event the view never matches never reaches the fold.
-      'plugin:grok-workflow/progress/agent-image',
-      'plugin:grok-workflow/progress/violation',
-      'plugin:grok-workflow/progress/run-end',
+      'plugin:dsh-workflow/progress/agent-image',
+      'plugin:dsh-workflow/progress/violation',
+      'plugin:dsh-workflow/progress/run-end',
     ]
 
     /**
@@ -134,7 +134,7 @@
      * `PROGRESS_SUMMARY_FINAL_EVENT_TYPE` in `src/progress-tab.ts`; a stream without
      * it renders exactly what it rendered before.
      */
-    const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = 'plugin:grok-workflow/progress/summary-final'
+    const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = 'plugin:dsh-workflow/progress/summary-final'
     const PROGRESS_SUMMARY_FINAL_EVENT_TYPE_LEGACY = 'tool-workflow/summary-final'
 
     /**
@@ -145,7 +145,7 @@
      * `src/progress-tab.ts`; a stream without it renders a rejected run exactly as it
      * rendered before — as a run that handed in nothing.
      */
-    const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = 'plugin:grok-workflow/progress/summary-rejected'
+    const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = 'plugin:dsh-workflow/progress/summary-rejected'
     const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE_LEGACY = 'tool-workflow/summary-rejected'
 
     /**
@@ -156,7 +156,7 @@
      * is the routing whitelist the view definition's `match` reads, and a record it does not
      * name never reaches the tab, so the fold below would never see the plan at all.
      */
-    const PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE = 'plugin:grok-workflow/progress/plan-announce'
+    const PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE = 'plugin:dsh-workflow/progress/plan-announce'
 
     /**
      * The numbered summary-draft names, this half's copy of `src/naming.ts`
@@ -175,15 +175,15 @@
      * that function and the table is carried across by hand.
      */
     const PROGRESS_RECORD_RENAMES = {
-      'tool-workflow/run-start': 'plugin:grok-workflow/progress/run-start',
-      'tool-workflow/agent-start': 'plugin:grok-workflow/progress/agent-start',
-      'tool-workflow/agent-end': 'plugin:grok-workflow/progress/agent-end',
-      'tool-workflow/run-end': 'plugin:grok-workflow/progress/run-end',
-      'tool-workflow/summary-final': 'plugin:grok-workflow/progress/summary-final',
-      'tool-workflow/summary-rejected': 'plugin:grok-workflow/progress/summary-rejected',
-      'tool-workflow/guardian-start': 'plugin:grok-workflow/progress/guardian-start',
-      'tool-workflow/guardian-finding': 'plugin:grok-workflow/progress/guardian-finding',
-      'tool-workflow/guardian-end': 'plugin:grok-workflow/progress/guardian-end',
+      'tool-workflow/run-start': 'plugin:dsh-workflow/progress/run-start',
+      'tool-workflow/agent-start': 'plugin:dsh-workflow/progress/agent-start',
+      'tool-workflow/agent-end': 'plugin:dsh-workflow/progress/agent-end',
+      'tool-workflow/run-end': 'plugin:dsh-workflow/progress/run-end',
+      'tool-workflow/summary-final': 'plugin:dsh-workflow/progress/summary-final',
+      'tool-workflow/summary-rejected': 'plugin:dsh-workflow/progress/summary-rejected',
+      'tool-workflow/guardian-start': 'plugin:dsh-workflow/progress/guardian-start',
+      'tool-workflow/guardian-finding': 'plugin:dsh-workflow/progress/guardian-finding',
+      'tool-workflow/guardian-end': 'plugin:dsh-workflow/progress/guardian-end',
     }
     function normalizeProgressRecordType(type) {
       return Object.prototype.hasOwnProperty.call(PROGRESS_RECORD_RENAMES, type) ? PROGRESS_RECORD_RENAMES[type] : type
@@ -417,7 +417,7 @@
       for (const record of records) {
         const seq = typeof record.seq === 'number' && Number.isFinite(record.seq) ? record.seq : index
         index += 1
-        if (normalizeProgressRecordType(record.type) !== 'plugin:grok-workflow/progress/run-start') continue
+        if (normalizeProgressRecordType(record.type) !== 'plugin:dsh-workflow/progress/run-start') continue
         const data = progressRecord(record.data) || {}
         const runId = typeof data.runId === 'string' ? data.runId : undefined
         if (runId === undefined || drafts.has(runId)) continue
@@ -493,7 +493,7 @@
           draft.plan = plan
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/guardian-start') {
+        if (type === 'plugin:dsh-workflow/progress/guardian-start') {
           const previous = draft.guardian
           const budget = Number(data.budgetMs)
           draft.guardian = {
@@ -506,7 +506,7 @@
           }
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/guardian-finding') {
+        if (type === 'plugin:dsh-workflow/progress/guardian-finding') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           const guardian = draft.guardian || {
@@ -523,14 +523,14 @@
           draft.guardian = guardian
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/guardian-end') {
+        if (type === 'plugin:dsh-workflow/progress/guardian-end') {
           const previous = draft.guardian || {
             started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [],
           }
           draft.guardian = { ...previous, ended: true, cancelled: data.cancelled === true }
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/agent-image') {
+        if (type === 'plugin:dsh-workflow/progress/agent-image') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           const member = draft.memberBySeq.get(memberSeq)
@@ -546,7 +546,7 @@
           member.images = existing
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/violation'){ 
+        if (type === 'plugin:dsh-workflow/progress/violation'){ 
           const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
           if (childId === '') continue
           const violations = draft.violations || (draft.violations = [])
@@ -561,7 +561,7 @@
           continue
         }
 
-        if (type === 'plugin:grok-workflow/progress/agent-start') {
+        if (type === 'plugin:dsh-workflow/progress/agent-start') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           if (draft.memberBySeq.has(memberSeq)) continue
@@ -577,7 +577,7 @@
           draft.memberBySeq.set(memberSeq, member)
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/agent-end') {
+        if (type === 'plugin:dsh-workflow/progress/agent-end') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           // Last settlement wins; repeating one event cannot change it twice.
@@ -586,7 +586,7 @@
           if (member !== undefined) member.endedAt = record.time
           continue
         }
-        if (type !== 'plugin:grok-workflow/progress/run-end') continue
+        if (type !== 'plugin:dsh-workflow/progress/run-end') continue
         if (draft.stopReason === undefined) {
           draft.stopReason = typeof data.stopReason === 'string' ? data.stopReason : 'error'
           draft.endedAt = record.time
@@ -2613,7 +2613,7 @@
     /**
      * Parse a coordination block out of child-session text.
      *
-     * Only an explicit block is accepted: a fenced `grok-coordination` block, or a fenced
+     * Only an explicit block is accepted: a fenced `dsh-workflow-coordination` block, or a fenced
      * `json` block carrying the coordination object or at least two of the seven fields.
      * Prose is not structured data, and this function never promotes it into evidence.
      */
@@ -2636,7 +2636,7 @@
 
     /** Read the JSON form of a fenced block, when that fence is one. */
     function progressJsonFields(language, body) {
-      if (language !== 'grok-coordination' && language !== 'json') return undefined
+      if (language !== 'dsh-workflow-coordination' && language !== 'json') return undefined
       let parsed
       try {
         parsed = JSON.parse(body)
@@ -2651,14 +2651,14 @@
       if (known === 0) return undefined
       // A generic `json` fence needs the coordination object or two unmistakable fields;
       // prose in a JSON block is not evidence.
-      if (nested === undefined && language !== 'grok-coordination' && known < 2) return undefined
+      if (nested === undefined && language !== 'dsh-workflow-coordination' && known < 2) return undefined
       return fields
     }
 
     /**
      * Parse a coordination block out of stage text.
      *
-     * Three shapes are accepted and nothing else: a fenced `json`/`grok-coordination`
+     * Three shapes are accepted and nothing else: a fenced `json`/`dsh-workflow-coordination`
      * block with the canonical fields (or a `coordination` object); any fenced block whose
      * body is the `LABEL: value` form `AGENTS.md` prescribes, with at least two known
      * labels; and that same labelled block unfenced, because the coordination protocol is
@@ -4035,7 +4035,7 @@
      */
     function ProgressView(props) {
       const t = guardedTranslator(props.t, typeof props.progressT === 'function' ? props.progressT : translator(FALLBACK_LOCALE))
-      const snapshot = props.useGrokProgress === undefined ? EMPTY_PROGRESS_SNAPSHOT : props.useGrokProgress((value) => value)
+      const snapshot = props.useworkflowProgress === undefined ? EMPTY_PROGRESS_SNAPSHOT : props.useworkflowProgress((value) => value)
       const run = snapshot === undefined ? undefined : snapshot.activeRun
       // A run the foreign-child bridge opened holds no workflow: the page draws the roster
       // instead of a skeleton nobody walked (2026-11-29, session 22444718).
@@ -4333,7 +4333,7 @@
         if (previous.length === plan.length && previous.every((task, index) => task.id === plan[index].id && task.phase === plan[index].phase)) return state
         return changed({ plan })
       }
-      if (type === 'plugin:grok-workflow/progress/guardian-start') {
+      if (type === 'plugin:dsh-workflow/progress/guardian-start') {
         const previous = state.guardian
         const budget = Number(data.budgetMs)
         const armed = data.armed === true
@@ -4346,7 +4346,7 @@
           findings: previous === undefined ? [] : previous.findings,
         } })
       }
-      if (type === 'plugin:grok-workflow/progress/guardian-finding') {
+      if (type === 'plugin:dsh-workflow/progress/guardian-finding') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const previous = state.guardian || { started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [] }
@@ -4360,13 +4360,13 @@
         }
         return changed({ guardian: { ...previous, findings: [...previous.findings, finding] } })
       }
-      if (type === 'plugin:grok-workflow/progress/guardian-end') {
+      if (type === 'plugin:dsh-workflow/progress/guardian-end') {
         const previous = state.guardian || { started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [] }
         const cancelled = data.cancelled === true
         if (previous.ended && previous.cancelled === cancelled) return state
         return changed({ guardian: { ...previous, ended: true, cancelled } })
       }
-      if (type === 'plugin:grok-workflow/progress/agent-image') {
+      if (type === 'plugin:dsh-workflow/progress/agent-image') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const member = state.memberBySeq.get(seq)
@@ -4389,7 +4389,7 @@
         memberBySeq.set(seq, updated)
         return changed({ members, memberBySeq })
       }
-      if (type === 'plugin:grok-workflow/progress/violation') {
+      if (type === 'plugin:dsh-workflow/progress/violation') {
         const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
         if (childId === '' || state.violationChildIds.has(childId)) return state
         const violationChildIds = new Set(state.violationChildIds)
@@ -4400,7 +4400,7 @@
         }]
         return changed({ violations, violationChildIds })
       }
-      if (type === 'plugin:grok-workflow/progress/agent-start') {
+      if (type === 'plugin:dsh-workflow/progress/agent-start') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq) || state.memberBySeq.has(seq)) return state
         const member = {
@@ -4420,7 +4420,7 @@
         for (const row of members) memberBySeq.set(row.seq, row)
         return changed({ members, memberBySeq })
       }
-      if (type === 'plugin:grok-workflow/progress/agent-end') {
+      if (type === 'plugin:dsh-workflow/progress/agent-end') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const outcome = typeof data.outcome === 'string' ? data.outcome : 'failed'
@@ -4437,7 +4437,7 @@
         memberBySeq.set(seq, updated)
         return changed({ settlements, members, memberBySeq })
       }
-      if (type === 'plugin:grok-workflow/progress/run-end') {
+      if (type === 'plugin:dsh-workflow/progress/run-end') {
         if (state.stopReason !== undefined) return state
         return changed({ stopReason: typeof data.stopReason === 'string' ? data.stopReason : 'error', endedAt: event.time })
       }
@@ -4463,7 +4463,7 @@
         const data = progressRecord(event.data)
         const runId = data === undefined || typeof data.runId !== 'string' ? undefined : data.runId
         if (runId === undefined) return null
-        return { id: runId, role: type === 'plugin:grok-workflow/progress/run-start' ? 'start' : 'update' }
+        return { id: runId, role: type === 'plugin:dsh-workflow/progress/run-start' ? 'start' : 'update' }
       },
       start: (_context, match) => {
         const data = progressRecord(match.event.data) || {}
@@ -4604,7 +4604,7 @@
         const message = error && error.message ? error.message : String(error)
         disposeAll()
         status.set('failed', message)
-        console.warn(`[grok-workflow] the progress tab could not be registered (${stage}: ${message}); the tab stays out and the settings page reports it.`)
+        console.warn(`[dsh-workflow] the progress tab could not be registered (${stage}: ${message}); the tab stays out and the settings page reports it.`)
         return undefined
       }
       try {
@@ -4655,7 +4655,7 @@
             return true
           } catch (error) {
             const message = error && error.message ? error.message : String(error)
-            console.warn(`[grok-workflow] the progress tab could not fill the input box (${message}); the button reports nothing instead of claiming it did.`)
+            console.warn(`[dsh-workflow] the progress tab could not fill the input box (${message}); the button reports nothing instead of claiming it did.`)
             return false
           }
         }
@@ -4694,7 +4694,7 @@
               // that closed between the tab mount and this render): the tab renders its
               // empty state instead of throwing inside the shell's own render.
               const message = error && error.message ? error.message : String(error)
-              console.warn(`[grok-workflow] the progress tab could not bind session "${sessionId}" (${message}); showing an empty track.`)
+              console.warn(`[dsh-workflow] the progress tab could not bind session "${sessionId}" (${message}); showing an empty track.`)
               source = {
                 getSnapshot: () => EMPTY_PROGRESS_SNAPSHOT,
                 subscribe: () => () => {},
@@ -4703,7 +4703,7 @@
             if (binding !== undefined && source !== undefined) sources.set(binding, source)
           }
           return {
-            hooks: { grokProgress: source },
+            hooks: { workflowProgress: source },
             progressT: i18n.t,
             // The dock's one button writes the approval word into this session's composer
             // and stops there (§19.4). Absent when the composition has no `conversation`

@@ -26,7 +26,7 @@
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'blocked'
 
 /** Schema tag written on every store line; readers refuse anything else. */
-export const TASKBOARD_SCHEMA = 'grok-workflow.taskboard/v1' as const
+export const TASKBOARD_SCHEMA = 'dsh-workflow.taskboard/v1' as const
 
 /** Store file name inside the board directory. */
 export const TASKBOARD_STORE_FILE = 'store.jsonl' as const

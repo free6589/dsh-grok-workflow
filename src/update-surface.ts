@@ -8,7 +8,7 @@
  * install one exact Git spec. One install channel, no second installer, no
  * package-managed copy of the plugin beside the profile's row.
  *
- * The spec is built here, never accepted from the browser. `github:free6589/dsh-grok-workflow#v<x.y.z>`
+ * The spec is built here, never accepted from the browser. `github:free6589/dsh-workflow#v<x.y.z>`
  * comes from {@link releaseSpec} over a tag that matched {@link RELEASE_TAG_PATTERN}
  * *and* that this repository's own tag list reported, so the worst a crafted request
  * can do is ask to install a release that exists. A package name, a registry spec, a
@@ -27,7 +27,7 @@
  * because a settings page that polls the status route would otherwise hit the
  * GitHub API on every refresh. The cache holds the last *successful* read only —
  * an offline or timed-out lookup is never cached, so recovery is immediate — and
- * `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
+ * `DSH_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
  * lookup per request. That switch is read once, when the route mounts; it is
  * startup configuration, not a dial a running Host turns.
  *
@@ -57,7 +57,7 @@ import { redactError } from './redact.js'
 import type { WorkflowLogger } from './run.js'
 
 /** Exact Host route of the upgrade button. */
-export const UPDATE_ROUTE_PATH = '/grok-workflow/update'
+export const UPDATE_ROUTE_PATH = '/dsh-workflow/update'
 
 /**
  * Methods this route answers.
@@ -69,10 +69,10 @@ export const UPDATE_ROUTE_PATH = '/grok-workflow/update'
 export const UPDATE_ROUTE_METHODS: readonly string[] = ['GET', 'POST']
 
 /** The one repository an installation may name. */
-export const UPDATE_REPO = 'free6589/dsh-grok-workflow'
+export const UPDATE_REPO = 'free6589/dsh-workflow'
 
 /** The package name the profile row must carry; also the name an install must leave installed. */
-export const UPDATE_BUNDLE_NAME = 'dsh-grok-workflow'
+export const UPDATE_BUNDLE_NAME = 'dsh-workflow'
 
 /**
  * The only tag shape this route installs: `v` and three dot-separated integers with
@@ -105,7 +105,7 @@ const RELEASE_DISCOVERY_TIMEOUT_MS = 5_000
  * longer risks offering a release that has since been deleted. A failed lookup is
  * never cached, so the next request retries the network immediately.
  *
- * Set `GROK_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
+ * Set `DSH_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
  * and restore exactly one lookup per request; any other value (including unset)
  * keeps it on. The variable is read once, when the route builds its cache, so it
  * is startup configuration: changing it while a Host runs does not reach a cache
@@ -116,7 +116,7 @@ const RELEASE_DISCOVERY_TIMEOUT_MS = 5_000
 export const RELEASE_CACHE_TTL_MS = 60_000
 
 /** Environment switch that turns the default discovery's cache off. */
-export const UPDATE_CACHE_ENV = 'GROK_WORKFLOW_UPDATE_CACHE'
+export const UPDATE_CACHE_ENV = 'DSH_WORKFLOW_UPDATE_CACHE'
 
 /** Largest tag-list body accepted before it is parsed; a tags page is a few kilobytes. */
 const MAX_TAGS_BYTES = 1024 * 1024
@@ -554,7 +554,7 @@ export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
     const webServer = child.webServer
     if (webServer === undefined) {
       options.logger?.warn?.(
-        'grok-workflow update route not mounted: the Host composition has no webServer service, '
+        'dsh-workflow update route not mounted: the Host composition has no webServer service, '
         + 'so the settings-page upgrade falls back to its copy-paste command instead of this plugin',
       )
       return
@@ -566,7 +566,7 @@ export function installUpdateRoute(options: InstallUpdateRouteOptions): void {
     // would double-cache. The env switch is read once, here, when the route mounts — it
     // is startup configuration, and a later change to the variable is not picked up by a
     // cache that already exists. `cacheDisabled` answers `false` for unset, so an
-    // untouched Host keeps the TTL default, and `GROK_WORKFLOW_UPDATE_CACHE=off|false|0`
+    // untouched Host keeps the TTL default, and `DSH_WORKFLOW_UPDATE_CACHE=off|false|0`
     // restores one lookup per request.
     const discover = options.discover ?? discoverReleaseTags
     const envValue = process.env[UPDATE_CACHE_ENV]
@@ -735,7 +735,7 @@ async function readThrough(
   try {
     tags = await read()
   } catch (error) {
-    deps.logger?.warn?.(`grok-workflow update route could not read the release tags: ${redactError(error)}`)
+    deps.logger?.warn?.(`dsh-workflow update route could not read the release tags: ${redactError(error)}`)
     return undefined
   }
   if (!Array.isArray(tags)) return undefined
@@ -763,7 +763,7 @@ async function readInstalledRow(manager: UpdatePluginManager, logger?: WorkflowL
   try {
     rows = await manager.listBundles()
   } catch (error) {
-    logger?.warn?.(`grok-workflow update route could not read the installed bundles: ${redactError(error)}`)
+    logger?.warn?.(`dsh-workflow update route could not read the installed bundles: ${redactError(error)}`)
     return { version: null, source: null, read: false }
   }
   const row = rows.find(candidate => candidate !== null && typeof candidate === 'object'
@@ -848,7 +848,7 @@ async function rollBack(
       expected: { name: UPDATE_BUNDLE_NAME, version: previous.version },
     })
   } catch (error) {
-    logger?.warn?.(`grok-workflow update route could not restore ${UPDATE_BUNDLE_NAME}@${previous.version}: ${redactError(error)}`)
+    logger?.warn?.(`dsh-workflow update route could not restore ${UPDATE_BUNDLE_NAME}@${previous.version}: ${redactError(error)}`)
   }
   const after = await readInstalledRow(manager, logger)
   return after.version === previous.version
@@ -889,7 +889,7 @@ export async function handleUpdateRoute(
     const method = (req.method ?? 'GET').toUpperCase()
     if (!UPDATE_ROUTE_METHODS.includes(method)) {
       deps.logger?.warn?.(
-        `grok-workflow update route refused ${method} ${typeof req.url === 'string' ? req.url : UPDATE_ROUTE_PATH}: `
+        `dsh-workflow update route refused ${method} ${typeof req.url === 'string' ? req.url : UPDATE_ROUTE_PATH}: `
         + 'this route reads with GET ?action=status and installs with POST {action:"install",tag}',
       )
       throw new UpdateError('update/method', `${method} is not supported: read with GET, install with POST`)

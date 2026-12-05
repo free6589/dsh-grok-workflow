@@ -41,4 +41,4 @@
  */
 
 /** Message source kind claimed by this plugin on the relay turn. */
-export const RELAY_SOURCE_KIND = 'grok-workflow'
+export const RELAY_SOURCE_KIND = 'dsh-workflow'

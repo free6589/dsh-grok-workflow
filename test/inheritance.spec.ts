@@ -29,7 +29,7 @@ import { roleOf, runWorkflowScript, taskFromPrompt } from './helpers.js'
  */
 
 const RENDERED_PARTIAL = [
-  'Grok workflow: PARTIAL',
+  'workflow workflow: PARTIAL',
   'Objective: Ship the parser',
   'Plan: planner; 3 task(s); 1 verified',
   '- a: verified (1 attempt) — Lexer',
@@ -239,7 +239,7 @@ describe('A1: a steering round carries the verified work instead of redoing it',
       id: 'sess-inherit',
       deriveMessages: () => [createUserMessage({
         content: [{ type: 'text', text: RENDERED_PARTIAL }],
-        source: { kind: 'grok-workflow' } as never,
+        source: { kind: 'dsh-workflow' } as never,
       })],
     }
     const digest = inheritanceForSession(session as never)

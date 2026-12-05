@@ -2,8 +2,8 @@
 
 ## Goal
 
-`dsh-grok-workflow` adds one thing to DSH, using only documented capabilities:
-a model-facing tool, `grok_workflow`, that turns a complex objective into a
+`dsh-workflow` adds one thing to DSH, using only documented capabilities:
+a model-facing tool, `dsh_workflow`, that turns a complex objective into a
 bounded, verifiable multi-subagent workflow, plus a block intake that lets the
 model commission that work in reviewed pieces. It does not implement a new agent
 loop, model adapter, sandbox, or subagent runtime, and since M3.3 it no longer
@@ -17,7 +17,7 @@ every message was deleted with the front desk it belonged to.
 | Workflow execution | `ctx.workflowEngine` (`@deepseek-ai/dsh-workflow`) via `src/team-engine.ts` | Starts a generated plain-JavaScript orchestration script; awaits `run.result`; always disposes. For task-team runs the engine is a private twin of the runtime's own PTC engine whose `subagents` view derives each child's durable display label from its prompt's first line; on any non-PTC engine the injected engine is used unchanged. |
 | Script sandbox and child fan-out | `@deepseek-ai/dsh-workflow-ptc` | Executes the script in DSH's PTC runtime; `agent()` delegates to subagents. |
 | Subagent lifecycle | `ctx.subagents` (`@deepseek-ai/dsh-subagent`) | Provides child admission, cancellation, structured output, and teardown through the engine. |
-| Tool registration | `ctx.tools` (`@deepseek-ai/dsh-tools`) | Registers `grok_workflow` with typed parameters and a JSON canonical result. |
+| Tool registration | `ctx.tools` (`@deepseek-ai/dsh-tools`) | Registers `dsh_workflow` with typed parameters and a JSON canonical result. |
 | Prompt guidance | `ctx.systemPrompt` | Adds a short usage section explaining when the tool applies. |
 | Plugin lifecycle | Cordis effects and `ctx.effect()` | Unregisters the tool/prompt and disposes active workflow runs on unload. |
 | Profile installation | DSH bundle/profile patch layers | The bundle inserts one plugin row; disabling/removing the bundle removes the plugin. |
@@ -42,7 +42,7 @@ cleanup; the plugin adds the domain-specific plan/verify/retry/report policy.
 ## Execution design
 
 ```text
-grok_workflow tool call
+dsh_workflow tool call
         |
         v
 validate objective + optional caller-supplied tasks
@@ -240,12 +240,12 @@ layer prints all of it only when asked.
 - **Pure read.** Rendering never mutates the record and never writes a second
   copy: the structured result stays canonical (see D-132).
 - **Carry-over safe by shape.** The trail never emits a line matching the
-  prefixes `src/carryover.ts` parses (`Grok workflow: …`, `Objective:`,
+  prefixes `src/carryover.ts` parses (`workflow workflow: …`, `Objective:`,
   `Confirmed evidence:`, `Incomplete:`, `Uncertainties:`, `Final answer:`, and
   `- id: status (N attempts) — title`), so appending it cannot fabricate a
   section or a task row in the cross-round digest.
 - **The report envelope is history, not a protocol.** The
-  `<<<GROK-WORKFLOW-REPORT>>>` markers this pipeline once wrapped the answer in
+  `<<<workflow-WORKFLOW-REPORT>>>` markers this pipeline once wrapped the answer in
   have no producer in the current build; `parseReportRound` reads sections by
   their signatures (the prefixes above), and `test/carryover.spec.ts` keeps a
   literal envelope case, so tolerance for one stays pinned without a constant.
@@ -273,8 +273,8 @@ The bundle patch inserts one row:
 
 ```yaml
 - insert:
-    - id: grok-workflow
-      name: dsh-grok-workflow
+    - id: dsh-workflow
+      name: dsh-workflow
 ```
 
 The plugin exports `name`, `inject`, `Config`, and `apply`. It requires
@@ -287,7 +287,7 @@ silently degrading.
 
 The exported `Config` schema is the settings surface. DSH's `ctx.settings`
 (`SettingsForms`) projects every Loader entry's own schema into a form keyed by
-the entry id (`grok-workflow`), reports `applies: 'live'` and `autoGenerate`
+the entry id (`dsh-workflow`), reports `applies: 'live'` and `autoGenerate`
 (default true), and writes edits through `update`/`replace`/`mutate` with a
 revision check (`SETTINGS_CONFLICT`) into the profile patch file. The plugin
 declares `ctx.settings.configure({ auto: true })` in `apply()` (soft failure on
@@ -349,7 +349,7 @@ activates, the stored value reaches nothing, and the leftover is named twice:
 | Half | Where | What a reader sees |
 |---|---|---|
 | Load log | `assertKnownKeys()` records the key in a module buffer; `apply()`'s `readConfig()` drains it through `takeRemovedKeys()` and logs `removedKeyWarning(key)` once per key per load | `configuration key "mode" was removed in an earlier release: its stored value is ignored, and the rest of the row loads normally (delete that line when convenient).` |
-| Settings page | `GET /grok-workflow/config-notices` (`src/config-notices-surface.ts`, read-only, registered in `child.effect`, absent without a `webServer`) answers `{ok:true,notices:[{key,message}]}` from the same per-load set — read, never drained, so the log's one-line-per-key announcement is untouched. `src/client/index.js` reads it once on mount and renders one line per leftover key in a `data-warn="removed"` banner; an empty list or a failed request renders nothing | `warn.removed.title` / `warn.removed.detail`, both languages, key named in the sentence |
+| Settings page | `GET /dsh-workflow/config-notices` (`src/config-notices-surface.ts`, read-only, registered in `child.effect`, absent without a `webServer`) answers `{ok:true,notices:[{key,message}]}` from the same per-load set — read, never drained, so the log's one-line-per-key announcement is untouched. `src/client/index.js` reads it once on mount and renders one line per leftover key in a `data-warn="removed"` banner; an empty list or a failed request renders nothing | `warn.removed.title` / `warn.removed.detail`, both languages, key named in the sentence |
 
 The page cannot read this from the settings document: `settings/describe` publishes `user` **projected through the namespace's schema** (`projectForm` walks the schema's `dict`), and a removed key is by definition not in that schema — a `entry.user` scan is correct code over data that never exists. The plugin is the only party that still sees the leftover (in the raw config the Host hands `apply()`), which is why the list travels over its own route, the same mechanism `src/mode-surface.ts` and `src/update-surface.ts` use.
 
@@ -362,7 +362,7 @@ Mechanism notes, because both halves have a trap:
   warns once, not once per message. `resolveConfig`'s result carries nothing for a
   removed key: `resolveConfig({ mode: 'triage' })` deep-equals `resolveConfig({})`.
 - **The page cannot import the list.** `src/client/index.js` is a browser bundle
-  served verbatim, so it ships `GROK_WORKFLOW_REMOVED_KEYS`; `test/client.spec.ts`
+  served verbatim, so it ships `DSH_WORKFLOW_REMOVED_KEYS`; `test/client.spec.ts`
   pins it equal to `REMOVED_CONFIG_KEYS` in both directions.
 
 Nothing else about R-06 moved: a key this build never knew still fails the load
@@ -385,7 +385,7 @@ What a user message meets on that chain:
   batch goes straight to `next()`;
 - **the forced-team route** (`src/force-team.ts`), the one listener that does change a user
   batch, and only when the message asks for a team (开团 / 组队 / 分工, or the English
-  `form a team` / `split the work` / `delegate` as whole words) in a session whose grok mode
+  `form a team` / `split the work` / `delegate` as whole words) in a session whose workflow mode
   is on: it appends one fixed instruction block to the model-facing text — the user's own
   words stay a byte-identical prefix and the message keeps its identity — and that append is
   the only change it can make. It refuses nothing: the refusal half was deleted in **0.13.49**
@@ -402,16 +402,16 @@ over-long and empty-text refusals went with it, and the 32,000-character bound n
 only where work is actually commissioned. The pass-through is pinned as bytes:
 `test/block-flag-baseline.spec.ts` dumps the decision for eight payload shapes from a default
 load, including a 32,001-character prompt that must arrive unchanged and with no notice
-appended (none of the eight carries a team keyword, and the load's grok mode is off).
+appended (none of the eight carries a team keyword, and the load's workflow mode is off).
 
-A workflow starts only from an explicit `grok_workflow` call (the model's, or the intake's).
+A workflow starts only from an explicit `dsh_workflow` call (the model's, or the intake's).
 That is the whole entry surface.
 
 ### Objective length boundary
 
 The objective limit is defined once as `TASK_LIMITS.objectiveChars` (`32_000`)
 in `src/input.ts`, mirrored by the generated script in `src/script.ts`, and
-enforced on the two paths that commission work: the direct `grok_workflow` tool
+enforced on the two paths that commission work: the direct `dsh_workflow` tool
 call (`src/index.ts`) and the fallback plan the script builds when planning
 fails.
 
@@ -463,8 +463,8 @@ decision changes because this feature exists.
 ### Location
 
 One directory, three append-only files, resolved by the same three-step rule as the task
-board and the checkpoint recorder (explicit `dir` → `GROK_WORKFLOW_BLOCK_LEDGER_DIR` →
-`$DSH_HOME`, else `~/.dsh`, + `taskboards/grok-workflow`):
+board and the checkpoint recorder (explicit `dir` → `DSH_WORKFLOW_BLOCK_LEDGER_DIR` →
+`$DSH_HOME`, else `~/.dsh`, + `taskboards/dsh-workflow`):
 
 | file | one line is | written by |
 | --- | --- | --- |
@@ -505,7 +505,7 @@ failing the whole ledger; writes refuse before a byte lands.
 
 ### Starting a block: idempotency first, then four checks
 
-`grok_open_block` has two modes. `preview` is pure: it computes the text the user reads,
+`dsh_open_block` has two modes. `preview` is pure: it computes the text the user reads,
 remembers it in memory for `previewTtlMs` (ten minutes), and writes nothing — a preview is a
 question, not a decision. `start` is the only writer here, and it looks the split up by
 `(sessionId, splitHash)` **before** validating anything: a split already in the ledger is
@@ -532,7 +532,7 @@ text in the same payload (`src/user-source.ts`, D-137).
 
 ### Handing in: deterministic first, the model only for judgement
 
-`grok_close_block` runs six checks before the supervisor is asked anything
+`dsh_close_block` runs six checks before the supervisor is asked anything
 (`src/supervisor/checks.ts`), because a model asked these questions answers them plausibly
 instead of correctly: every acceptance item is claimed by a task or a handoff line; the
 evidence line is real text, not blanks; declared artifacts exist and their pointers parse;
@@ -623,7 +623,7 @@ existing file stays readable — and it is never written again.
   idempotency means a retry does not append; two processes appending at the same instant
   would race, and a multi-writer deployment needs the task board's lock rather than a second
   one invented here.
-- It does not run the work. `grok_accept_block` returns the split, the write scope and the
+- It does not run the work. `dsh_accept_block` returns the split, the write scope and the
   plan id; sending a block to a dispatcher or to a workflow script is the caller's step, and the ledger
   records only the ids it was handed.
 - It does not project onto the settings page. `blockIntake` is read at load time because both
@@ -722,8 +722,8 @@ appear as shipped features in release notes.
   (`src/checkpoint/writer.ts:59`). Filename derivation is total: any run id yields exactly
   one safe name.
 - Default directory (wiring): `checkpointDir()` resolves an explicit `options.dir`, then
-  `GROK_WORKFLOW_CHECKPOINT_DIR`, then `$DSH_HOME` (else `~/.dsh`) +
-  `checkpoints/grok-workflow` (`src/checkpoint/wiring.ts:125`), and `checkpointFile(runId)`
+  `DSH_WORKFLOW_CHECKPOINT_DIR`, then `$DSH_HOME` (else `~/.dsh`) +
+  `checkpoints/dsh-workflow` (`src/checkpoint/wiring.ts:125`), and `checkpointFile(runId)`
   joins that with `checkpointFileName(runId)` (`:135`). The three-step shape is deliberately
   the one the incremental memory archive already uses (`src/memory/archive.ts:141`). There is
   **no setting** for it: the path is host state, not a display preference, so no configuration
@@ -734,10 +734,10 @@ appear as shipped features in release notes.
 
 Two independent versions, each refused rather than migrated:
 
-- run document: `CHECKPOINT_VERSION = 'grok-workflow.checkpoint/v1'`
+- run document: `CHECKPOINT_VERSION = 'dsh-workflow.checkpoint/v1'`
   (`src/checkpoint/schema.ts:46`);
 - restore document: `RESUME_CHECKPOINT_VERSION = 1` with envelope kind
-  `grok-workflow.resume-checkpoint` (`src/resume/validator.ts:28`).
+  `dsh-workflow.resume-checkpoint` (`src/resume/validator.ts:28`).
 
 The validator accepts exactly the version it was built with; anything else is
 `version-mismatch` and restore is denied (`src/resume/validator.ts:208`). There is no
@@ -849,7 +849,7 @@ discards what an interrupted attempt already produced.
 ### What the user sees / 用户可见面
 
 Since **0.8.0**: a run writes `checkpoint-<runId>.json` under
-`~/.dsh/checkpoints/grok-workflow` (or `$DSH_HOME` / `GROK_WORKFLOW_CHECKPOINT_DIR`) — one file
+`~/.dsh/checkpoints/dsh-workflow` (or `$DSH_HOME` / `DSH_WORKFLOW_CHECKPOINT_DIR`) — one file
 rewritten every 30 s, a terminal one at the end, and one `cancelled` shape on plugin unload.
 There is **no restore UI, no resume button, no setting** and no line in a normal report: the
 only trace a user could notice is a `logger.warn` line when a write fails. `resumeDecision`
@@ -922,8 +922,8 @@ than two parallel board files (see the honest boundary below).
 - One board is one directory holding exactly one store file: `store.jsonl`. Rows are one
   checksummed JSON object per line; there is no second file a reader has to know about.
 - `taskboardDir()` (`src/taskboard/paths.ts`) resolves, in order: an explicit `dir` from the
-  caller, `GROK_WORKFLOW_TASKBOARD_DIR`, then `$DSH_HOME` (else `~/.dsh`) +
-  `taskboards/grok-workflow`. `taskboardFile()` appends `store.jsonl`, and
+  caller, `DSH_WORKFLOW_TASKBOARD_DIR`, then `$DSH_HOME` (else `~/.dsh`) +
+  `taskboards/dsh-workflow`. `taskboardFile()` appends `store.jsonl`, and
   `openDefaultTaskboard()` opens that location. This is deliberately the same three-step shape
   as `checkpointDir()` and `archiveDir()`, so tests and e2e lanes redirect the board without a
   configuration key and never write into a real operator home.
@@ -933,7 +933,7 @@ than two parallel board files (see the honest boundary below).
 
 ### Row schema v1 / 行格式
 
-`schema = grok-workflow.taskboard/v1` (`TASKBOARD_SCHEMA`), rewritten as a whole on every
+`schema = dsh-workflow.taskboard/v1` (`TASKBOARD_SCHEMA`), rewritten as a whole on every
 mutation. One row carries: `id` (unique on the board, enforced against the store at create
 time), `title`, `status` (`pending` → `in_progress` → `completed` | `failed` | `blocked`),
 `owner` (or `null`), `blocked_by` (predecessor ids), `version` (starts at 1, +1 per mutation),

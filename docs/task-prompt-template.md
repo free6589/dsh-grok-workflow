@@ -4,7 +4,7 @@ Status: **since `[Unreleased]`**. Measured on DSH `0.2.1-rc.2` (the installed
 runtime this repository is developed against).
 
 This is the default template for a task a reader pastes into a session that runs
-`dsh-grok-workflow`. It is the intake contract: the prompt assembly path in
+`dsh-workflow`. It is the intake contract: the prompt assembly path in
 `src/intake.ts` is the code that enforces the rules below, and
 `test/intake.spec.ts` assembles this template and checks it against those rules.
 
@@ -16,16 +16,16 @@ in one session and 2 032 characters (3 688 bytes) in another, against a
 **32000**-character objective budget. Nothing was truncated and nothing was
 cut.
 
-The prompt's first line began with `/grok`:
+The prompt's first line began with `/workflow`:
 
 ```text
-/grok 团队任务：实现「自我迭代」功能（…）
+/workflow 团队任务：实现「自我迭代」功能（…）
 ```
 
 The host parses the first line of a message as a slash command and hands
 everything after the command name to the handler as its argument
 (`@deepseek-ai/dsh-commands` `parseCommand`, regex
-`/^\/([a-z][a-z0-9_-]*)(?=$|[\t\n\r ])/u`). `/grok` accepts only `on`, `off` and
+`/^\/([a-z][a-z0-9_-]*)(?=$|[\t\n\r ])/u`). `/workflow` accepts only `on`, `off` and
 the empty argument, so a whole prompt that follows it settles as a one-line
 usage error and is never sent as a message: the transcript records
 `command/done` with `kind: "error"` and no `user/message`, no `agent/pre-step`
@@ -70,7 +70,7 @@ test can prove the template itself fits.
 ## Rules the code enforces
 
 1. **No leading slash command.** If the session needs the workflow switched on,
-   send `/grok on` as its own message, wait for the toggle to settle, and send
+   send `/workflow on` as its own message, wait for the toggle to settle, and send
    the task prompt as the next message. Never put the two in one line: the
    whole line is parsed as a command and the prompt is discarded.
 2. **Budget: 32000 characters.** `TASK_LIMITS.objectiveChars`
@@ -88,9 +88,9 @@ test can prove the template itself fits.
 
 ## Evidence
 
-- Session `session-042dfe19`: `command/run` name `grok`, `args` 2 041
+- Session `session-042dfe19`: `command/run` name `workflow`, `args` 2 041
   characters (3 697 bytes), followed by `command/done` `kind: "error"`, text
-  `Usage: /grok [on|off]`; no `user/message`, no `agent/pre-step`, no run.
+  `Usage: /workflow [on|off]`; no `user/message`, no `agent/pre-step`, no run.
 - Session `session-b7be2bd2`: the same shape twice (2 032 characters, 3 688
   bytes) at `command/done` seq 2945 and 2954, each after a `command/run` whose
   argument is the whole prompt.

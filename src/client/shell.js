@@ -60,8 +60,8 @@
         options.locale = NS
         section.locale = NS
       }
-      const disposeCard = ctx.slots.inject('plugins.item', () => ctx.slots.register(options, GrokWorkflowPage))
-      const disposeSection = ctx.slots.inject('settings.section', () => ctx.slots.register(section, GrokWorkflowPage))
+      const disposeCard = ctx.slots.inject('plugins.item', () => ctx.slots.register(options, WorkflowPage))
+      const disposeSection = ctx.slots.inject('settings.section', () => ctx.slots.register(section, WorkflowPage))
       return () => {
         if (typeof disposeSection === 'function') disposeSection()
         if (typeof disposeCard === 'function') disposeCard()
@@ -84,7 +84,7 @@
       const served = ctx.effect(() => {
         const dispose = mountServed()
         return typeof dispose === 'function' ? dispose : () => {}
-      }, 'grok-workflow: settings page')
+      }, 'dsh-workflow: settings page')
       // The shipped namespace id is only the default: if a profile renames the
       // Loader row, the same fields project under another id. Re-bind there and say
       // so, rather than leaving the page silently missing (t34 residual risk). When
@@ -99,7 +99,7 @@
           if (resolved.how === 'value') {
             if (announced !== resolved.ns) {
               announced = resolved.ns
-              console.warn(`[grok-workflow] settings namespace is "${resolved.ns}", not the shipped "${NS}": the Loader row id differs. The page follows the row that projects this plugin's fields.`)
+              console.warn(`[dsh-workflow] settings namespace is "${resolved.ns}", not the shipped "${NS}": the Loader row id differs. The page follows the row that projects this plugin's fields.`)
               if (unmount !== undefined) { unmount(); unmount = undefined }
               unmount = mountPage(ctx, face, resolved.ns, i18n)
             }
@@ -107,7 +107,7 @@
           }
           if (resolved.how === 'missing' && snapshot.status === 'ready' && announced !== 'missing') {
             announced = 'missing'
-            console.warn('[grok-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.')
+            console.warn('[dsh-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The workflow workflow page cannot appear until it does.')
           }
         }
         const off = typeof face.subscribe === 'function' ? face.subscribe(check) : undefined
@@ -116,7 +116,7 @@
           if (typeof off === 'function') off()
           if (unmount !== undefined) unmount()
         }
-      }, 'grok-workflow: namespace identity')
+      }, 'dsh-workflow: namespace identity')
       return () => {
         if (typeof served === 'function') served()
         if (typeof identity === 'function') identity()
@@ -140,7 +140,7 @@
       const face = ctx.configForms.describe()
       /** Live locale binding; English until the service has been injected. */
       const i18n = { locale: undefined, t: translator(FALLBACK_LOCALE), progress: createProgressStatus() }
-      ctx.effect(() => { face.ensure().catch(() => undefined) }, 'grok-workflow: settings mirror read')
+      ctx.effect(() => { face.ensure().catch(() => undefined) }, 'dsh-workflow: settings mirror read')
 
       let stop = startPages(ctx, face, i18n)
       /**
@@ -217,7 +217,7 @@
        * Mount the composer tool-row switches under the current locale binding.
        *
        * Three are mounted: the auto-continue loop switch, beside it the self-iterate
-       * switch, and after them the workflow switch (`/grok on|off` in button form). Each
+       * switch, and after them the workflow switch (`/workflow on|off` in button form). Each
        * is remounted (rather than mounted once) for the same reason the page is: the
        * registration carries `locale: NS` only once a locale face exists, and that is
        * what makes the framework seat a `t` that repaints on a language switch.
@@ -274,8 +274,8 @@
           const locale = scope.locale
           i18n.locale = locale
           i18n.t = typeof locale.bind === 'function' ? locale.bind(NS) : translator(activeLocale(locale))
-          ctx.effect(() => locale.register(NS, { zh: ZH, en: EN }), 'grok-workflow: dictionaries')
-          ctx.effect(() => locale.register(PANEL_NS, PANEL_DICT), 'grok-workflow: task panel dictionaries')
+          ctx.effect(() => locale.register(NS, { zh: ZH, en: EN }), 'dsh-workflow: dictionaries')
+          ctx.effect(() => locale.register(PANEL_NS, PANEL_DICT), 'dsh-workflow: task panel dictionaries')
           // Remount so the slot carries `locale: NS`: the framework then seats a `t` the
           // renderer re-derives on every locale revision, and the page repaints in place.
           stop()
@@ -312,7 +312,7 @@
           conversationFace = scope.uiConversation
           restartPanel()
           // The workflow switch follows the same face for a different reason: it is how a
-          // record `/grok off` wrote reaches an already-mounted button. Two readers of one
+          // record `/workflow off` wrote reaches an already-mounted button. Two readers of one
           // injection, so no second optional dependency is added to the graph.
           offerModeSessions(scope.sessions)
           // `conversation` is the tab's *optional* third face: it is the only way to write
@@ -351,7 +351,7 @@
           }
         })
       } else {
-        console.warn('[grok-workflow] this composition cannot inject services: the settings page keeps its English copy.')
+        console.warn('[dsh-workflow] this composition cannot inject services: the settings page keeps its English copy.')
       }
       // The switch needs no optional service, so it is mounted here — after the fiber-bound
       // entries — and stays mounted for the life of the plugin. `disposed` guards the one
@@ -365,22 +365,22 @@
     exports.apply = apply
     exports.inject = inject
     exports.NS = NS
-    exports.GROK_WORKFLOW_FIELDS = FIELDS
-    exports.GROK_WORKFLOW_READ_ONLY = READ_ONLY
-    exports.GROK_WORKFLOW_ROLES = ROLES
+    exports.DSH_WORKFLOW_FIELDS = FIELDS
+    exports.DSH_WORKFLOW_READ_ONLY = READ_ONLY
+    exports.DSH_WORKFLOW_ROLES = ROLES
     // T5: kept for the bundle shape; always empty since T4 (`switchOn` fixed).
-    exports.GROK_WORKFLOW_SWITCHABLE_CLASSES = []
-    exports.GROK_WORKFLOW_GROUPS = GROUPS
-    exports.GROK_WORKFLOW_LOCALES = LOCALES
-    exports.GROK_WORKFLOW_DICT = DICT
+    exports.DSH_WORKFLOW_SWITCHABLE_CLASSES = []
+    exports.DSH_WORKFLOW_GROUPS = GROUPS
+    exports.DSH_WORKFLOW_LOCALES = LOCALES
+    exports.DSH_WORKFLOW_DICT = DICT
     // D-155: the removed-key list duplicated for the browser; `test/client.spec.ts`
     // pins it equal to `REMOVED_CONFIG_KEYS` item by item.
-    exports.GROK_WORKFLOW_REMOVED_KEYS = REMOVED_KEYS
-    exports.GROK_WORKFLOW_CHAIN_LIMIT = CHAIN_LIMIT
-    exports.GROK_WORKFLOW_ROUTE_INFLIGHT_MIN = ROUTE_INFLIGHT_MIN
-    exports.GROK_WORKFLOW_ROUTE_INFLIGHT_MAX = ROUTE_INFLIGHT_MAX
+    exports.DSH_WORKFLOW_REMOVED_KEYS = REMOVED_KEYS
+    exports.DSH_WORKFLOW_CHAIN_LIMIT = CHAIN_LIMIT
+    exports.DSH_WORKFLOW_ROUTE_INFLIGHT_MIN = ROUTE_INFLIGHT_MIN
+    exports.DSH_WORKFLOW_ROUTE_INFLIGHT_MAX = ROUTE_INFLIGHT_MAX
     /** Internals pinned by test/client.spec.ts (no runtime caller). */
-    exports.GROK_WORKFLOW_INTERNALS = {
+    exports.DSH_WORKFLOW_INTERNALS = {
       validate, formatError, fieldLabel, opsFor, draftOf, resolveNamespace, translate, translator, activeLocale,
       comboWarn, emptyCapWarn, limitOverrunWarn, parseConfigNotices, refreshConfigNotices, configNotices,
       CONFIG_NOTICES_ROUTE_PATH, EnumField, ROLE_ORDER, UpdateCard,
@@ -389,14 +389,14 @@
       // normalisation the button does instead of a copy of it.
       UPDATE_ROUTE_PATH, checkUpdate, installUpdate, isNewerVersion,
     }
-    exports.GROK_WORKFLOW_UPDATE = {
+    exports.DSH_WORKFLOW_UPDATE = {
       version: PLUGIN_VERSION,
       latest: UPDATE_LATEST,
       command: UPDATE_COMMAND,
       state: UPDATE_UP_TO_DATE ? 'latest' : 'newer',
     }
     /** Task panel: the `workflow-run` node this bundle produces and draws in place of the stock pair. */
-    exports.GROK_WORKFLOW_PANEL = {
+    exports.DSH_WORKFLOW_PANEL = {
       NS: PANEL_NS,
       DICT: PANEL_DICT,
       nodeKind: PANEL_NODE_KIND,
@@ -426,7 +426,7 @@
      * JavaScript here and the typed rules in `src/progress-tab.ts` are compared rather
      * than assumed to agree.
      */
-    exports.GROK_WORKFLOW_PROGRESS = {
+    exports.DSH_WORKFLOW_PROGRESS = {
       target: PROGRESS_TARGET,
       kind: PROGRESS_KIND,
       viewId: PROGRESS_VIEW_ID,
@@ -466,23 +466,23 @@
       createStatus: createProgressStatus,
     }
     /**
-     * Exports.GROK_WORKFLOW_LOOP points into {@link LOOP_SWITCH}; the bundle object is
+     * Exports.DSH_WORKFLOW_LOOP points into {@link LOOP_SWITCH}; the bundle object is
      * the same shape the factory returns, so the tests drive exactly what mounts.
      */
-    exports.GROK_WORKFLOW_LOOP = LOOP_SWITCH
+    exports.DSH_WORKFLOW_LOOP = LOOP_SWITCH
     /**
      * Composer-tool-row self-iteration switch: the browser half of the iterate route.
      * Pinned by `test/client.spec.ts` against `ITERATE_ROUTE_PATH` in `src/loop.ts`
      * and against the identity separation in `test/iterate.spec.ts`, so the two
      * switches cannot drift into sharing a slot.
      */
-    exports.GROK_WORKFLOW_ITERATE = ITERATE_SWITCH
+    exports.DSH_WORKFLOW_ITERATE = ITERATE_SWITCH
     /**
-     * Composer-tool-row workflow switch: `/grok on|off` as a button. Pinned by
+     * Composer-tool-row workflow switch: `/workflow on|off` as a button. Pinned by
      * `test/client.spec.ts` against the mode route's path, action list and answer
      * shape, so the button and the slash command cannot drift into two switches.
      */
-    exports.GROK_WORKFLOW_MODE = MODE_SWITCH
+    exports.DSH_WORKFLOW_MODE = MODE_SWITCH
     return module.exports
   },
 })

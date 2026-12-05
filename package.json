@@ -1,7 +1,7 @@
 {
-  "name": "dsh-grok-workflow",
+  "name": "dsh-workflow",
   "version": "0.13.73",
-  "description": "Bounded plan-execute-verify-retry-synthesize workflows for DeepSeek Harness",
+  "description": "DSH Workflow: bounded plan, execute, verify, retry, and synthesize workflows for DeepSeek Harness",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -97,10 +97,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/free6589/dsh-grok-workflow.git"
+    "url": "git+https://github.com/free6589/dsh-workflow.git"
   },
-  "homepage": "https://github.com/free6589/dsh-grok-workflow#readme",
+  "homepage": "https://github.com/free6589/dsh-workflow#readme",
   "bugs": {
-    "url": "https://github.com/free6589/dsh-grok-workflow/issues"
+    "url": "https://github.com/free6589/dsh-workflow/issues"
   }
 }

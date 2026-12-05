@@ -3,7 +3,7 @@
     // The repeat-run heartbeat is the user's to start, and these switches are the user's
     // half of that rule. They are not a second implementation: every request goes to the
     // Host route named by `LOOP_ROUTE_PATH` / `ITERATE_ROUTE_PATH` in `src/loop.ts`, and
-    // each route dispatches to the same `LoopService` methods the `grok_loop` tool calls —
+    // each route dispatches to the same `LoopService` methods the `dsh_loop` tool calls —
     // `status`, `open`, `close`. What differs is the caller: a browser request carries no
     // acting Agent, which is exactly the condition `LoopService.open` requires, while the
     // tool always has one and is refused for it. The authorization is therefore
@@ -25,22 +25,22 @@
     // before the model selector ({@link SWITCH_SLOT}). The model-selector control itself
     // belongs to model selection and stays untouched: no switch reads or moves it, and no
     // code here reaches for its DOM.
-    const LOOP_ROUTE_PATH = '/grok-workflow/loop'
-    const ITERATE_ROUTE_PATH = '/grok-workflow/iterate'
-    // The workflow switch is not a heartbeat: it flips the same session record `/grok
-    // on|off` writes (`plugin:grok-workflow/mode` in `src/mode.ts`), which is the record
+    const LOOP_ROUTE_PATH = '/dsh-workflow/loop'
+    const ITERATE_ROUTE_PATH = '/dsh-workflow/iterate'
+    // The workflow switch is not a heartbeat: it flips the same session record `/workflow
+    // on|off` writes (`plugin:dsh-workflow/mode` in `src/mode.ts`), which is the record
     // `src/gate.ts` already honors. One truth source, two callers — the switch here and
     // the command there — so no second `masterEnabled` field is invented anywhere.
-    const MODE_ROUTE_PATH = '/grok-workflow/mode'
+    const MODE_ROUTE_PATH = '/dsh-workflow/mode'
     // The record the switch follows in the session's own event window: the exact string
     // `src/mode.ts` appends, so a write the *command* makes is visible to the button
     // without a second route, a new host channel or a timer.
-    const MODE_RECORD = 'plugin:grok-workflow/mode'
+    const MODE_RECORD = 'plugin:dsh-workflow/mode'
     // The upgrade card's two verbs ride a Host route (`src/update-surface.ts`): a browser
     // click cannot run `dsh plugin`, so the Host does the install and this bundle only
     // asks — `GET ?action=status` to read, `POST {action:'install', tag}` to move. Same
     // fence, same never-throws transport as the switches below.
-    const UPDATE_ROUTE_PATH = '/grok-workflow/update'
+    const UPDATE_ROUTE_PATH = '/dsh-workflow/update'
     const LOOP_SWITCH_ORDER = 90
     const ITERATE_SWITCH_ORDER = 91
     const MODE_SWITCH_ORDER = 92
@@ -524,7 +524,7 @@
           return ctx.slots.inject(SWITCH_SLOT, () => ctx.slots.register(options, Switch))
         } catch (error) {
           const message = error && error.message ? error.message : String(error)
-          console.warn(`[grok-workflow] the ${textPrefix} switch could not be registered (${message}); settings are unaffected.`)
+          console.warn(`[dsh-workflow] the ${textPrefix} switch could not be registered (${message}); settings are unaffected.`)
           return undefined
         }
       }
@@ -538,27 +538,27 @@
 
     /** Auto-continue: the loop route, whose service owns the `Loop heartbeat` slot. */
     const LOOP_SWITCH = makeHeartbeatSwitch({
-      routePath: LOOP_ROUTE_PATH, switchId: 'grok-workflow-loop', switchOrder: LOOP_SWITCH_ORDER,
+      routePath: LOOP_ROUTE_PATH, switchId: 'dsh-workflow-loop', switchOrder: LOOP_SWITCH_ORDER,
       dataAttr: 'loop', textPrefix: 'loop',
     })
     /** Self-iterate: the iterate route, whose service owns the `RSI heartbeat` slot. */
     const ITERATE_SWITCH = makeHeartbeatSwitch({
-      routePath: ITERATE_ROUTE_PATH, switchId: 'grok-workflow-iterate', switchOrder: ITERATE_SWITCH_ORDER,
+      routePath: ITERATE_ROUTE_PATH, switchId: 'dsh-workflow-iterate', switchOrder: ITERATE_SWITCH_ORDER,
       dataAttr: 'iterate', textPrefix: 'iterate',
     })
 
     /**
-     * The workflow switch: the `/grok on|off` toggle, in button form.
+     * The workflow switch: the `/workflow on|off` toggle, in button form.
      *
      * This is deliberately *not* a third `makeHeartbeatSwitch`. A heartbeat has an
      * interval, a round budget and a Schedule task; this one has a single persisted
      * boolean in the session record `src/mode.ts` owns, and the same record
      * `src/gate.ts` reads to decide whether a message is workflow work at all. The
      * switch therefore has no `open`/`close` pair and no interval: `set(true)` is
-     * `/grok on`, `set(false)` is `/grok off`, and the copy reports the session's own
+     * `/workflow on`, `set(false)` is `/workflow off`, and the copy reports the session's own
      * record — a session with no record has decided nothing and says so ("not set yet"),
-     * even though the route still folds the deployment `grokDefault` into its answer for
-     * `/grok status` and the settings page. The intake reads the record only, so the
+     * even though the route still folds the deployment `workflowDefault` into its answer for
+     * `/workflow status` and the settings page. The intake reads the record only, so the
      * switch must not repeat the default as if it were a decision (D-154).
      *
      * It is a browser surface for the same reason the heartbeats are: the record is the
@@ -589,7 +589,7 @@
         return { ok: false, code: 'mode/internal', error: 'the mode route answered without an enabled flag' }
       }
       // A 403 is the composition's fence saying this request carried no accepted user
-      // credential — the same refusal `/grok` itself would not need, because a command
+      // credential — the same refusal `/workflow` itself would not need, because a command
       // always runs inside a user turn. It is the reader's own condition, not a fault, so
       // it has its own code and its own sentence; the fence's status is all we know, and
       // the Host's own words for it are English. A 405 with no code is the method being
@@ -622,12 +622,12 @@
       return parseModePayload(answered.payload, answered.status)
     }
 
-    /** Read this session's toggle without writing; the route also fills in `grokDefault`. */
+    /** Read this session's toggle without writing; the route also fills in `workflowDefault`. */
     function readMode(sessionId, fetchImpl) {
       return sendMode({ action: 'status', sessionId }, fetchImpl)
     }
 
-    /** Write the toggle — `/grok on` (`true`) or `/grok off` (`false`). Click-only. */
+    /** Write the toggle — `/workflow on` (`true`) or `/workflow off` (`false`). Click-only. */
     function setModeEnabled(sessionId, enabled, fetchImpl) {
       return sendMode({ action: 'set', sessionId, enabled }, fetchImpl)
     }
@@ -686,7 +686,7 @@
      * The `sessions` face, once this composition has one: the switch's only view of a record
      * a *command* wrote.
      *
-     * `/grok off` runs in the Host, inside a user turn. Its write answers the command, not
+     * `/workflow off` runs in the Host, inside a user turn. Its write answers the command, not
      * this button, so the button's own state can only learn about it from something both
      * sides share — the session log, which `sessions.binding(id).eventSource` streams to the
      * browser. The face is optional and late for the same reason `locale` and `uiWorkspace`
@@ -879,7 +879,7 @@
       const known = state.mode !== undefined
       const enabledNow = modeShownOn(state.mode)
       const disabled = state.phase === 'reading' || state.phase === 'busy' || state.phase === 'no-session'
-      return h('div', { style: styles.loopDock, 'data-mode-switch': 'grok-workflow-mode', 'data-mode-state': state.phase },
+      return h('div', { style: styles.loopDock, 'data-mode-switch': 'dsh-workflow-mode', 'data-mode-state': state.phase },
         h('span', { style: styles.loopLabel }, t('mode.switch.label')),
         h('button', {
           type: 'button', role: 'switch', 'aria-checked': enabledNow,
@@ -912,7 +912,7 @@
     function startModeSwitch(ctx, i18n) {
       const options = {
         name: SWITCH_SLOT,
-        id: 'grok-workflow-mode',
+        id: 'dsh-workflow-mode',
         order: MODE_SWITCH_ORDER,
       }
       if (i18n.locale !== undefined) options.locale = NS
@@ -920,14 +920,14 @@
         return ctx.slots.inject(SWITCH_SLOT, () => ctx.slots.register(options, ModeSwitch))
       } catch (error) {
         const message = error && error.message ? error.message : String(error)
-        console.warn(`[grok-workflow] the mode switch could not be registered (${message}); settings are unaffected.`)
+        console.warn(`[dsh-workflow] the mode switch could not be registered (${message}); settings are unaffected.`)
         return undefined
       }
     }
 
     /** The workflow switch, as one object: what mounts, plus the seams the specs drive. */
     const MODE_SWITCH = {
-      routePath: MODE_ROUTE_PATH, switchId: 'grok-workflow-mode', switchOrder: MODE_SWITCH_ORDER,
+      routePath: MODE_ROUTE_PATH, switchId: 'dsh-workflow-mode', switchOrder: MODE_SWITCH_ORDER,
       dataAttr: 'mode', actions: MODE_ACTIONS.slice(),
       component: ModeSwitch, mount: startModeSwitch,
       send: sendMode, read: readMode, set: setModeEnabled,
@@ -943,7 +943,7 @@
      * Mount the three tool-row switches and return one disposer that takes them away.
      *
      * Auto-continue and self-iterate are heartbeats; the workflow switch is the session
-     * toggle `/grok on|off` writes. They share a slot and nothing else: each owns a
+     * toggle `/workflow on|off` writes. They share a slot and nothing else: each owns a
      * route, an id and a state line, so one switch can never create, report or delete
      * another's state.
      *

@@ -1,11 +1,11 @@
 /**
  * The "进度" conversation tab: the pure half.
  *
- * The tab renders the nine `plugin:grok-workflow/progress/*` records this plugin's own recorder
+ * The tab renders the nine `plugin:dsh-workflow/progress/*` records this plugin's own recorder
  * writes (`src/records.ts`, `createWorkflowProgressRecorder`) as one horizontal track of
  * stage nodes, plus the two optional payloads a stream may carry:
  * `tool-workflow/stage-detail` (field values, read-only) and
- * `plugin:grok-workflow/progress/summary-final` (which
+ * `plugin:dsh-workflow/progress/summary-final` (which
  * summary draft the run actually shipped). Both only ever *add* to what a stream
  * without them renders. This module is the fold, the state precedence, the percentage and the detail
  * provenance, with no React, no DOM, no clock and no estimate, so every rule the browser
@@ -52,7 +52,7 @@ import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js';
  * host never hands the tab cannot add anything either.
  *
  * The names moved house (from `tool-workflow/*` session events to
- * `plugin:grok-workflow/progress/*` plugin records — same facts, same shapes, a channel
+ * `plugin:dsh-workflow/progress/*` plugin records — same facts, same shapes, a channel
  * the harness never rejects); the semantics did not. Old sessions still carry the old
  * names, so {@link foldProgressRuns} folds every record through
  * `normalizeProgressRecord` (from `src/records.ts`) before it reads anything.
@@ -61,7 +61,7 @@ import type { ProgressImageRef, ProgressPlanAnnounceTask } from './records.js';
  * values to a node and never decides a state, so it is not a lifecycle event and does not
  * belong in the routing list ({@link PROGRESS_DETAIL_EVENT_TYPE}).
  */
-export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:grok-workflow/progress/run-start", "plugin:grok-workflow/progress/agent-start", "plugin:grok-workflow/progress/agent-end", "plugin:grok-workflow/progress/summary-final", "plugin:grok-workflow/progress/summary-rejected", "plugin:grok-workflow/progress/plan-announce", "plugin:grok-workflow/progress/guardian-start", "plugin:grok-workflow/progress/guardian-finding", "plugin:grok-workflow/progress/guardian-end", "plugin:grok-workflow/progress/agent-image", "plugin:grok-workflow/progress/violation", "plugin:grok-workflow/progress/run-end"];
+export declare const PROGRESS_EVENT_TYPES: readonly ["plugin:dsh-workflow/progress/run-start", "plugin:dsh-workflow/progress/agent-start", "plugin:dsh-workflow/progress/agent-end", "plugin:dsh-workflow/progress/summary-final", "plugin:dsh-workflow/progress/summary-rejected", "plugin:dsh-workflow/progress/plan-announce", "plugin:dsh-workflow/progress/guardian-start", "plugin:dsh-workflow/progress/guardian-finding", "plugin:dsh-workflow/progress/guardian-end", "plugin:dsh-workflow/progress/agent-image", "plugin:dsh-workflow/progress/violation", "plugin:dsh-workflow/progress/run-end"];
 /**
  * The optional detail payload, kept apart from {@link PROGRESS_EVENT_TYPES} on purpose.
  *
@@ -82,7 +82,7 @@ export declare const PROGRESS_DETAIL_EVENT_TYPE = "tool-workflow/stage-detail";
  * as its own fact once the gate has passed a draft, and the fold settles it onto the row
  * that landed. A stream without it renders exactly what it rendered before.
  */
-export declare const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = "plugin:grok-workflow/progress/summary-final";
+export declare const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = "plugin:dsh-workflow/progress/summary-final";
 /**
  * The event that says the gate rejected every draft, with the last stage that failed.
  *
@@ -92,11 +92,11 @@ export declare const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = "plugin:grok-workflow/p
  * heard of this event renders a rejected run exactly as it did before — as a run with no
  * final draft — because the event only ever adds a reading of a gap it already saw.
  */
-export declare const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = "plugin:grok-workflow/progress/summary-rejected";
+export declare const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = "plugin:dsh-workflow/progress/summary-rejected";
 /** Registered conversation target of the progress view (namespaced so a collision throws). */
-export declare const PROGRESS_VIEW_TARGET = "grok-progress";
+export declare const PROGRESS_VIEW_TARGET = "dsh-workflow-progress";
 /** Conversation node kind owned by the tab (namespaced for the same reason). */
-export declare const PROGRESS_NODE_KIND = "grok-progress-run";
+export declare const PROGRESS_NODE_KIND = "dsh-workflow-progress-run";
 /** The five states the track colours; `cancelled` reuses the blocked colour. */
 export type ProgressState = 'pending' | 'doing' | 'done' | 'blocked' | 'cancelled' | 'failed';
 /** Where one detail field's value came from. */
@@ -105,7 +105,7 @@ export type DetailSource = 'stage-detail' | 'coordination' | 'not-reported';
 export declare const DETAIL_FIELDS: readonly ["workCommit", "changes", "testsRun", "results", "localRuntimeVerified", "blockers", "nextAction"];
 /** One of {@link DETAIL_FIELDS}. */
 export type DetailFieldKey = (typeof DETAIL_FIELDS)[number];
-/** One recorded `plugin:grok-workflow/progress/*` record, in the shape a session reader gets it back. */
+/** One recorded `plugin:dsh-workflow/progress/*` record, in the shape a session reader gets it back. */
 export interface ProgressEventRecord {
     readonly type: string;
     /** Session sequence number of the enclosing event, when known. */
@@ -707,7 +707,7 @@ export declare function deriveProgressFlow(run: ProgressRunFacts): ProgressFlow;
  *
  * Three shapes are accepted, and nothing else:
  *
- * 1. a fenced `json` / `grok-coordination` block carrying the canonical fields (or a
+ * 1. a fenced `json` / `dsh-workflow-coordination` block carrying the canonical fields (or a
  *    `coordination` object) — at least two fields, unless the language says it is one;
  * 2. any fenced block whose body is a labelled block — the `LABEL: value` form `AGENTS.md`
  *    prescribes (`WORK_COMMIT: …`, `CHANGES: …`, `BLOCKERS: …`) — with at least two

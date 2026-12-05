@@ -5,7 +5,7 @@
  * yes in their own words, one block is claimed by a dispatcher, the dispatcher reports a
  * four-line handoff, and an independent judge decides. Every tool here is one step of
  * that loop, and none of them is a place where the plugin makes a judgement of its own
- * except `grok_close_block`, which defers to `src/supervisor/`.
+ * except `dsh_close_block`, which defers to `src/supervisor/`.
  *
  * Two rules run through all of them:
  *
@@ -54,12 +54,12 @@ import type { ResolvedConfig } from '../types.js'
 
 /** Tool names, exported so the flag test and the docs can name them once. */
 export const BLOCK_TOOL_NAMES = {
-  open: 'grok_open_block',
-  accept: 'grok_accept_block',
-  close: 'grok_close_block',
-  status: 'grok_block_status',
-  steer: 'grok_steer',
-  stop: 'grok_stop',
+  open: 'dsh_open_block',
+  accept: 'dsh_accept_block',
+  close: 'dsh_close_block',
+  status: 'dsh_block_status',
+  steer: 'dsh_steer',
+  stop: 'dsh_stop',
 } as const
 
 /**
@@ -71,12 +71,12 @@ export const BLOCK_TOOL_NAMES = {
 const NEXT_STEP: Record<string, string> = {
   'approval-required': '让用户先回一句逐字包含预览里那句话的确认，再提交一次',
   'scope-override-required': '让用户在当前会话明确发送指定的范围越权授权语句和原因，再用原话提交 override',
-  'not-found': '先调 grok_open_block 的 preview 模式重新出单，拿到新的 preview_id',
+  'not-found': '先调 dsh_open_block 的 preview 模式重新出单，拿到新的 preview_id',
   'not-approval': '这次提交没有明确点头；请用户回「确认」或「开始」，再提交',
   'split-changed': '切分在预览之后改过；用新的 split_hash 重新出单，不要沿用旧的',
   'preview-expired': '预览已经过期；重新出单，再让用户点头',
   'version-limit': '这一块已经写满版本上限；换一个新的切分（新的 preview），不要继续追加',
-  'mode-off': '这个会话没有打开 grok 模式；先让用户打开模式，再调接单台的工具',
+  'mode-off': '这个会话没有打开 workflow 模式；先让用户打开模式，再调接单台的工具',
   'invalid': '按提示改掉不合法的字段，再提交一次',
 }
 
@@ -154,7 +154,7 @@ function sessionDirOf(ctx: Context, agent: Agent): string | undefined {
  * The one admission check every block tool runs before it touches the ledger.
  *
  * It is live: the six tools read the session's own mode record, so a session that never
- * turned grok mode on — or turned it off again — is refused here with a named `mode-off`
+ * turned workflow mode on — or turned it off again — is refused here with a named `mode-off`
  * refusal (`BlockToolError`) instead of reaching the ledger. `accept` and `stop` call it
  * before they parse their arguments, so "this session may not use the intake at all"
  * outranks "this call is malformed": the caller learns the one fact that makes fixing
@@ -162,7 +162,7 @@ function sessionDirOf(ctx: Context, agent: Agent): string | undefined {
  */
 function admit(agent: Agent): void {
   if (canAcceptBlock(agent.session as Session | undefined)) return
-  throw new BlockToolError('mode-off', '这个会话的 grok 模式没打开，接单台不接单')
+  throw new BlockToolError('mode-off', '这个会话的 workflow 模式没打开，接单台不接单')
 }
 
 /** Text of one message, as the user typed it. */
@@ -467,7 +467,7 @@ export interface BlockToolDeps {
   ctx: Context
   logger: { warn(message: string): void, info?(message: string): void }
   readConfig: () => ResolvedConfig
-  /** Live runs, so `grok_stop` can cancel the one a block is executing in. */
+  /** Live runs, so `dsh_stop` can cancel the one a block is executing in. */
   state?: ActiveState
   /** Clock override, for tests. */
   now?: () => number
@@ -643,7 +643,7 @@ export function registerBlockTools(deps: BlockToolDeps): void {
       'A claim is not a start of work — it is the record that a dispatcher owns this block.',
     ].join(' '),
     parameters: {
-      block_id: { type: 'string' as const, required: true as const, description: 'The id `grok_open_block` returned.' },
+      block_id: { type: 'string' as const, required: true as const, description: 'The id `dsh_open_block` returned.' },
       block: {
         type: 'string' as const,
         description: 'Optional: which block inside the row (`blk-2` or its title). Defaults to the first block still open.',
@@ -757,7 +757,7 @@ export function registerBlockTools(deps: BlockToolDeps): void {
       }
       const verify = args.verify as { blockSupervisor?: boolean } | undefined
       // The judge default was fixed at order time, not at hand-off: the switch the
-      // caller set on `grok_open_block` rides on the row (`BlockRow.verify`), so a
+      // caller set on `dsh_open_block` rides on the row (`BlockRow.verify`), so a
       // resume after a restart cannot re-declare it. A row written before that field
       // existed has no `verify` key, and an absent key means on — the pre-existing
       // behaviour. The tool argument still wins when it is given.

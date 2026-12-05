@@ -103,7 +103,7 @@ export interface RenderReportOptions {
      *
      * `en` is the default on purpose: `src/carryover.ts` reads an earlier round's
      * report back out of the transcript by its English section signatures
-     * (`Grok workflow: STATUS`, `Objective:`, `Confirmed evidence:`, `Incomplete:`,
+     * (`workflow workflow: STATUS`, `Objective:`, `Confirmed evidence:`, `Incomplete:`,
      * `Uncertainties:`, `Final answer:` and the `- id: status (N attempts) — title`
      * task rows), so the text a session already carries keeps parsing. A caller that
      * knows the interface language passes it explicitly; the Chinese variant also

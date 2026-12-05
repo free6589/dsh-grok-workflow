@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.0 — release notes
+# DSH Workflow for DSH 0.2.0 — release notes
 
 **Status: released** — `v0.2.0` was tagged on 2026-10-26 (commit `f7a244c`) and its GitHub Release
 was published the same day (2026-10-26T17:10:16Z). This file is the announcement as published; the
@@ -74,7 +74,7 @@ of `docs/`), so the development knowledge base is no longer shipped.
 - Clean copy: `npm ci` then `npm run ci` — same result, no reliance on an existing tree.
 - Isolated profile: `dsh plugin add` of the packed tarball into a fresh `DSH_HOME` profile, then
   a real one-shot turn (`hi`) that produced a validated workflow report
-  (`Grok workflow: COMPLETED`).
+  (`workflow workflow: COMPLETED`).
 - Settings identity: `node scripts/smoke-settings-identity.mjs` feeds the built plugin the
   descriptor produced by the DSH installation's own `dsh-settings` projection — the plugin
   recognises the page (`identified by value`) instead of reporting it unreadable.
@@ -95,7 +95,7 @@ of `docs/`), so the development knowledge base is no longer shipped.
 ## How to install
 
 ```sh
-dsh plugin --profile <name> add github:free6589/dsh-grok-workflow#v0.2.0
+dsh plugin --profile <name> add github:free6589/dsh-workflow#v0.2.0
 ```
 
 Restart the profile afterwards. Roll back by installing `#v0.1.0`.

@@ -44,7 +44,7 @@ import {
  *   DETAIL_FIELDS 7 项（顺序固定）、VIEW_TARGET/NODE_KIND。
  * - client 镜像白名单：src/client/index.js 内同名 PROGRESS_EVENT_TYPES 12 项、
  *   DETAIL_FIELDS、VIEW/NODE 常量，与 typed 侧逐条一致。
- * - records 的 plugin 键：TERMINAL/ROUTING/DISPOSE 三个 plugin:grok-workflow/* 常量
+ * - records 的 plugin 键：TERMINAL/ROUTING/DISPOSE 三个 plugin:dsh-workflow/* 常量
  *   存在且互不相同；progress 六事件常量与 progress-tab 侧一致。
  * - delivery/carryover 现状快照：只断言当前真实行为（默认值、签名存在、
  *   固定 markers/limits），不改运行时逻辑。
@@ -59,27 +59,27 @@ import {
  *   白名单 10 项；不改逻辑。
  *
  * T2/T3/T4 引用方式：import { PROGRESS_EVENT_TYPES } from '../src/progress-tab.js'
- * 的 stub 直接复用本文件的 toEqual 冻结值；client 侧读 GROK_WORKFLOW_PROGRESS
+ * 的 stub 直接复用本文件的 toEqual 冻结值；client 侧读 DSH_WORKFLOW_PROGRESS
  * 导出；delivery/carryover 侧直接调用本文件快照的同名函数。
  */
 
 const FROZEN_EVENTS = [
-  'plugin:grok-workflow/progress/run-start',
-  'plugin:grok-workflow/progress/agent-start',
-  'plugin:grok-workflow/progress/agent-end',
-  'plugin:grok-workflow/progress/summary-final',
-  'plugin:grok-workflow/progress/summary-rejected',
-  'plugin:grok-workflow/progress/plan-announce',
-  'plugin:grok-workflow/progress/guardian-start',
-  'plugin:grok-workflow/progress/guardian-finding',
-  'plugin:grok-workflow/progress/guardian-end',
+  'plugin:dsh-workflow/progress/run-start',
+  'plugin:dsh-workflow/progress/agent-start',
+  'plugin:dsh-workflow/progress/agent-end',
+  'plugin:dsh-workflow/progress/summary-final',
+  'plugin:dsh-workflow/progress/summary-rejected',
+  'plugin:dsh-workflow/progress/plan-announce',
+  'plugin:dsh-workflow/progress/guardian-start',
+  'plugin:dsh-workflow/progress/guardian-finding',
+  'plugin:dsh-workflow/progress/guardian-end',
   // The pictures one member row produced (a foreign child's own result): one more routed
   // fact, added on purpose with the foreign-child bridge (see src/external.ts).
-  'plugin:grok-workflow/progress/agent-image',
+  'plugin:dsh-workflow/progress/agent-image',
   // The house-rule bypass mark: one more routed fact, added with the switch's rule block
   // (see src/house-rules.ts / src/external.ts).
-  'plugin:grok-workflow/progress/violation',
-  'plugin:grok-workflow/progress/run-end',
+  'plugin:dsh-workflow/progress/violation',
+  'plugin:dsh-workflow/progress/run-end',
 ] as const
 
 const FROZEN_DETAIL_FIELDS = [
@@ -92,7 +92,7 @@ const FROZEN_DETAIL_FIELDS = [
   'nextAction',
 ] as const
 
-/** 读出 client bundle 的 GROK_WORKFLOW_PROGRESS 导出（served verbatim，不能 import）。 */
+/** 读出 client bundle 的 DSH_WORKFLOW_PROGRESS 导出（served verbatim，不能 import）。 */
 function clientProgress(): Record<string, unknown> {
   const SOURCE = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   let registration: { id: string, factory: (require: (id: string) => unknown) => Record<string, unknown> } | undefined
@@ -100,7 +100,7 @@ function clientProgress(): Record<string, unknown> {
   const previous = record.window
   record.window = { __ModuleLoader__: { load: (spec) => { registration = spec } } }
   try { new Function(SOURCE)() } finally { record.window = previous }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (value: unknown) => [value, () => {}],
@@ -110,8 +110,8 @@ function clientProgress(): Record<string, unknown> {
     useSyncExternalStore: () => undefined,
   }
   const bundle = registration!.factory(() => react) as Record<string, unknown>
-  const progress = bundle['GROK_WORKFLOW_PROGRESS'] as Record<string, unknown> | undefined
-  expect(progress, 'bundle must export GROK_WORKFLOW_PROGRESS').toBeDefined()
+  const progress = bundle['DSH_WORKFLOW_PROGRESS'] as Record<string, unknown> | undefined
+  expect(progress, 'bundle must export DSH_WORKFLOW_PROGRESS').toBeDefined()
   return progress!
 }
 
@@ -122,8 +122,8 @@ describe('contract-freeze: progress-tab 读端键（11+3+7+2）', () => {
 
   it('3 个事件常量冻结', () => {
     expect(PROGRESS_DETAIL_EVENT_TYPE).toBe('tool-workflow/stage-detail')
-    expect(PROGRESS_SUMMARY_FINAL_EVENT_TYPE).toBe('plugin:grok-workflow/progress/summary-final')
-    expect(PROGRESS_SUMMARY_REJECTED_EVENT_TYPE).toBe('plugin:grok-workflow/progress/summary-rejected')
+    expect(PROGRESS_SUMMARY_FINAL_EVENT_TYPE).toBe('plugin:dsh-workflow/progress/summary-final')
+    expect(PROGRESS_SUMMARY_REJECTED_EVENT_TYPE).toBe('plugin:dsh-workflow/progress/summary-rejected')
     expect((PROGRESS_EVENT_TYPES as readonly string[]).includes(PROGRESS_DETAIL_EVENT_TYPE)).toBe(false)
   })
 
@@ -132,8 +132,8 @@ describe('contract-freeze: progress-tab 读端键（11+3+7+2）', () => {
   })
 
   it('VIEW_TARGET / NODE_KIND 冻结', () => {
-    expect(PROGRESS_VIEW_TARGET).toBe('grok-progress')
-    expect(PROGRESS_NODE_KIND).toBe('grok-progress-run')
+    expect(PROGRESS_VIEW_TARGET).toBe('dsh-workflow-progress')
+    expect(PROGRESS_NODE_KIND).toBe('dsh-workflow-progress-run')
   })
 })
 
@@ -155,21 +155,21 @@ describe('contract-freeze: client 镜像白名单与 typed 侧一致', () => {
 })
 
 describe('contract-freeze: records 的 plugin 键存在', () => {
-  it('三个 plugin:grok-workflow/* 常量存在且互不相同', () => {
-    expect(TERMINAL_RECORD).toBe('plugin:grok-workflow/terminal')
-    expect(ROUTING_RECORD).toBe('plugin:grok-workflow/routing')
-    expect(DISPOSE_RECORD).toBe('plugin:grok-workflow/dispose')
+  it('三个 plugin:dsh-workflow/* 常量存在且互不相同', () => {
+    expect(TERMINAL_RECORD).toBe('plugin:dsh-workflow/terminal')
+    expect(ROUTING_RECORD).toBe('plugin:dsh-workflow/routing')
+    expect(DISPOSE_RECORD).toBe('plugin:dsh-workflow/dispose')
     expect(new Set([TERMINAL_RECORD, ROUTING_RECORD, DISPOSE_RECORD]).size).toBe(3)
   })
 
   it('records 六 progress 常量与 progress-tab 侧一致', () => {
-    expect(PROGRESS_RUN_START).toBe('plugin:grok-workflow/progress/run-start')
-    expect(PROGRESS_AGENT_START).toBe('plugin:grok-workflow/progress/agent-start')
-    expect(PROGRESS_AGENT_END).toBe('plugin:grok-workflow/progress/agent-end')
-    expect(PROGRESS_RUN_END).toBe('plugin:grok-workflow/progress/run-end')
+    expect(PROGRESS_RUN_START).toBe('plugin:dsh-workflow/progress/run-start')
+    expect(PROGRESS_AGENT_START).toBe('plugin:dsh-workflow/progress/agent-start')
+    expect(PROGRESS_AGENT_END).toBe('plugin:dsh-workflow/progress/agent-end')
+    expect(PROGRESS_RUN_END).toBe('plugin:dsh-workflow/progress/run-end')
     expect(PROGRESS_SUMMARY_FINAL).toBe(PROGRESS_SUMMARY_FINAL_EVENT_TYPE)
     expect(PROGRESS_SUMMARY_REJECTED).toBe(PROGRESS_SUMMARY_REJECTED_EVENT_TYPE)
-    expect(PROGRESS_AGENT_IMAGE).toBe('plugin:grok-workflow/progress/agent-image')
+    expect(PROGRESS_AGENT_IMAGE).toBe('plugin:dsh-workflow/progress/agent-image')
     for (const event of [
       PROGRESS_RUN_START, PROGRESS_AGENT_START, PROGRESS_AGENT_END,
       PROGRESS_SUMMARY_FINAL, PROGRESS_SUMMARY_REJECTED, PROGRESS_AGENT_IMAGE, PROGRESS_RUN_END,
@@ -200,7 +200,7 @@ describe('contract-freeze: delivery 现状快照（只断言当前行为）', ()
 
   it('deliverReport 签名存在：默认无 ledger，加开关才有', () => {
     const report = {
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: 'freeze snapshot',
       plan: { version: 1, tasks: [], replans: [] },
@@ -235,8 +235,8 @@ describe('contract-freeze: carryover 现状快照（只断言当前行为）', (
     expect(INHERITANCE_HEADER.startsWith(INHERITANCE_PREFIX)).toBe(true)
   })
 
-  it('parseReportRound 读得到 Grok workflow 签名行，读不到返回 null', () => {
-    const round = parseReportRound('Grok workflow: COMPLETED\nObjective: do things\n')
+  it('parseReportRound 读得到 workflow workflow 签名行，读不到返回 null', () => {
+    const round = parseReportRound('workflow workflow: COMPLETED\nObjective: do things\n')
     expect(round?.status).toBe('completed')
     expect(round?.objective).toBe('do things')
     expect(parseReportRound('no signature here')).toBeNull()

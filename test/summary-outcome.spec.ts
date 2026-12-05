@@ -203,7 +203,7 @@ describe('the recorder publishes a rejected outcome as its own fact', () => {
   function writesOf(session: SessionType): { type: string, data: Record<string, unknown> }[] {
     return session.ownEvents()
       .map(event => ({ type: event.type, data: event.data as Record<string, unknown> }))
-      .filter(write => write.type.startsWith('plugin:grok-workflow/progress/'))
+      .filter(write => write.type.startsWith('plugin:dsh-workflow/progress/'))
   }
 
   // Session ids unique per test, so journals never leak across cases.
@@ -228,7 +228,7 @@ describe('the recorder publishes a rejected outcome as its own fact', () => {
       { type: PROGRESS_SUMMARY_REJECTED, data: { runId: 'run-1', drafts: 3, stage: 'check', reason: 'cites "x"' } },
       { type: PROGRESS_RUN_END, data: { runId: 'run-1', stopReason: 'completed' } },
     ])
-    expect(PROGRESS_SUMMARY_REJECTED).toBe('plugin:grok-workflow/progress/summary-rejected')
+    expect(PROGRESS_SUMMARY_REJECTED).toBe('plugin:dsh-workflow/progress/summary-rejected')
     // Two different facts, two different names: a rejected run has no final draft.
     expect(PROGRESS_SUMMARY_REJECTED).not.toBe(PROGRESS_SUMMARY_FINAL)
   })

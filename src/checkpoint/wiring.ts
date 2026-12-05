@@ -142,7 +142,7 @@ export const CHECKPOINT_WIRING_LIMITS = {
   /**
    * Files the synchronous status reader parses per call, newest mtime first.
    *
-   * `/grok status` identifies the newest window by statting directory entries, then
+   * `/workflow status` identifies the newest window by statting directory entries, then
    * parses only that bounded window rather than walking a long history; the newest
    * run is the one being asked about, and an older file outside the window is not a
    * status answer worth stalling a command for.
@@ -185,11 +185,11 @@ export interface CheckpointDirectoryOptions {
  */
 export function checkpointDir(options: CheckpointDirectoryOptions = {}): string {
   if (options.dir !== undefined && options.dir.trim() !== '') return options.dir
-  const override = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
+  const override = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
   if (override !== undefined && override.trim() !== '') return override
   const home = process.env.DSH_HOME
   const base = home !== undefined && home.trim() !== '' ? home : join(homedir(), '.dsh')
-  return join(base, 'checkpoints', 'grok-workflow')
+  return join(base, 'checkpoints', 'dsh-workflow')
 }
 
 /** Path of one run's checkpoint file. One file per run, atomically replaced. */
@@ -212,7 +212,7 @@ const PRUNED_DIRECTORY_MEMORY = 8
 /**
  * Read the freshest readable checkpoint synchronously.
  *
- * `/grok status` is a command handler: it settles a string in the same tick, so it
+ * `/workflow status` is a command handler: it settles a string in the same tick, so it
  * cannot await the async reader. The read is the same file, the same schema check
  * and the same integrity check the async path uses, just synchronous. Directory
  * entries are statted to establish true mtime order, but only the bounded newest
@@ -222,7 +222,7 @@ const PRUNED_DIRECTORY_MEMORY = 8
  * @returns The newest whole checkpoint, or undefined when none is readable.
  */
 export function readLatestCheckpointSync(options: StatusReadOptions = {}): { path: string, checkpoint: WorkflowCheckpoint } | undefined {
-  // /grok status already knows the journal's latest run id. Resolve that checkpoint
+  // /workflow status already knows the journal's latest run id. Resolve that checkpoint
   // directly so a large historical directory never becomes a synchronous status scan.
   // The directory scan remains the fallback for callers that genuinely ask for "latest".
   if (options.runId !== undefined) {
@@ -353,7 +353,7 @@ export interface ResumeOptions {
  * below scans the run's checkpoint directory, and `runWorkflow` carries a `resume`
  * decision's `seed` as the run's carry-over context). The visible entry is
  * `runWorkflow` — every shipped path (the tool, the gate, a loop round) runs
- * through it, so it covers `/grok` too.
+ * through it, so it covers `/workflow` too.
  */
 export const RESUME_DECISION_WIRING = {
   wired: true,
@@ -370,10 +370,10 @@ export const RESUME_DECISION_WIRING = {
  * verified rows in the file say which work is already done. `wait` is the honest
  * answer for a `running` checkpoint that may still be owned by a live process.
  *
- * Scope: this reads a *run* checkpoint (`grok-workflow.checkpoint/v1`, written by
+ * Scope: this reads a *run* checkpoint (`dsh-workflow.checkpoint/v1`, written by
  * this module) and answers "should a host re-drive this run?". It is not the
  * restore policy in `src/resume/policy.ts`, which consumes a
- * `grok-workflow.resume-checkpoint` and decides task by task what may be retained
+ * `dsh-workflow.resume-checkpoint` and decides task by task what may be retained
  * verbatim; the two answer different questions over different artifacts.
  *
  * Wiring state: `runWorkflow` in `src/run.ts` calls

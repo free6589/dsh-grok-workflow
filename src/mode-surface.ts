@@ -2,16 +2,16 @@
  * Host surface of the workflow master switch: the browser button's HTTP route.
  *
  * The switch has exactly one source of truth — the session's own durable mode
- * record (`src/mode.ts`, `plugin:grok-workflow/mode`) — and one set of readers,
+ * record (`src/mode.ts`, `plugin:dsh-workflow/mode`) — and one set of readers,
  * the session's own. This module adds the *write* path a
  * composer button needs: a browser request cannot call a slash command, and a
  * second copy of the state (a global file, a profile field) would let the record
  * say `on` while the button says `off`. So the route reads and writes that same
- * record through the same two functions the `/grok` command uses, and answers with
+ * record through the same two functions the `/workflow` command uses, and answers with
  * the state it read back — never with the state it merely asked for.
  *
  * `status` is the fallback-aware read: with no record written, the effective value
- * is the live `grokDefault === 'on'`, which is the fallback the plugin reports when
+ * is the live `workflowDefault === 'on'`, which is the fallback the plugin reports when
  * no record exists. The default is
  * therefore never restated here or in the button; both ask this route.
  *
@@ -33,7 +33,7 @@ import { redactError } from './redact.js'
 import type { WorkflowLogger } from './run.js'
 
 /** Exact Host route of the composer switch. */
-export const MODE_ROUTE_PATH = '/grok-workflow/mode'
+export const MODE_ROUTE_PATH = '/dsh-workflow/mode'
 
 /**
  * Methods this route answers.
@@ -97,7 +97,7 @@ export interface ModeState {
   /** Workflow shape an explicit enable selected; `null` when the record carries none. */
   workflowMode: 'full' | 'triage' | null
   /**
-   * What an absent record would mean right now (live `grokDefault === 'on'`), or
+   * What an absent record would mean right now (live `workflowDefault === 'on'`), or
    * `null` when the live configuration cannot be read. A written record is still
    * reported in that case: the switch does not depend on the configuration being
    * valid, and an unreadable config must not hide a switch the user did set.
@@ -165,7 +165,7 @@ export function modeState(deps: Pick<ModeRouteDeps, 'fallback'>, session: Sessio
 /**
  * Write the switch and report what the session's own log shows afterwards.
  *
- * The same record shape `/grok` writes (`src/command.ts`): enabling selects the
+ * The same record shape `/workflow` writes (`src/command.ts`): enabling selects the
  * full workflow, disabling carries no shape. `setBy` names this writer so a reader
  * can tell a button click from a typed command. Success is only ever reported for a
  * record read back with exactly the requested value — a session can accept an
@@ -272,7 +272,7 @@ export function installModeRoute(options: InstallModeRouteOptions): void {
     const webServer = child.webServer
     if (webServer === undefined) {
       options.logger?.warn?.(
-        'grok-workflow mode route not mounted: the Host composition has no webServer service, '
+        'dsh-workflow mode route not mounted: the Host composition has no webServer service, '
         + 'so the settings-page workflow switch answers through the Host fallback instead of this plugin',
       )
       return
@@ -382,7 +382,7 @@ export async function handleModeRoute(
       // unexplained `HTTP 405`, and the request that produced it is the one fact no
       // later investigation can recover, so it is written down here instead.
       deps.logger?.warn?.(
-        `grok-workflow mode route refused ${method} ${typeof req.url === 'string' ? req.url : MODE_ROUTE_PATH}: `
+        `dsh-workflow mode route refused ${method} ${typeof req.url === 'string' ? req.url : MODE_ROUTE_PATH}: `
         + 'this route reads with GET ?action=status&sessionId=… and writes with POST {action:"set"}',
       )
       throw new ModeError('mode/method', `${method} is not supported: read with GET, write with POST`)
@@ -407,7 +407,7 @@ export async function handleModeRoute(
       // the log, where an operator can trace it; the payload carries a sentence a
       // reader can act on, because the composer prints it inside its own copy and a
       // bare `no live session <id>` reached the screen as English inside Chinese.
-      deps.logger?.warn?.('grok-workflow mode route: this Host has no live session ' + sessionId)
+      deps.logger?.warn?.('dsh-workflow mode route: this Host has no live session ' + sessionId)
       throw new ModeError(
         'mode/not-live',
         'this session is not live in this Host, so its workflow switch cannot be read: '

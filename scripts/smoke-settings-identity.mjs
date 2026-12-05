@@ -44,7 +44,7 @@ const { describeSelf, describeSurface } = await import('../lib/settings.js')
 // Exactly what SettingsForms.describe() produces for one entry.
 const form = real.volatileForm(Config)
 const descriptor = {
-  ns: 'grok-workflow',
+  ns: 'dsh-workflow',
   autoGenerate: true,
   applies: 'live',
   revision: 0,

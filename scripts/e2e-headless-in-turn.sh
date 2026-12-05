@@ -23,7 +23,7 @@
 set -u
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-WORK=${E2E_WORKDIR:-$(mktemp -d "${TMPDIR:-/tmp}/dsh-grok-e2e-XXXXXX")}
+WORK=${E2E_WORKDIR:-$(mktemp -d "${TMPDIR:-/tmp}/dsh-workflow-e2e-XXXXXX")}
 # A caller-supplied E2E_WORKDIR may not exist yet; mktemp already created ours.
 mkdir -p "$WORK"
 LOG="$WORK/headless-in-turn.log"
@@ -54,7 +54,7 @@ command -v dsh >/dev/null 2>&1 || fail "dsh is not on PATH"
 # Overlay 1: this plugin's row, by file URL, so nothing is installed into a profile.
 cat > "$WORK/plugin.patch.yml" <<YAML
 - insert:
-    - id: grok-workflow
+    - id: dsh-workflow
       name: file://$REPO/lib/index.js
       config:
         answerStrategy: in-turn
@@ -83,7 +83,7 @@ if [ "$EXPECT" = "refusal" ]; then
     sed -n '1,60p' "$LOG" >&2
     fail "the refusal was not visible to the user (log: $LOG)" 2
   fi
-  if grep -qE 'Grok workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG"; then
+  if grep -qE 'workflow workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG"; then
     fail "the refused message still ran a workflow (log: $LOG)" 2
   fi
   if grep -qE '^(Confirmed|Tasks|Failures):' "$LOG"; then
@@ -95,7 +95,7 @@ if [ "$EXPECT" = "refusal" ]; then
   exit 0
 fi
 
-if ! grep -q 'GROK-WORKFLOW-REPORT' "$LOG"; then
+if ! grep -q 'workflow-WORKFLOW-REPORT' "$LOG"; then
   printf -- '--- captured output ---\n' >&2
   sed -n '1,60p' "$LOG" >&2
   fail "no workflow report reached the user (log: $LOG)" 2
@@ -103,4 +103,4 @@ fi
 if [ "$status" -ne 0 ]; then fail "dsh exited $status but did deliver a report (log: $LOG)" 2; fi
 
 printf 'PASS: the report reached the user in one turn\n'
-grep -E 'Grok workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG" | head -1
+grep -E 'workflow workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG" | head -1

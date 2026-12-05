@@ -1,5 +1,5 @@
 import z from '@deepseek-ai/schemastery';
-import type { GrokWorkflowConfig, ModelRoute, ResolvedConfig } from './types.js';
+import type { WorkflowConfig, ModelRoute, ResolvedConfig } from './types.js';
 /** Hard limits; user configuration can only tighten these. */
 export declare const HARD_LIMITS: {
     readonly historyTurns: 1000000;
@@ -205,7 +205,7 @@ export declare const DEFAULT_LOOP_ENABLED = false;
 /**
  * Whether the block intake (接单台子) is mounted at all.
  *
- * On by default (M3.3): the six `grok_*block*` tools and one `agent/pre-step`
+ * On by default (M3.3): the six `dsh_*block*` tools and one `agent/pre-step`
  * observer are part of a default load. Off means *inert*: `src/index.ts` registers
  * none of the six tools and installs no observer, so a profile that turns the
  * feature off keeps the intake-free surface. The switch never changes a routing
@@ -324,7 +324,7 @@ export declare const CONFIG_VERSION = 1;
  * a typo that is silently ignored looks exactly like a setting that "does not
  * work", which is the failure mode the settings surface must not have.
  */
-export declare const CONFIG_KEYS: readonly ["toolName", "grokDefault", "roles", "guardianModel", "synthesis", "maxConcurrency", "maxTasks", "timeoutMs", "childTimeoutMs", "replan", "switchOnRateLimit", "loopEnabled", "loopMaxRounds", "loopFailStreak", "loopIntervalMin", "iterateIntervalMin", "iterateTemplate", "blockIntake", "forceTeamRouting", "configVersion"];
+export declare const CONFIG_KEYS: readonly ["toolName", "workflowDefault", "roles", "guardianModel", "synthesis", "maxConcurrency", "maxTasks", "timeoutMs", "childTimeoutMs", "replan", "switchOnRateLimit", "loopEnabled", "loopMaxRounds", "loopFailStreak", "loopIntervalMin", "iterateIntervalMin", "iterateTemplate", "blockIntake", "forceTeamRouting", "configVersion"];
 /**
  * The role names a configuration may route, in the order `resolveConfig` builds them.
  *
@@ -403,7 +403,7 @@ export declare function limitOverrunWarning({ field, stored, cap }: LimitOverrun
  */
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     toolName: z<string, string, "defined">;
-    grokDefault: z<"on" | "off", "on" | "off", "volatile-defined">;
+    workflowDefault: z<"on" | "off", "on" | "off", "volatile-defined">;
     maxConcurrency: z<number, number, "volatile-defined">;
     maxTasks: z<number, number, "volatile-defined">;
     timeoutMs: z<number, number, "volatile-defined">;
@@ -522,7 +522,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     configVersion: z<number, number, "defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     toolName: z<string, string, "defined">;
-    grokDefault: z<"on" | "off", "on" | "off", "volatile-defined">;
+    workflowDefault: z<"on" | "off", "on" | "off", "volatile-defined">;
     maxConcurrency: z<number, number, "volatile-defined">;
     maxTasks: z<number, number, "volatile-defined">;
     timeoutMs: z<number, number, "volatile-defined">;
@@ -690,8 +690,8 @@ export declare function assertKnownKeys(config: Record<string, unknown>): void;
  * @param raw - raw user configuration (plain snapshot shape).
  * @returns The repaired config plus human-readable warnings (empty when nothing matched).
  */
-export declare function repairSynthesisInconsistency(raw: GrokWorkflowConfig): {
-    repaired: GrokWorkflowConfig;
+export declare function repairSynthesisInconsistency(raw: WorkflowConfig): {
+    repaired: WorkflowConfig;
     warnings: string[];
 };
 /**
@@ -724,12 +724,12 @@ export declare function repairSynthesisInconsistency(raw: GrokWorkflowConfig): {
  * @param raw - raw user configuration (plain snapshot shape).
  * @returns The clamped config plus human-readable warnings (empty when nothing matched).
  */
-export declare function repairLimitOverruns(raw: GrokWorkflowConfig): {
-    repaired: GrokWorkflowConfig;
+export declare function repairLimitOverruns(raw: WorkflowConfig): {
+    repaired: WorkflowConfig;
     warnings: string[];
 };
 /** Resolve defaults and enforce the hard limits for direct construction paths. */
-export declare function resolveConfig(config?: GrokWorkflowConfig): ResolvedConfig;
+export declare function resolveConfig(config?: WorkflowConfig): ResolvedConfig;
 /** A volatile field as the runtime hands it over. */
 export interface ConfigHolder<T> {
     get(): T;
@@ -746,7 +746,7 @@ export type ConfigValue<T> = T | ConfigHolder<T>;
  * @param raw - configuration as the runtime provided it.
  * @returns Plain configuration.
  */
-export declare function snapshotConfig(raw: GrokWorkflowConfig | Record<string, unknown> | undefined): GrokWorkflowConfig;
+export declare function snapshotConfig(raw: WorkflowConfig | Record<string, unknown> | undefined): WorkflowConfig;
 /** Re-readable configuration, so an edit applies to the next admission. */
 export interface ConfigReader {
     /**
@@ -775,5 +775,5 @@ export interface ConfigReader {
  * changes, and the deadline travels into the run's report as well.
  */
 export declare function describeResolvedConfig(config: ResolvedConfig): string;
-export declare function createConfigReader(raw: GrokWorkflowConfig | Record<string, unknown> | undefined): ConfigReader;
+export declare function createConfigReader(raw: WorkflowConfig | Record<string, unknown> | undefined): ConfigReader;
 //# sourceMappingURL=config.d.ts.map

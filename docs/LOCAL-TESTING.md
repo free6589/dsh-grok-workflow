@@ -30,12 +30,12 @@ the plugin. `--from-default-profile` replaces profile content, so running it
 after `plugin add` would remove the installed bundle:
 
 ```sh
-dsh --profile grok-workflow-dev --from-default-profile headless --dump-config
-dsh plugin --profile grok-workflow-dev add /path/to/dsh-grok-workflow
-dsh --profile grok-workflow-dev --dump-config | grep -n -A6 'grok-workflow'
+dsh --profile dsh-workflow-dev --from-default-profile headless --dump-config
+dsh plugin --profile dsh-workflow-dev add /path/to/dsh-workflow
+dsh --profile dsh-workflow-dev --dump-config | grep -n -A6 'dsh-workflow'
 ```
 
-Replace `/path/to/dsh-grok-workflow` with the checkout path. The bundle is a
+Replace `/path/to/dsh-workflow` with the checkout path. The bundle is a
 local checkout, so this is a development-mode install. It is not an npm
 release.
 
@@ -43,7 +43,7 @@ release.
 
 Configuration keys and their hard limits are listed in the
 [README configuration table](../README.md#configuration-reference).
-The plugin accepts exactly twenty keys (`toolName`, `grokDefault`, `roles`,
+The plugin accepts exactly twenty keys (`toolName`, `workflowDefault`, `roles`,
 `guardianModel`, `synthesis`, `maxConcurrency`, `maxTasks`, `timeoutMs`, `childTimeoutMs`, `replan`, `switchOnRateLimit`, `loopEnabled`,
 `loopMaxRounds`, `loopFailStreak`, `loopIntervalMin`, `iterateIntervalMin`,
 `iterateTemplate`, `blockIntake`, `forceTeamRouting`, `configVersion`);
@@ -62,7 +62,7 @@ not an activated plugin**. The plugin injects `workflowEngine` (the seam owned b
 `@deepseek-ai/dsh-workflow`), and that seam only exists while a workflow *provider*
 row is active. `@deepseek-ai/dsh-web-app` ships `workflow-ptc` with
 `disabled: true`, so a stock web profile leaves this plugin **pending** forever:
-`apply()` never runs, no `grok_workflow` tool is registered, no settings namespace
+`apply()` never runs, no `dsh_workflow` tool is registered, no settings namespace
 is served and no gate claims messages — while `--dump-config` still prints the row.
 Measured on DSH 0.2.1-rc.2 in t32/t33 (see
 the archived validation log).
@@ -71,10 +71,10 @@ Verified activation, step by step (anyone can repeat it):
 
 ```sh
 # 1. profile (web app). `--from-default-profile` REPLACES content, so do it first.
-dsh --profile grok-workflow-dev --from-default-profile web
+dsh --profile dsh-workflow-dev --from-default-profile web
 
 # 2. install the packed plugin (adds the dependency AND the bundle row)
-dsh plugin --profile grok-workflow-dev add ./dsh-grok-workflow-0.13.73.tgz
+dsh plugin --profile dsh-workflow-dev add ./dsh-workflow-0.13.73.tgz
 
 # 3. re-enable a workflow provider in the profile patch
 #    <profile>/cordis.patch.yml:
@@ -83,24 +83,24 @@ dsh plugin --profile grok-workflow-dev add ./dsh-grok-workflow-0.13.73.tgz
 #        disabled: false
 
 # 4. start it (a new instance on its own port; never restart a running one)
-dsh --profile grok-workflow-dev --host 127.0.0.1 --port 3199 --no-open
+dsh --profile dsh-workflow-dev --host 127.0.0.1 --port 3199 --no-open
 ```
 
 Acceptance for "it is really active" (all four, in this order):
 
 | Check | Expected |
 | --- | --- |
-| boot output | no `grok-workflow (...) pending` and no `did not activate` warning |
-| `POST /api/settings/describe` | a namespace `grok-workflow` with `autoGenerate: true` |
+| boot output | no `dsh-workflow (...) pending` and no `did not activate` warning |
+| `POST /api/settings/describe` | a namespace `dsh-workflow` with `autoGenerate: true` |
 | Settings panel (web GUI) | left column lists **Workflow** (peer of General / Models / Built-in plugins); opening it shows the full settings form |
-| Plugins page (web GUI) | a card `Grok workflow`; opening it shows the same settings page |
-| a real session's `request/header.tools` | contains `grok_workflow` |
+| Plugins page (web GUI) | a card `workflow workflow`; opening it shows the same settings page |
+| a real session's `request/header.tools` | contains `dsh_workflow` |
 
 Verified again on `0.2.2-rc.3` (RSI round 8, 2026-11-18): a fresh profile created from the
 `web` template, `dsh plugin add` of this checkout (installed as a `link:` dependency), the
 `workflow-ptc` row re-enabled, then a boot on `127.0.0.1:3199` whose only output was the URL
 line — no `pending` row and no `did not activate` warning — and a settings projection with 23
-namespaces, one of them `grok-workflow` with `autoGenerate: true`. The model-backed message
+namespaces, one of them `dsh-workflow` with `autoGenerate: true`. The model-backed message
 was not run: see "Real-model smoke" for the `MISSING_CREDENTIAL` line.
 
 Traps that cost real time (all reproduced):
@@ -125,19 +125,19 @@ Traps that cost real time (all reproduced):
   an LLM provider id (`bifrost-completions`, …) makes every run fail closed with
   `no subagent provider registered for "<id>"`.
 - **A symlinked plugin root does not load correctly — copy the build in instead.** Pointing
-  `<profile>/node_modules/dsh-grok-workflow` at the checkout makes Node resolve the *real*
+  `<profile>/node_modules/dsh-workflow` at the checkout makes Node resolve the *real*
   path, so the plugin loads the checkout's own dev copies of `@deepseek-ai/*` (`0.2.1-rc.2`)
   instead of the host's (`0.2.2-rc.3`). Those are two different `Session` classes, and the
   first session write fails with
-  `Grok workflow toggle not changed: Receiver must be an instance of class Session.`
+  `workflow workflow toggle not changed: Receiver must be an instance of class Session.`
   (V8 refusing a private-field access inside `appendPluginRecord`). A package-shaped
   directory whose `lib/` and `package.json` are symlinks fails the same way, because `lib`
   is still a symlink. Copy the build into the profile — `lib/`, `package.json`,
   `cordis.patch.yml`, README/CHANGELOG/LICENSE, `docs/*.md` — which is the shape a real
   `dsh plugin add` install has: no `@deepseek-ai` packages under the installed package.
   Check the copy is the same build rather than a stale one:
-  `sha256sum <profile>/node_modules/dsh-grok-workflow/lib/index.js` must equal the worktree's
-  `lib/index.js`, and `node -p "require('<profile>/node_modules/dsh-grok-workflow/package.json').version"`
+  `sha256sum <profile>/node_modules/dsh-workflow/lib/index.js` must equal the worktree's
+  `lib/index.js`, and `node -p "require('<profile>/node_modules/dsh-workflow/package.json').version"`
   must read back the version you built. Reproduced on `0.2.2-rc.3` (M2 block-intake soak,
   2026-11-25; the block-intake soak §7 is in the local archive).
 
@@ -160,17 +160,17 @@ cp "$DSH_HOME/profiles/<name>/cordis.patch.yml" \
 # 2. install the packed plugin. A *new path* every time: `dsh plugin add` with the same
 #    `file:` spec is a pnpm no-op, so an unchanged path can silently keep the old contents.
 DEST="/tmp/install-$(date +%s%N)"      # a spec this profile has never been given
-mkdir -p "$DEST" && cp dsh-grok-workflow-0.13.73.tgz "$DEST/"
-dsh plugin --profile <name> add "$DEST/dsh-grok-workflow-0.13.73.tgz"
+mkdir -p "$DEST" && cp dsh-workflow-0.13.73.tgz "$DEST/"
+dsh plugin --profile <name> add "$DEST/dsh-workflow-0.13.73.tgz"
 
 # 3. verify the installed bytes, not the pack
-node -p "require('$DSH_HOME/profiles/<name>/node_modules/dsh-grok-workflow/package.json').version"
-md5sum "$DSH_HOME/profiles/<name>/node_modules/dsh-grok-workflow/lib/client.js"
+node -p "require('$DSH_HOME/profiles/<name>/node_modules/dsh-workflow/package.json').version"
+md5sum "$DSH_HOME/profiles/<name>/node_modules/dsh-workflow/lib/client.js"
 # compare with: tar -xzOf <tgz> package/lib/client.js | md5sum
 
 # 4. re-assert the bundle layer (see the reconcile boundary below) and enable a workflow provider
-#    expected for a web profile: ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-grok-workflow"]
-#    (plus whatever other bundles the profile already had — a missing dsh-grok-workflow entry means
+#    expected for a web profile: ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-workflow"]
+#    (plus whatever other bundles the profile already had — a missing dsh-workflow entry means
 #    the layer was dropped, not that the install failed)
 node -p "JSON.stringify(require('$DSH_HOME/profiles/<name>/package.json').dsh.profile.bundles)"
 #   - id: workflow-ptc
@@ -208,7 +208,7 @@ removed. Both are worth catching with step 4's one-line check.
 
 ## Use
 
-Ask the model to call `grok_workflow` with an objective, or supply a plan:
+Ask the model to call `dsh_workflow` with an objective, or supply a plan:
 
 ```json
 {
@@ -233,14 +233,14 @@ Without `tasks`, the plugin asks a planner child to produce the plan.
 
 The strip under the message box (`conversation.composer.dock`) carries an
 `Auto-continue` / `自动接着跑` switch for the current session. It is the only
-shipped control that opens a loop; the `grok_loop` tool can read and close one but
+shipped control that opens a loop; the `dsh_loop` tool can read and close one but
 is refused with `loop/user-only` when it tries to open one. To check it by hand:
 
 1. open a session and look under the composer — the line reads `Checking…` (and the
    switch is disabled) until the first read answers, then `Off` or
    `On · every 60 min · 10 rounds left`;
 2. click once — the line names the interval and the rounds left, and
-   `POST /grok-workflow/loop {"action":"status","sessionId":"<id>"}` answers
+   `POST /dsh-workflow/loop {"action":"status","sessionId":"<id>"}` answers
    `open: true` for that session;
 3. click again — the row is deleted and the same request answers `open: false`.
 
@@ -260,10 +260,10 @@ no scheduler instead of failing silently.
 
 ```sh
 # Disable just this row in the profile's cordis.patch.yml:
-# - id: grok-workflow
+# - id: dsh-workflow
 #   disabled: true
 
-dsh plugin --profile grok-workflow-dev remove dsh-grok-workflow
+dsh plugin --profile dsh-workflow-dev remove dsh-workflow
 ```
 
 The `remove` command removes the bundle and its layer.
@@ -274,27 +274,27 @@ The `remove` command removes the bundle and its layer.
   `@deepseek-ai/dsh-subagent-spawn-in-process` or the engine's provider name
   differs. Set `provider` in the plugin config or use a profile with the base
   composition.
-- `pending` plugin row `grok-workflow (…): pending (waiting for service: workflowEngine)`:
+- `pending` plugin row `dsh-workflow (…): pending (waiting for service: workflowEngine)`:
   the web app ships `workflow-ptc` as `disabled: true`, so nothing provides the
   engine. Enable it in the profile patch (see [Enable](#enable)). `--dump-config`
   shows the plugin row *and* the disabled provider side by side — composition is
   not activation.
 - `… did not activate`: the plugin's own `resolveConfig` rejected the config and the
   line quotes the reason, for example
-  `unknown configuration key "triageModel"; accepted keys: toolName, mode, grokDefault,
+  `unknown configuration key "triageModel"; accepted keys: toolName, mode, workflowDefault,
   roles, synthesis, maxConcurrency, maxTasks, timeoutMs, configVersion`, or
   `synthesis must be "model" or "layered", got "deterministic"`. Two stored values are
   *repaired* on the same line instead of being refused: `synthesis: "deterministic"`
   takes effect as `layered`, and `synthesis: "model"` with an empty `roles.synthesizer`
   chain also takes effect as `layered`.
-- The `Grok workflow` card is missing and the browser console says
-  `[grok-workflow] no settings namespace projects this plugin's fields`: the row did not activate
+- The `workflow workflow` card is missing and the browser console says
+  `[dsh-workflow] no settings namespace projects this plugin's fields`: the row did not activate
   (see the two lines above) or the settings service refused it. The page binds to the row that
   projects this plugin's fields, and says so in the console when it has to move.
-- No `Grok workflow` card on the Plugins page although the row exists: the browser
+- No `workflow workflow` card on the Plugins page although the row exists: the browser
   half is missing or stale. Check `<profile>/node_modules/<pkg>/lib/client.js`,
   `exports["./client"]` and `dsh.client` in the installed manifest; the boot HTML
-  lists it as `dsh-grok-workflow/client.js` inside a `/plugins/??…` batch.
+  lists it as `dsh-workflow/client.js` inside a `/plugins/??…` batch.
 - `maximum ... active runs`: stop an in-flight workflow before starting another.
 - Model credentials are environment-provided; never put keys in the profile,
   this repository, or logs.
@@ -307,7 +307,7 @@ credentials. Example shape:
 ```sh
 # Load the profile's environment in the shell without echoing it.
 set -a; . ~/.dsh/bifrost.env; set +a
-dsh --profile grok-workflow-dev headless 'Use grok_workflow ...'
+dsh --profile dsh-workflow-dev headless 'Use dsh_workflow ...'
 ```
 
 A freshly created isolated profile has no credential, and the run says so instead of

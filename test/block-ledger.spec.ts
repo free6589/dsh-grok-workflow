@@ -156,20 +156,20 @@ describe('rowHashOf', () => {
 
 describe('blockLedgerDir / blocksFile / verdictsFile', () => {
   it('显式 dir 优先于环境变量，环境变量优先于 $DSH_HOME', () => {
-    const savedDir = process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
+    const savedDir = process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
     const savedHome = process.env['DSH_HOME']
     try {
-      process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = '/from-env'
+      process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = '/from-env'
       process.env['DSH_HOME'] = '/from-home'
       expect(blockLedgerDir({ dir: '/explicit' })).toBe('/explicit')
       expect(blockLedgerDir()).toBe('/from-env')
-      delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-      expect(blockLedgerDir()).toBe('/from-home/taskboards/grok-workflow')
+      delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+      expect(blockLedgerDir()).toBe('/from-home/taskboards/dsh-workflow')
       delete process.env['DSH_HOME']
-      expect(blockLedgerDir()).toBe(join(homedir(), '.dsh', 'taskboards', 'grok-workflow'))
+      expect(blockLedgerDir()).toBe(join(homedir(), '.dsh', 'taskboards', 'dsh-workflow'))
     } finally {
-      if (savedDir === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-      else process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = savedDir
+      if (savedDir === undefined) delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+      else process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = savedDir
       if (savedHome === undefined) delete process.env['DSH_HOME']
       else process.env['DSH_HOME'] = savedHome
     }

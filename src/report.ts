@@ -306,7 +306,7 @@ function hasSubstantiveArtifact(execution: ExecutionResult): boolean {
 
 export function assertWorkflowReport(value: unknown, objective: string, config: ResolvedConfig): WorkflowReport {
   const root = record(value, 'root')
-  if (root.schemaVersion !== 'grok-workflow/v1') {
+  if (root.schemaVersion !== 'dsh-workflow/v1') {
     throw new Error('workflow result has an unsupported schemaVersion')
   }
   const status = string(root.status, 'status')
@@ -823,7 +823,7 @@ export function assertWorkflowReport(value: unknown, objective: string, config: 
     throw new Error(`workflow result synthesis.mode must be "deterministic" or "model", got "${synthesisMode}"`)
   }
   return {
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: status as FinalStatus,
     routes,
     ...deadRoutes.length === 0 ? {} : { deadRoutes },
@@ -878,7 +878,7 @@ export function failureReport(
   category: FailureCategory = 'infrastructure',
 ): WorkflowReport {
   return {
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'failed',
     objective,
     plan: { source: 'unavailable', tasks: [], error: message },
@@ -1131,7 +1131,7 @@ export interface RenderReportOptions {
    *
    * `en` is the default on purpose: `src/carryover.ts` reads an earlier round's
    * report back out of the transcript by its English section signatures
-   * (`Grok workflow: STATUS`, `Objective:`, `Confirmed evidence:`, `Incomplete:`,
+   * (`workflow workflow: STATUS`, `Objective:`, `Confirmed evidence:`, `Incomplete:`,
    * `Uncertainties:`, `Final answer:` and the `- id: status (N attempts) — title`
    * task rows), so the text a session already carries keeps parsing. A caller that
    * knows the interface language passes it explicitly; the Chinese variant also

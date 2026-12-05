@@ -10,7 +10,7 @@
  *
  * This spec is the executable half of the smoke note in
  * `docs/knowledge/evidence/checkpoint-engine-wire-2026-11-12/SMOKE.md`: run it
- * with `GROK_WORKFLOW_CHECKPOINT_DIR` pointed at the evidence directory and the
+ * with `DSH_WORKFLOW_CHECKPOINT_DIR` pointed at the evidence directory and the
  * checkpoint files quoted there are produced by it.
  */
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises'
@@ -76,7 +76,7 @@ function verification(met: boolean) {
 
 /** The checkpoint directory this run used: the suite env var, or a fresh scratch dir. */
 async function checkpointRoot(): Promise<string> {
-  const configured = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
+  const configured = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
   if (configured !== undefined && configured.trim() !== '') return configured
   const created = await mkdtemp(join(tmpdir(), 'checkpoint-smoke-'))
   scratchDirs.push(created)
@@ -261,8 +261,8 @@ async function runWithLeftover(options: {
   objective: string
   callerCarryover?: string
 }): Promise<{ outcome: RunOutcome, children: ChildCall[], prompts: string, infos: string[] }> {
-  const previous = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-  process.env.GROK_WORKFLOW_CHECKPOINT_DIR = options.dir
+  const previous = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+  process.env.DSH_WORKFLOW_CHECKPOINT_DIR = options.dir
   try {
     const engine = createEngineHarness(call => (call.prompt.includes('You are the execution agent')
       ? { structured: execution }
@@ -287,8 +287,8 @@ async function runWithLeftover(options: {
       infos,
     }
   } finally {
-    if (previous === undefined) delete process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-    else process.env.GROK_WORKFLOW_CHECKPOINT_DIR = previous
+    if (previous === undefined) delete process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+    else process.env.DSH_WORKFLOW_CHECKPOINT_DIR = previous
   }
 }
 
@@ -312,7 +312,7 @@ describe('startup resume scan (restart self-heal)', () => {
     expect(prompts).toContain(SEED_DIGEST)
     expect(prompts).toContain('unfinished: b')
     // ...and the operator-visible line names the run it continued.
-    expect(infos.some(line => line.includes('grok-workflow resume: continuing run-crashed-1'))).toBe(true)
+    expect(infos.some(line => line.includes('dsh-workflow resume: continuing run-crashed-1'))).toBe(true)
 
     // A new run was started beside the old file, and that file was not rewritten:
     // no engine state was restored, and nothing was claimed to have been.

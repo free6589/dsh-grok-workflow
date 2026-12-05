@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.5 — release notes
+# DSH Workflow for DSH 0.2.5 — release notes
 
 **Status: draft.** The `v0.2.5` tag and its GitHub Release are created by the release operator
 **after** the final acceptance pass, following [the release guide](../RELEASING.md). The text the
@@ -7,12 +7,12 @@ release workflow publishes is the bilingual `## [0.2.5] - 2026-11-01` section of
 
 ## What this release is
 
-`0.2.5` is the **novice settings page** release: the Settings → Plugins → `Grok workflow`
+`0.2.5` is the **novice settings page** release: the Settings → Plugins → `workflow workflow`
 page now speaks one language at a time — exactly the language DSH is set to — with plain
 words instead of field keys and jargon. History, concurrency, retry, task and timeout
 bounds are relaxed for long jobs, and every role chain holds up to 50 backup routes.
 
-`0.2.5` 是**新手设置页**版本：设置 → 插件 → `Grok workflow` 页面一次只说一种语言——严格
+`0.2.5` 是**新手设置页**版本：设置 → 插件 → `workflow workflow` 页面一次只说一种语言——严格
 跟随 DSH 的语言设置，用人话代替字段键与黑话。历史、并发、重试、任务与超时上限为长任务
 放宽，每条角色链最多可放 50 条备用路由。
 

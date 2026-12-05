@@ -60,7 +60,7 @@ function paragraphReport(uncertainties: { taskId: string, text: string }[] = [])
   const planTask = task('a', ['周报已核验'])
   const checked = verification(planTask)
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'completed',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: [planTask], error: '' },
@@ -178,7 +178,7 @@ describe('默认一种语言，跟随用户请求的语言', () => {
   it('keeps the ledger out of the visible block whatever the language', () => {
     for (const lang of ['zh', 'en'] as const) {
       const text = deliverReport(paragraphReport(), { lang }).text
-      expect(text).not.toContain('Grok workflow:')
+      expect(text).not.toContain('workflow workflow:')
       expect(text).not.toContain('Confirmed evidence:')
       expect(text).not.toContain('Model routes:')
     }

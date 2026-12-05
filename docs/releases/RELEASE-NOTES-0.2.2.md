@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.2 — release notes
+# DSH Workflow for DSH 0.2.2 — release notes
 
 **Status: draft.** The `v0.2.2` tag and its GitHub Release are created by the release operator
 **after** the final acceptance pass, following [the release guide](../RELEASING.md). The text the
@@ -26,7 +26,7 @@ Three things change, and one of them is a correction of our own behaviour rather
 
 Also in this release, from the same work: the active-run cap is **per session**
 (`maxActiveRuns`, default 2) with a process-wide backstop (`maxActiveRunsTotal`, default 8) and
-refusals that name the holders; an unload writes a `plugin:grok-workflow/dispose` record before it
+refusals that name the holders; an unload writes a `plugin:dsh-workflow/dispose` record before it
 cancels anything, and cancelled reports distinguish an unload from a deadline and from a caller;
 the default deadline is 60 minutes; the settings page follows DSH's language setting.
 
@@ -48,7 +48,7 @@ compatible: 23 keys, no key renamed or removed, no change to the report schema o
 additive lines described above. Install with the tag once it exists:
 
 ```
-dsh plugin --profile <your-profile> add github:free6589/dsh-grok-workflow#v0.2.2
+dsh plugin --profile <your-profile> add github:free6589/dsh-workflow#v0.2.2
 ```
 
 ## Where the evidence is

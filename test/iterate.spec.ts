@@ -18,7 +18,7 @@ import type {
 import type { WorkflowLogger } from '../src/run.js'
 
 /**
- * The self-iteration service (`/grok-workflow/iterate`) is a second `createLoopService`
+ * The self-iteration service (`/dsh-workflow/iterate`) is a second `createLoopService`
  * instance bound to its own Schedule slot (`RSI heartbeat`), so the acceptance this file
  * pins is the independence contract the settings page's two switches depend on:
  *
@@ -152,7 +152,7 @@ describe('the self-iteration service owns its own slot, and only that slot', () 
     await loop.open({ sessionId: SESSION })
     expect(titles(schedule)).toEqual([ITERATE_TASK_TITLE, LOOP_TASK_TITLE].sort())
     const loopRow = schedule.rows.find(row => row.title === LOOP_TASK_TITLE)!
-    expect(loopRow.prompt.startsWith('[grok-workflow loop]')).toBe(true)
+    expect(loopRow.prompt.startsWith('[dsh-workflow loop]')).toBe(true)
     expect(schedule.rows.find(row => row.title === ITERATE_TASK_TITLE)!.prompt).toBe(DEFAULT_ITERATE_TEMPLATE)
   })
 

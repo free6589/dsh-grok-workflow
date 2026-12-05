@@ -29,7 +29,7 @@ import { redactError } from './redact.js'
 import type { WorkflowLogger } from './run.js'
 
 /** Exact Host route of the settings page's configuration notice. */
-export const CONFIG_NOTICES_ROUTE_PATH = '/grok-workflow/config-notices'
+export const CONFIG_NOTICES_ROUTE_PATH = '/dsh-workflow/config-notices'
 
 /**
  * Methods this route answers.
@@ -128,7 +128,7 @@ export function handleConfigNoticesRoute(
       // method list, and the request that produced it is written down: that is the one
       // fact a later investigation cannot recover from the response alone.
       deps.logger?.warn?.(
-        `grok-workflow config notices route refused ${method} ${typeof req.url === 'string' ? req.url : CONFIG_NOTICES_ROUTE_PATH}: `
+        `dsh-workflow config notices route refused ${method} ${typeof req.url === 'string' ? req.url : CONFIG_NOTICES_ROUTE_PATH}: `
         + 'this route only reads',
       )
       res.setHeader('allow', CONFIG_NOTICES_ROUTE_METHODS.join(', '))
@@ -179,7 +179,7 @@ export function installConfigNoticesRoute(options: {
     const webServer = child.webServer
     if (webServer === undefined) {
       options.logger?.warn?.(
-        'grok-workflow config notices route not mounted: the Host composition has no webServer service, '
+        'dsh-workflow config notices route not mounted: the Host composition has no webServer service, '
         + 'so the settings page cannot show which removed keys the patch still carries',
       )
       return

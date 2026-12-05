@@ -9,9 +9,9 @@
  *   over the workflow objective budget, and that refusal was English-only text.
  *   The refusal itself was never silent, but a reader of a Chinese prompt was
  *   told nothing about the limit, the count, or what to do next.
- * - **the `/grok` command** (`src/command.ts`) parses the whole first line as a
- *   command, so a message that opens with `/grok` — the shape every stored team
- *   task prompt uses, because it is meant for a grok-enabled session — never
+ * - **the `/workflow` command** (`src/command.ts`) parses the whole first line as a
+ *   command, so a message that opens with `/workflow` — the shape every stored team
+ *   task prompt uses, because it is meant for a workflow-enabled session — never
  *   reaches the gate at all. The grammar used to answer any argument other than
  *   `on`/`off` with one terse usage line, and the whole prompt was gone: the
  *   measured case dropped 2 041 characters with nothing left in the transcript
@@ -36,7 +36,7 @@
 export declare const INTAKE_LIMITS: {
     /** One pasted prompt: the largest objective the workflow can be handed. */
     readonly promptChars: 32000;
-    /** A `/grok` argument at least this long (or multi-line) is a prompt, not a typo. */
+    /** A `/workflow` argument at least this long (or multi-line) is a prompt, not a typo. */
     readonly commandPromptChars: 200;
 };
 /** Why a prompt was refused at intake. */
@@ -86,12 +86,12 @@ export declare function refuseOversizePrompt(chars: number, limit?: 32000): Inta
 /**
  * Refusal for a text that was swallowed by a slash-command line.
  *
- * `/grok` takes no prompt: a message that opens with it is parsed as a command,
+ * `/workflow` takes no prompt: a message that opens with it is parsed as a command,
  * so the argument is the whole rest of the message and the command's grammar
  * decides its fate. This refusal states the measured size, that the text was
  * discarded rather than shortened, and the one action that delivers it.
  *
- * @param arg - the argument the command was given, i.e. everything after `/grok`.
+ * @param arg - the argument the command was given, i.e. everything after `/workflow`.
  */
 export declare function refuseDiscardedCommandPrompt(arg: string): IntakeRefusal;
 /**

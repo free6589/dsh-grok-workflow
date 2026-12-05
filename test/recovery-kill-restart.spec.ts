@@ -51,7 +51,7 @@ const WORKER = fileURLToPath(new URL('./fixtures/recovery/worker.mjs', import.me
 
 /** Fixed identity and clock: the document bytes must not depend on wall time. */
 const RUN_ID = 'run-recovery-kill'
-const WORKFLOW_ID = 'grok-workflow'
+const WORKFLOW_ID = 'dsh-workflow'
 const AT = '2026-11-12T03:00:00.000Z'
 const TASKS = ['task-a', 'task-b', 'task-c']
 
@@ -67,7 +67,7 @@ afterEach(async () => {
  * Off by default so an ordinary suite run leaves nothing behind; set
  * `RECOVERY_EVIDENCE_DIR` to keep the ledger and the sealed documents a real
  * killed-then-restarted pair left on disk, exactly like the checkpoint wiring
- * spec's `GROK_WORKFLOW_CHECKPOINT_DIR` witness mode.
+ * spec's `DSH_WORKFLOW_CHECKPOINT_DIR` witness mode.
  */
 async function publishWitness(paths: string[], label: string): Promise<void> {
   const target = process.env.RECOVERY_EVIDENCE_DIR

@@ -1,13 +1,13 @@
 declare module '@deepseek-ai/dsh-llm' {
     interface MessageSourceMap {
         /** A validated workflow report relayed by the plugin's own relay turn. */
-        'grok-workflow': {
-            kind: 'grok-workflow';
+        'dsh-workflow': {
+            kind: 'dsh-workflow';
         };
     }
 }
 import type { ReplanDecision } from './replan.js';
-/** Public and report types for dsh-grok-workflow. */
+/** Public and report types for dsh-workflow. */
 /** Final workflow status. These are the only values the plugin may report. */
 export type FinalStatus = 'completed' | 'partial' | 'failed';
 /**
@@ -120,7 +120,7 @@ export type RoleRouting = Partial<Record<RoleName, ModelRoute[]>>;
 /**
  * Who writes the final answer narrative (U-3).
  *
- * Policy values (`GrokWorkflowConfig.synthesis`): `deterministic` keeps the
+ * Policy values (`WorkflowConfig.synthesis`): `deterministic` keeps the
  * current behaviour (the host renders the aggregated report); `model` adds one
  * bounded synthesizer call that writes a narrative summary on top of the same
  * aggregations; `layered` keeps the verified report as the only source of fact
@@ -143,11 +143,11 @@ export type SynthesisMode = 'deterministic' | 'model';
  * Only a key this build never knew — a misspelling — is rejected as an unknown key
  * (R-06), with a closest-key suggestion.
  */
-export interface GrokWorkflowConfig {
+export interface WorkflowConfig {
     /** Model-facing tool name. */
     toolName?: string;
-    /** Config-level default for the per-session grok-mode toggle (`off` = normal chat). */
-    grokDefault?: 'on' | 'off';
+    /** Config-level default for the per-session workflow-mode toggle (`off` = normal chat). */
+    workflowDefault?: 'on' | 'off';
     /** Per-role ordered model chains (planner/worker/verifier/synthesizer/supervisor). */
     roles?: RoleRouting;
     /**
@@ -236,8 +236,8 @@ export interface GrokWorkflowConfig {
 /** Fully resolved configuration. Everything not listed here is a fixed internal value. */
 export interface ResolvedConfig {
     toolName: string;
-    /** Config-level default for the per-session grok-mode toggle (`off` = normal chat). */
-    grokDefault: 'on' | 'off';
+    /** Config-level default for the per-session workflow-mode toggle (`off` = normal chat). */
+    workflowDefault: 'on' | 'off';
     /** Effective per-role chains; an empty array means "inherit the run's route". */
     roles: Record<RoleName, ModelRoute[]>;
     /**
@@ -519,7 +519,7 @@ export interface PlanReport {
 }
 /** Final canonical tool result. */
 export interface WorkflowReport {
-    schemaVersion: 'grok-workflow/v1';
+    schemaVersion: 'dsh-workflow/v1';
     status: FinalStatus;
     objective: string;
     plan: PlanReport;

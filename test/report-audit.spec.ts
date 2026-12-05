@@ -128,7 +128,7 @@ function richReport(): Record<string, unknown> {
     },
   ]
   return {
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'partial',
     objective: OBJECTIVE,
     plan: {
@@ -245,7 +245,7 @@ function completedReport(): WorkflowReport {
     error: '',
   }
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'completed',
     objective: OBJECTIVE,
     plan: {
@@ -425,7 +425,7 @@ describe('audit trail: hiding is display-only, never deletion', () => {
   it('never lets the audit trail re-trigger a carry-over section or the answer line', () => {
     const text = renderReport(validatedRich(), { auditTrail: true })
     // Exactly one signature line and exactly one answer header per rendered report.
-    expect((text.match(/^Grok workflow: PARTIAL$/gm) ?? []).length).toBe(1)
+    expect((text.match(/^workflow workflow: PARTIAL$/gm) ?? []).length).toBe(1)
     expect((text.match(/^Final answer:$/gm) ?? []).length).toBe(1)
     // The trail's sections differ from the parsed headers by their count suffix.
     expect(text).toContain('Confirmed evidence (14):')
@@ -462,7 +462,7 @@ describe('audit trail: failure reports are auditable too', () => {
     expect(text).toContain('Audit trail complete.')
     const plain = renderReport(failed)
     expect(plain).not.toContain('Technical audit trail')
-    expect(plain).toContain('Grok workflow: FAILED')
+    expect(plain).toContain('workflow workflow: FAILED')
     expect(plain).toContain('Incomplete:')
   })
 })
@@ -498,7 +498,7 @@ describe('audit trail: a truncated trail says so instead of cutting silently', (
       error: '',
     }]
     const big = assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: OBJECTIVE,
       plan: {

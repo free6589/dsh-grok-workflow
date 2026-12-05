@@ -7,7 +7,7 @@ import { DEFAULT_ITERATE_TEMPLATE, FIXED_HISTORY_CHARS, FIXED_HISTORY_TURNS, FIX
   takeLimitOverruns, takeRemovedKeys } from './config.js'
 import { describeSurface, validateRoutes } from './settings.js'
 import { carryoverBounds, carryoverForSession } from './carryover.js'
-import { registerGrokCommand } from './command.js'
+import { registerWorkflowCommand } from './command.js'
 import { installHeartbeatBrakes } from './block/brakes.js'
 import { registerBlockTools } from './block/tools.js'
 import { installForceTeam } from './force-team.js'
@@ -22,7 +22,7 @@ import type { ModeHostContext } from './mode-surface.js'
 import { installConfigNoticesRoute } from './config-notices-surface.js'
 import type { ConfigNoticesHostContext } from './config-notices-surface.js'
 import { installShutdownProbe } from './records.js'
-import { normalizeCallerTasks, GrokWorkflowInputError, TASK_LIMITS } from './input.js'
+import { normalizeCallerTasks, WorkflowInputError, TASK_LIMITS } from './input.js'
 import { renderReport } from './report.js'
 import { RECEIPT_COPY } from './report-copy.js'
 import type { ReceiptCopy, ReportLang } from './report-copy.js'
@@ -35,19 +35,19 @@ import type { BackgroundRunView } from './background.js'
 import { externalSubagentLabel } from './naming.js'
 import { installExternalBridge } from './external.js'
 import type { ExternalBridgeHost } from './external.js'
-import type { GrokWorkflowConfig, ResolvedConfig, TaskInput } from './types.js'
+import type { WorkflowConfig, ResolvedConfig, TaskInput } from './types.js'
 import { installUpdateRoute } from './update-surface.js'
 import type { UpdateHostContext } from './update-surface.js'
 
 export { Config, HARD_LIMITS } from './config.js'
-export { GrokWorkflowInputError } from './input.js'
+export { WorkflowInputError } from './input.js'
 export type {
   AttemptReport,
   ConfirmedEvidence,
   CriterionVerification,
   ExecutionResult,
   FinalStatus,
-  GrokWorkflowConfig,
+  WorkflowConfig,
   IncompleteItem,
   NormalizedTask,
   PlanReport,
@@ -60,14 +60,14 @@ export type {
 } from './types.js'
 
 /** Unique plugin name for DSH diagnostics. */
-export const name = 'dsh-grok-workflow'
+export const name = 'dsh-workflow'
 
 /** Required DSH services. The base/web/headless bundles provide them. */
 export const inject = ['tools', 'workflowEngine', 'systemPrompt'] as const
 
 /** Install the workflow tool and its lifetime-scoped state. */
-export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
-  const logger = ctx.logger('dsh-grok-workflow')
+export function apply(ctx: Context, rawConfig: WorkflowConfig = {}): void {
+  const logger = ctx.logger('dsh-workflow')
   // One reader, re-validated per admission (DD-9 1-2): a settings edit applies to
   // the next message, and a run that already started keeps the snapshot it was
   // given, so its limits cannot move under it.
@@ -228,14 +228,14 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
         quietMs: FIXED_UNLOAD_DRAIN_QUIET_MS,
         stepMs: FIXED_UNLOAD_DRAIN_STEP_MS,
       },
-      ...new Error('dsh-grok-workflow disposer').stack === undefined
+      ...new Error('dsh-workflow disposer').stack === undefined
         ? {}
-        : { callSite: String(new Error('dsh-grok-workflow disposer').stack) },
+        : { callSite: String(new Error('dsh-workflow disposer').stack) },
     })
-  }, 'dsh-grok-workflow: active runs')
+  }, 'dsh-workflow: active runs')
 
   ctx.systemPrompt.section({
-    name: 'tool:grok-workflow',
+    name: 'tool:dsh-workflow',
     order: ctx.systemPrompt.getSectionOrder('TOOL_WORKFLOW'),
     text: [
       `Use ${config.toolName} for substantial objectives that benefit from decomposition, independent subtasks, explicit verification, and a bounded retry policy.`,
@@ -244,10 +244,10 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
     ].join(' '),
   })
 
-  // `/grok [on|off]`: the per-session toggle command. Lazy `commands` mount,
+  // `/workflow [on|off]`: the per-session toggle command. Lazy `commands` mount,
   // exactly like plan-mode's `/plan` — interactive UIs only; headless surfaces
-  // compose no commands service and stay governed by `grokDefault`.
-  registerGrokCommand(ctx, logger)
+  // compose no commands service and stay governed by `workflowDefault`.
+  registerWorkflowCommand(ctx, logger)
 
   const parameters = {
     objective: {
@@ -350,9 +350,9 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
         throw new Error(`${config.toolName} cancelled before start`)
       }
       const objective = args.objective.trim()
-      if (!objective) throw new GrokWorkflowInputError('objective must be a non-empty string')
+      if (!objective) throw new WorkflowInputError('objective must be a non-empty string')
       if (objective.length > TASK_LIMITS.objectiveChars) {
-        throw new GrokWorkflowInputError(`objective must be at most ${TASK_LIMITS.objectiveChars} characters`)
+        throw new WorkflowInputError(`objective must be at most ${TASK_LIMITS.objectiveChars} characters`)
       }
       const callerTasks = normalizeCallerTasks(args.tasks as TaskInput[] | undefined, live.maxTasks)
       // Cross-round carry-over (v0.5): a tool call is also a new round inside the
@@ -360,7 +360,7 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
       // message-driven run gets. Empty when the session has none.
       const carryover = carryoverForSession(agent.session, carryoverBounds({ historyTurns: FIXED_HISTORY_TURNS, historyChars: FIXED_HISTORY_CHARS }))
       // L2 live steering: a demand that arrives while this run works is resolved by
-      // the conversation it arrived in (`grok_steer` looks the queue up by session
+      // the conversation it arrived in (`dsh_steer` looks the queue up by session
       // id), and this is the only frame that knows which conversation the call
       // belongs to. The run mints the token, hands it to the boundary planner and
       // closes the queue when it settles; the `replan` switch still decides whether
@@ -457,13 +457,13 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
       const rawWait = typeof args.wait_ms === 'number' && Number.isFinite(args.wait_ms) ? args.wait_ms : 0
       const waitMs = Math.max(0, Math.min(Math.trunc(rawWait), MAX_STATUS_WAIT_MS))
       if (runId === '') {
-        if (waitMs > 0) throw new GrokWorkflowInputError('wait_ms needs a run_id')
+        if (waitMs > 0) throw new WorkflowInputError('wait_ms needs a run_id')
         return state.background.list() as never
       }
       const view = await state.background.wait(runId, waitMs)
       if (view === undefined) {
         const known = state.background.list().map(entry => entry.runId)
-        throw new GrokWorkflowInputError(
+        throw new WorkflowInputError(
           'no workflow run with id ' + runId
           + (known.length === 0 ? '; this plugin instance has no retained run' : '; retained runs: ' + known.join(', ')),
         )
@@ -559,10 +559,10 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
 
   installLoop({ ctx: ctx as unknown as LoopHostContext, loop, logger, iterate })
 
-  // The composer's master switch rides the same durable mode record `/grok`
+  // The composer's master switch rides the same durable mode record `/workflow`
   // writes: a browser click has no commanding agent, so it gets one exact route
-  // (`POST /grok-workflow/mode`) instead of a second store. `status` reports the
-  // live `grokDefault` fallback, which is what a session with no record reads — the
+  // (`POST /dsh-workflow/mode`) instead of a second store. `status` reports the
+  // live `workflowDefault` fallback, which is what a session with no record reads — the
   // default is stated once, never copied into the button.
   // D-155, page half: the settings page cannot read a removed key out of
   // `settings/describe` — the Host projects `user` through the namespace's schema, and a
@@ -579,11 +579,11 @@ export function apply(ctx: Context, rawConfig: GrokWorkflowConfig = {}): void {
     ctx: ctx as unknown as ModeHostContext,
     fallback: () => {
       try {
-        return readConfig().grokDefault === 'on'
+        return readConfig().workflowDefault === 'on'
       } catch {
         // A broken live edit must not make "is the workflow on?" unanswerable:
         // the load-time snapshot is the same fallback a session with no record reads.
-        return config.grokDefault === 'on'
+        return config.workflowDefault === 'on'
       }
     },
     logger,

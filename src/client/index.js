@@ -1,7 +1,7 @@
-// Browser half of dsh-grok-workflow: the Settings → Plugins → "Grok workflow" page.
+// Browser half of dsh-workflow: the Settings → Plugins → "workflow workflow" page.
 //
 // Why this file exists at all (measured, t32): the Host serves this plugin's
-// namespace (`settings/describe` → ns "grok-workflow", autoGenerate: true, 16 volatile
+// namespace (`settings/describe` → ns "dsh-workflow", autoGenerate: true, 16 volatile
 // top-level keys out of 18 accepted — `toolName` and `configVersion` are plain, so the
 // runtime projection drops them) but the stock web client renders *no* page for a namespace on its own. Every
 // feature ships a client bundle that registers a `plugins.item` tab and is kept alive by
@@ -22,7 +22,7 @@
 // every visible string goes through `t(key)`, and raw field keys are never shown
 // (they survive only as `data-field` DOM attributes for tests).
 window.__ModuleLoader__.load({
-  id: 'dsh-grok-workflow',
+  id: 'dsh-workflow',
   factory: (require) => {
     const module = { exports: {} }
     const exports = module.exports
@@ -30,7 +30,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const { useState, useEffect, useMemo, useRef, useSyncExternalStore } = React
 
-    const NS = 'grok-workflow'
+    const NS = 'dsh-workflow'
 
     // T5 simplified surface (user mock settings-simple-mock.html): the page shows
     // only the switches the mock carries — total switch, auto/full mode, the five
@@ -113,8 +113,8 @@ window.__ModuleLoader__.load({
 
     const FIELDS = [
       // Total switch (mock “总开关”): `off` means normal chat until the session
-      // turns grok mode on; the session toggle overrides this default.
-      { key: 'grokDefault', group: 'mode', kind: 'enum', options: ['off', 'on'], def: 'off' },
+      // turns workflow mode on; the session toggle overrides this default.
+      { key: 'workflowDefault', group: 'mode', kind: 'enum', options: ['off', 'on'], def: 'off' },
       // The two advanced numbers (mock “高级”): documented engine-hook limits.
       // Bounds mirror HARD_LIMITS.maxConcurrency / maxTasks (100) and
       // DEFAULT_MAX_CONCURRENCY / DEFAULT_MAX_TASKS (10); test/client.spec.ts
@@ -212,7 +212,7 @@ window.__ModuleLoader__.load({
      */
     const PLUGIN_VERSION = '0.13.73'
     const UPDATE_LATEST = '0.13.73'
-    const UPDATE_COMMAND = 'dsh plugin --profile <profile> add github:free6589/dsh-grok-workflow#v' + UPDATE_LATEST
+    const UPDATE_COMMAND = 'dsh plugin --profile <profile> add github:free6589/dsh-workflow#v' + UPDATE_LATEST
     /**
      * Whether the shipped version is the newest known release.
      *
@@ -236,21 +236,21 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------------------
 
     const EN = {
-      'card.title': 'Grok workflow',
+      'card.title': 'workflow workflow',
       // Left-column entry in the Host's own Settings panel (same page as the card).
       'section.label': 'Workflow',
-      'card.summary': 'Defaults for the Grok workflow: what a session reports before /grok, five role chains, the limits, and whether it repeats.',
+      'card.summary': 'Defaults for the workflow workflow: what a session reports before /workflow, five role chains, the limits, and whether it repeats.',
 
-      'page.intro': 'How Grok works for you.',
+      'page.intro': 'How workflow works for you.',
 
       // Live one-line status under the intro, derived from the current draft. It
-      // states a reporting default, not a routing decision: `grokDefault` is the
-      // value a session with no `/grok` record reports, and only that session's
+      // states a reporting default, not a routing decision: `workflowDefault` is the
+      // value a session with no `/workflow` record reports, and only that session's
       // own record lets the intake accept a block (src/user-source.ts).
-      'status.off': 'Off — what a session reports before /grok',
-      'status.off.detail': 'A session that has not run /grok reports this, and the block intake takes no work there: the model cannot open a reviewed block. Messages themselves never become a workflow.',
-      'status.on': 'On — what a session reports before /grok',
-      'status.on.detail': 'A reported default, nothing more: opening a reviewed block still needs the session to run /grok on itself.',
+      'status.off': 'Off — what a session reports before /workflow',
+      'status.off.detail': 'A session that has not run /workflow reports this, and the block intake takes no work there: the model cannot open a reviewed block. Messages themselves never become a workflow.',
+      'status.on': 'On — what a session reports before /workflow',
+      'status.on.detail': 'A reported default, nothing more: opening a reviewed block still needs the session to run /workflow on itself.',
 
       'group.mode': 'Session default',
       'group.limits': 'How much effort',
@@ -259,7 +259,7 @@ window.__ModuleLoader__.load({
       'group.iterate': 'Self-iteration',
 
       // T5 visible-field labels only (no hints, no Danger, no read-only).
-      'field.grokDefault': 'Default before /grok',
+      'field.workflowDefault': 'Default before /workflow',
       'field.maxConcurrency': 'Jobs at once',
       'field.maxTasks': 'Splits per job',
       'field.timeoutMs': 'Run deadline (minutes)',
@@ -281,8 +281,8 @@ window.__ModuleLoader__.load({
       'field.iterateTemplate': 'Heartbeat prompt template',
       'field.iterateTemplate.hint': 'Stored in the profile; the Self-iterate switch arms a heartbeat with this text. Empty falls back to the built-in default.',
 
-      'option.grokDefault.off': 'Off',
-      'option.grokDefault.on': 'On',
+      'option.workflowDefault.off': 'Off',
+      'option.workflowDefault.on': 'On',
       'option.loopEnabled.off': 'Off',
       'option.loopEnabled.on': 'On',
       'option.replan.off': 'Off',
@@ -342,7 +342,7 @@ window.__ModuleLoader__.load({
       'status.writeFailed': 'Not saved — tap save once more ({message})',
       'status.loading': 'Loading…',
       'status.loadError': 'Could not read the settings from the Host: {message}',
-      'status.unavailable': 'The Host does not serve the grok-workflow settings namespace (is the plugin active?)',
+      'status.unavailable': 'The Host does not serve the dsh-workflow settings namespace (is the plugin active?)',
       'status.revision': 'revision {revision}',
 
       // --- The "进度" conversation tab: one flowchart (flowchart contract §5) ---
@@ -493,14 +493,14 @@ window.__ModuleLoader__.load({
       'iterate.switch.unavailable': 'This Host has no scheduler, so a self-iteration heartbeat cannot start here.',
       'iterate.switch.failed': 'The self-iteration service did not answer: {message}',
 
-      // --- The composer tool-row workflow switch (the `/grok on|off` toggle, third slot) ---
-      // Same record as the slash command (`plugin:grok-workflow/mode`), so the copy reports
+      // --- The composer tool-row workflow switch (the `/workflow on|off` toggle, third slot) ---
+      // Same record as the slash command (`plugin:dsh-workflow/mode`), so the copy reports
       // what this session decided. A session with no record has decided nothing: the route
-      // still folds the deployment `grokDefault` into its answer, but the block intake does
+      // still folds the deployment `workflowDefault` into its answer, but the block intake does
       // not, so the switch says "not set yet" instead of borrowing that default — the
-      // effective value belongs to `/grok status` and the settings page (D-154).
+      // effective value belongs to `/workflow status` and the settings page (D-154).
       'mode.switch.label': 'Workflow switch',
-      'mode.switch.aria': 'Turn the grok workflow on or off for this session',
+      'mode.switch.aria': 'Turn the DSH Workflow on or off for this session',
       'mode.switch.off': 'Off',
       'mode.switch.on': 'On',
       'mode.switch.notOn': 'Not on · not set yet',
@@ -543,18 +543,18 @@ window.__ModuleLoader__.load({
     }
 
     const ZH = {
-      'card.title': 'Grok workflow',
+      'card.title': 'workflow workflow',
       'section.label': 'Workflow',
-      'card.summary': 'Grok 工作流的默认值：会话还没打 /grok 时报什么、五条角色链、几个上限，还有要不要自动接着跑。',
+      'card.summary': 'workflow 工作流的默认值：会话还没打 /workflow 时报什么、五条角色链、几个上限，还有要不要自动接着跑。',
 
-      'page.intro': 'Grok 怎么帮你干活，在这里定。',
+      'page.intro': 'workflow 怎么帮你干活，在这里定。',
 
-      // 状态行报的是一个默认值，不是一次路由决定：`grokDefault` 是还没打过
-      // `/grok` 的会话报出来的值，真正让接单台接活的是那个会话自己的记录。
-      'status.off': '关：没打过 /grok 的会话报这个',
-      'status.off.detail': '没打过 /grok 的会话报的就是这个，接单台在那里不接活：模型开不出可复核的块。消息本身永远不会变成工作流。',
-      'status.on': '开：没打过 /grok 的会话报这个',
-      'status.on.detail': '只是报出来的默认值：要在这个会话里开可复核的块，还得这个会话自己打一句 /grok。',
+      // 状态行报的是一个默认值，不是一次路由决定：`workflowDefault` 是还没打过
+      // `/workflow` 的会话报出来的值，真正让接单台接活的是那个会话自己的记录。
+      'status.off': '关：没打过 /workflow 的会话报这个',
+      'status.off.detail': '没打过 /workflow 的会话报的就是这个，接单台在那里不接活：模型开不出可复核的块。消息本身永远不会变成工作流。',
+      'status.on': '开：没打过 /workflow 的会话报这个',
+      'status.on.detail': '只是报出来的默认值：要在这个会话里开可复核的块，还得这个会话自己打一句 /workflow。',
 
       'group.mode': '会话默认',
       'group.limits': '下多大力气',
@@ -563,7 +563,7 @@ window.__ModuleLoader__.load({
       'group.iterate': '自迭代',
 
       // T5 visible-field labels only (no hints, no Danger, no read-only).
-      'field.grokDefault': '没打 /grok 时的默认',
+      'field.workflowDefault': '没打 /workflow 时的默认',
       'field.maxConcurrency': '同时干几件',
       'field.maxTasks': '一次拆几件',
       'field.timeoutMs': '运行死线（分钟）',
@@ -585,8 +585,8 @@ window.__ModuleLoader__.load({
       'field.iterateTemplate': '心跳提示词模板',
       'field.iterateTemplate.hint': '随档案保存；「自迭代」开关用心跳投递这段文字。留空则回退到内置默认模板。',
 
-      'option.grokDefault.off': '关',
-      'option.grokDefault.on': '开',
+      'option.workflowDefault.off': '关',
+      'option.workflowDefault.on': '开',
       'option.loopEnabled.off': '关',
       'option.loopEnabled.on': '开',
       'option.replan.off': '关',
@@ -643,7 +643,7 @@ window.__ModuleLoader__.load({
       'status.writeFailed': '没存上，再点一次保存（{message}）',
       'status.loading': '读取中…',
       'status.loadError': '读不到 Host 的设置：{message}',
-      'status.unavailable': 'Host 未提供 grok-workflow 设置命名空间（插件未激活？）',
+      'status.unavailable': 'Host 未提供 dsh-workflow 设置命名空间（插件未激活？）',
       'status.revision': 'revision {revision}',
 
       // --- 进度 Tab：一张流程图（施工契约 §5）---
@@ -788,12 +788,12 @@ window.__ModuleLoader__.load({
       'iterate.switch.unavailable': '这个宿主没有调度器，无法在这里开始自迭代心跳。',
       'iterate.switch.failed': '自迭代服务没有回应：{message}',
 
-      // --- 对话框底部 workflow 总开关（第三格，与 `/grok on|off` 同一条记录） ---
+      // --- 对话框底部 workflow 总开关（第三格，与 `/workflow on|off` 同一条记录） ---
       // 文案说这个会话自己定了什么。没有记录的会话什么都没定：路由仍会把部署默认
-      // `grokDefault` 折进它的答复，但接单台不认那个默认，所以开关说「还没设过」，
-      // 不借那个默认——有效值归 `/grok status` 和设置页报（D-154）。
+      // `workflowDefault` 折进它的答复，但接单台不认那个默认，所以开关说「还没设过」，
+      // 不借那个默认——有效值归 `/workflow status` 和设置页报（D-154）。
       'mode.switch.label': '工作流开关',
-      'mode.switch.aria': '为这个会话打开或关闭 grok 工作流',
+      'mode.switch.aria': '为这个会话打开或关闭 workflow 工作流',
       'mode.switch.off': '关',
       'mode.switch.on': '开',
       'mode.switch.notOn': '未开 · 还没设过',
@@ -1128,7 +1128,7 @@ window.__ModuleLoader__.load({
     }
 
     /** Exact Host route that publishes the removed keys this load still carries (D-155). */
-    const CONFIG_NOTICES_ROUTE_PATH = '/grok-workflow/config-notices'
+    const CONFIG_NOTICES_ROUTE_PATH = '/dsh-workflow/config-notices'
 
     /**
      * The removed keys the Host says this load is still carrying, as the page last read them.
@@ -1366,7 +1366,7 @@ window.__ModuleLoader__.load({
     /**
      * Locate this plugin's settings namespace in the Host mirror.
      *
-     * The namespace name is the Loader row id: `grok-workflow` in the shipped
+     * The namespace name is the Loader row id: `dsh-workflow` in the shipped
      * composition, but *whatever the profile patch calls the row*. A renamed row
      * moves the namespace, and a page bound to the literal string would silently
      * vanish (t34 residual risk). Identification is therefore layered like the
@@ -1963,13 +1963,13 @@ window.__ModuleLoader__.load({
 
     /**
      * The live one-line status under the intro, derived from the current draft:
-     * the value a session with no `/grok` record reports. It is a default, not a
+     * the value a session with no `/workflow` record reports. It is a default, not a
      * router — admitting a reviewed block stays the session's own record's job.
      * It follows the draft in real time and is never saved.
      */
     function StatusLine(props) {
       const { draft, t } = props
-      const on = draft.grokDefault === 'on'
+      const on = draft.workflowDefault === 'on'
       const key = on ? 'status.on' : 'status.off'
       const detailKey = `${key}.detail`
       const dot = on ? STATUS_COLOR.done : STATUS_COLOR.pending
@@ -1983,7 +1983,7 @@ window.__ModuleLoader__.load({
         h('span', { style: { marginLeft: '8px', opacity: 0.75, fontSize: '12px' } }, t(detailKey)))
     }
 
-    function GrokWorkflowPage(props) {
+    function WorkflowPage(props) {
       // `t` is the framework's locale seat when the registration declared `locale: NS`
       // (it re-derives on every locale revision), and the bundle's own translator when the
       // composition has no locale plugin. Either way the guard below refuses to render a
@@ -2173,24 +2173,24 @@ window.__ModuleLoader__.load({
         })
       }
 
-      return h('div', { style: styles.page, 'data-page': 'grok-workflow' },
+      return h('div', { style: styles.page, 'data-page': 'dsh-workflow' },
         h(PageStyle, null),
         h('div', null,
           h('h2', { style: styles.title }, t('card.title')),
           h('p', { style: { ...styles.hint, margin: '0 0 12px', fontSize: '13px' } }, t('page.intro')),
           h(StatusLine, { draft, t }),
           progressNote),
-        // --- 1 · 会话默认 (what a session reports before /grok) ---
+        // --- 1 · 会话默认 (what a session reports before /workflow) ---
         h('div', { style: styles.card },
           h('h3', { style: styles.groupTitle }, t('group.mode')),
           h(FieldRow, {
-            key: 'grokDefault', fieldKey: 'grokDefault',
-            title: t('field.grokDefault'),
+            key: 'workflowDefault', fieldKey: 'workflowDefault',
+            title: t('field.workflowDefault'),
             control: h(Toggle, {
-              on: draft.grokDefault === 'on', disabled,
-              id: 'gw-field-grokDefault', ariaLabel: t('field.grokDefault'),
-              onFlip: (next) => onChange('grokDefault', next ? 'on' : 'off'),
-              label: t(draft.grokDefault === 'on' ? 'option.grokDefault.on' : 'option.grokDefault.off'),
+              on: draft.workflowDefault === 'on', disabled,
+              id: 'gw-field-workflowDefault', ariaLabel: t('field.workflowDefault'),
+              onFlip: (next) => onChange('workflowDefault', next ? 'on' : 'off'),
+              label: t(draft.workflowDefault === 'on' ? 'option.workflowDefault.on' : 'option.workflowDefault.off'),
             }),
           })),
         // --- 2 · 谁来干 (the guardian judge, then the five role chains) ---
@@ -2335,7 +2335,7 @@ window.__ModuleLoader__.load({
     // **The producer.** The stock definition (`@deepseek-ai/dsh-client-ui-workflow-run`)
     // matches four hard-coded event types — `tool-workflow/run-start`, `-agent-start`,
     // `-agent-end`, `-run-end` — and nothing else. Since D-180 this plugin writes those
-    // facts on the plugin-record channel (`plugin:grok-workflow/progress/*`) instead,
+    // facts on the plugin-record channel (`plugin:dsh-workflow/progress/*`) instead,
     // because a log carrying an unknown non-ignorable type is refused by the harness and
     // two real sessions stopped opening. The rename fixed the sessions and emptied the
     // task list: no event matched, no node was built, and the chat showed no run block at
@@ -2385,7 +2385,7 @@ window.__ModuleLoader__.load({
     // Costs, stated rather than hidden: the plugin now owns the look of every
     // `workflow-run` node in this composition (including runs that are not its own),
     // and the stock disclosure's focus-deferral is simplified to open/collapse.
-    const PANEL_NS = 'grok-workflow-panel'
+    const PANEL_NS = 'dsh-workflow-panel'
 
     /** Panel copy. Same words the stock dictionary uses, in both shipped languages. */
     const PANEL_DICT = {
@@ -2716,7 +2716,7 @@ window.__ModuleLoader__.load({
      */
     function WorkflowRunPanel(props) {
       const data = props.node.data
-      // `props.t` is the framework seat for namespace `grok-workflow-panel`; `panelT` is
+      // `props.t` is the framework seat for namespace `dsh-workflow-panel`; `panelT` is
       // this bundle's own translator for the same keys, injected by `mountPanel`. The seat
       // wins, and the guard keeps the one failure mode the seat has — answering with the
       // key itself when its dictionary is not registered — off the screen.
@@ -2765,10 +2765,10 @@ window.__ModuleLoader__.load({
         style: panelStyles.root,
         'data-workflow-run': true,
         'data-run-status': data.status,
-        'data-grok-workflow-panel': true,
+        'data-dsh-workflow-panel': true,
       },
       h('style', { 'data-gw-workflow-panel-focus': true },
-        '[data-grok-workflow-panel] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 2px; border-radius: 6px; }'),
+        '[data-dsh-workflow-panel] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 2px; border-radius: 6px; }'),
       h('button', {
         type: 'button',
         style: panelStyles.header,
@@ -2802,7 +2802,7 @@ window.__ModuleLoader__.load({
     // and nothing else (`tool-workflow/run-start`, `-agent-start`, `-agent-end`,
     // `-run-end` — hard-coded in its `workflowRunDefinition.match`). Since D-180 this plugin
     // writes those facts on the plugin-record channel instead
-    // (`plugin:grok-workflow/progress/*`), because a session log carrying an unknown
+    // (`plugin:dsh-workflow/progress/*`), because a session log carrying an unknown
     // non-ignorable type is refused by the harness and two real sessions stopped opening.
     // The rename fixed the sessions and emptied the task list: nothing matched the new
     // names, so no `workflow-run` node was ever built and the chat showed no run block at
@@ -2815,14 +2815,14 @@ window.__ModuleLoader__.load({
     // without drawing a run twice: ours matches the new names only, the stock one the old
     // ones only, and a session carries one spelling or the other.
     /** Registry key of the chat Definition this bundle owns (the stock one owns `workflow-run`). */
-    const PANEL_RUN_DEFINITION = 'grok-workflow-run'
+    const PANEL_RUN_DEFINITION = 'dsh-workflow-run'
     /** Chat node kind drawn by {@link WorkflowRunPanel} — the stock key, deliberately reused. */
     const PANEL_NODE_KIND = 'workflow-run'
     /** The four record types this Definition folds, in the spelling the recorder writes. */
-    const PANEL_RUN_START_EVENT = 'plugin:grok-workflow/progress/run-start'
-    const PANEL_AGENT_START_EVENT = 'plugin:grok-workflow/progress/agent-start'
-    const PANEL_AGENT_END_EVENT = 'plugin:grok-workflow/progress/agent-end'
-    const PANEL_RUN_END_EVENT = 'plugin:grok-workflow/progress/run-end'
+    const PANEL_RUN_START_EVENT = 'plugin:dsh-workflow/progress/run-start'
+    const PANEL_AGENT_START_EVENT = 'plugin:dsh-workflow/progress/agent-start'
+    const PANEL_AGENT_END_EVENT = 'plugin:dsh-workflow/progress/agent-end'
+    const PANEL_RUN_END_EVENT = 'plugin:dsh-workflow/progress/run-end'
 
     /**
      * The renderer key of one phase, preserving absent versus empty identity.
@@ -2992,7 +2992,7 @@ window.__ModuleLoader__.load({
         const dispose = events.register(panelRunDefinition)
         return typeof dispose === 'function' ? dispose : undefined
       } catch (error) {
-        console.warn(`[grok-workflow] the workflow-run chat node producer could not be registered (${error && error.message ? error.message : error}); the chat draws no run block for this plugin's runs.`)
+        console.warn(`[dsh-workflow] the workflow-run chat node producer could not be registered (${error && error.message ? error.message : error}); the chat draws no run block for this plugin's runs.`)
         return undefined
       }
     }
@@ -3035,7 +3035,7 @@ window.__ModuleLoader__.load({
       } catch (error) {
         // A composition that keeps the stock renderer must still get its settings page:
         // the panel is a fix for a link, not a precondition for the plugin.
-        console.warn(`[grok-workflow] the workflow-run task panel could not be registered (${error && error.message ? error.message : error}); the stock panel stays in place and finished rows keep their stock behaviour.`)
+        console.warn(`[dsh-workflow] the workflow-run task panel could not be registered (${error && error.message ? error.message : error}); the stock panel stays in place and finished rows keep their stock behaviour.`)
       }
       const stopProducer = registerRunDefinition(conversation)
       // Nothing landed: say so, rather than hand back a disposer for entries that do not
@@ -3051,7 +3051,7 @@ window.__ModuleLoader__.load({
     //
     // A third tab next to the stock chat and trajectory views. It exists because the
     // stock renderer cannot show what this plugin's own recorder measures: it folds the
-    // nine `plugin:grok-workflow/progress/*` records into one run node with rows, and there is no channel
+    // nine `plugin:dsh-workflow/progress/*` records into one run node with rows, and there is no channel
     // for a task-level state (`docs/task-progress-panel.md`, P1-2: BLOCKED upstream).
     //
     // What this tab is, stated so nothing below overclaims:
@@ -3080,11 +3080,11 @@ window.__ModuleLoader__.load({
     // page says so in its status area (`status.progressMissing` / `status.progressFailed`).
 
     /** Registered conversation target of the progress view; namespaced so a collision throws. */
-    const PROGRESS_TARGET = 'grok-progress'
+    const PROGRESS_TARGET = 'dsh-workflow-progress'
     /** Node kind contributed by this bundle; namespaced for the same reason. */
-    const PROGRESS_KIND = 'grok-progress-run'
+    const PROGRESS_KIND = 'dsh-workflow-progress-run'
     /** View tab id, second on the strip so the 390 px budget keeps it visible. */
-    const PROGRESS_VIEW_ID = 'grok-progress'
+    const PROGRESS_VIEW_ID = 'dsh-workflow-progress'
     // Chat is order 0 and the trajectory view order 10; the host folds the
     // strip by width (visibleViewLimit = max(1, floor((rowWidth - 48) / 120))),
     // so 390 keeps two entries and the third rank folds into the overflow menu.
@@ -3098,27 +3098,27 @@ window.__ModuleLoader__.load({
      * The ten progress records the tab folds; all others are ignored.
      *
      * The names moved house (from `tool-workflow/*` session events to
-     * `plugin:grok-workflow/progress/*` plugin records — same facts, a channel the
+     * `plugin:dsh-workflow/progress/*` plugin records — same facts, a channel the
      * harness never rejects); the semantics did not. `summary-final`, `summary-rejected` and
      * `plan-announce` belong on this list and not only in the fold's own special cases: an
      * event type the view definition does not match never reaches the tab, so a claim the
      * recorder wrote would be dropped before any folding could see it.
      */
     const PROGRESS_EVENT_TYPES = [
-      'plugin:grok-workflow/progress/run-start',
-      'plugin:grok-workflow/progress/agent-start',
-      'plugin:grok-workflow/progress/agent-end',
-      'plugin:grok-workflow/progress/summary-final',
-      'plugin:grok-workflow/progress/summary-rejected',
-      'plugin:grok-workflow/progress/plan-announce',
-      'plugin:grok-workflow/progress/guardian-start',
-      'plugin:grok-workflow/progress/guardian-finding',
-      'plugin:grok-workflow/progress/guardian-end',
+      'plugin:dsh-workflow/progress/run-start',
+      'plugin:dsh-workflow/progress/agent-start',
+      'plugin:dsh-workflow/progress/agent-end',
+      'plugin:dsh-workflow/progress/summary-final',
+      'plugin:dsh-workflow/progress/summary-rejected',
+      'plugin:dsh-workflow/progress/plan-announce',
+      'plugin:dsh-workflow/progress/guardian-start',
+      'plugin:dsh-workflow/progress/guardian-finding',
+      'plugin:dsh-workflow/progress/guardian-end',
       // Pictures one member row carries (a foreign child's own result). Routed like every
       // other reading: an event the view never matches never reaches the fold.
-      'plugin:grok-workflow/progress/agent-image',
-      'plugin:grok-workflow/progress/violation',
-      'plugin:grok-workflow/progress/run-end',
+      'plugin:dsh-workflow/progress/agent-image',
+      'plugin:dsh-workflow/progress/violation',
+      'plugin:dsh-workflow/progress/run-end',
     ]
 
     /**
@@ -3183,7 +3183,7 @@ window.__ModuleLoader__.load({
      * `PROGRESS_SUMMARY_FINAL_EVENT_TYPE` in `src/progress-tab.ts`; a stream without
      * it renders exactly what it rendered before.
      */
-    const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = 'plugin:grok-workflow/progress/summary-final'
+    const PROGRESS_SUMMARY_FINAL_EVENT_TYPE = 'plugin:dsh-workflow/progress/summary-final'
     const PROGRESS_SUMMARY_FINAL_EVENT_TYPE_LEGACY = 'tool-workflow/summary-final'
 
     /**
@@ -3194,7 +3194,7 @@ window.__ModuleLoader__.load({
      * `src/progress-tab.ts`; a stream without it renders a rejected run exactly as it
      * rendered before — as a run that handed in nothing.
      */
-    const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = 'plugin:grok-workflow/progress/summary-rejected'
+    const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE = 'plugin:dsh-workflow/progress/summary-rejected'
     const PROGRESS_SUMMARY_REJECTED_EVENT_TYPE_LEGACY = 'tool-workflow/summary-rejected'
 
     /**
@@ -3205,7 +3205,7 @@ window.__ModuleLoader__.load({
      * is the routing whitelist the view definition's `match` reads, and a record it does not
      * name never reaches the tab, so the fold below would never see the plan at all.
      */
-    const PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE = 'plugin:grok-workflow/progress/plan-announce'
+    const PROGRESS_PLAN_ANNOUNCE_EVENT_TYPE = 'plugin:dsh-workflow/progress/plan-announce'
 
     /**
      * The numbered summary-draft names, this half's copy of `src/naming.ts`
@@ -3224,15 +3224,15 @@ window.__ModuleLoader__.load({
      * that function and the table is carried across by hand.
      */
     const PROGRESS_RECORD_RENAMES = {
-      'tool-workflow/run-start': 'plugin:grok-workflow/progress/run-start',
-      'tool-workflow/agent-start': 'plugin:grok-workflow/progress/agent-start',
-      'tool-workflow/agent-end': 'plugin:grok-workflow/progress/agent-end',
-      'tool-workflow/run-end': 'plugin:grok-workflow/progress/run-end',
-      'tool-workflow/summary-final': 'plugin:grok-workflow/progress/summary-final',
-      'tool-workflow/summary-rejected': 'plugin:grok-workflow/progress/summary-rejected',
-      'tool-workflow/guardian-start': 'plugin:grok-workflow/progress/guardian-start',
-      'tool-workflow/guardian-finding': 'plugin:grok-workflow/progress/guardian-finding',
-      'tool-workflow/guardian-end': 'plugin:grok-workflow/progress/guardian-end',
+      'tool-workflow/run-start': 'plugin:dsh-workflow/progress/run-start',
+      'tool-workflow/agent-start': 'plugin:dsh-workflow/progress/agent-start',
+      'tool-workflow/agent-end': 'plugin:dsh-workflow/progress/agent-end',
+      'tool-workflow/run-end': 'plugin:dsh-workflow/progress/run-end',
+      'tool-workflow/summary-final': 'plugin:dsh-workflow/progress/summary-final',
+      'tool-workflow/summary-rejected': 'plugin:dsh-workflow/progress/summary-rejected',
+      'tool-workflow/guardian-start': 'plugin:dsh-workflow/progress/guardian-start',
+      'tool-workflow/guardian-finding': 'plugin:dsh-workflow/progress/guardian-finding',
+      'tool-workflow/guardian-end': 'plugin:dsh-workflow/progress/guardian-end',
     }
     function normalizeProgressRecordType(type) {
       return Object.prototype.hasOwnProperty.call(PROGRESS_RECORD_RENAMES, type) ? PROGRESS_RECORD_RENAMES[type] : type
@@ -3466,7 +3466,7 @@ window.__ModuleLoader__.load({
       for (const record of records) {
         const seq = typeof record.seq === 'number' && Number.isFinite(record.seq) ? record.seq : index
         index += 1
-        if (normalizeProgressRecordType(record.type) !== 'plugin:grok-workflow/progress/run-start') continue
+        if (normalizeProgressRecordType(record.type) !== 'plugin:dsh-workflow/progress/run-start') continue
         const data = progressRecord(record.data) || {}
         const runId = typeof data.runId === 'string' ? data.runId : undefined
         if (runId === undefined || drafts.has(runId)) continue
@@ -3542,7 +3542,7 @@ window.__ModuleLoader__.load({
           draft.plan = plan
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/guardian-start') {
+        if (type === 'plugin:dsh-workflow/progress/guardian-start') {
           const previous = draft.guardian
           const budget = Number(data.budgetMs)
           draft.guardian = {
@@ -3555,7 +3555,7 @@ window.__ModuleLoader__.load({
           }
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/guardian-finding') {
+        if (type === 'plugin:dsh-workflow/progress/guardian-finding') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           const guardian = draft.guardian || {
@@ -3572,14 +3572,14 @@ window.__ModuleLoader__.load({
           draft.guardian = guardian
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/guardian-end') {
+        if (type === 'plugin:dsh-workflow/progress/guardian-end') {
           const previous = draft.guardian || {
             started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [],
           }
           draft.guardian = { ...previous, ended: true, cancelled: data.cancelled === true }
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/agent-image') {
+        if (type === 'plugin:dsh-workflow/progress/agent-image') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           const member = draft.memberBySeq.get(memberSeq)
@@ -3595,7 +3595,7 @@ window.__ModuleLoader__.load({
           member.images = existing
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/violation'){ 
+        if (type === 'plugin:dsh-workflow/progress/violation'){ 
           const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
           if (childId === '') continue
           const violations = draft.violations || (draft.violations = [])
@@ -3610,7 +3610,7 @@ window.__ModuleLoader__.load({
           continue
         }
 
-        if (type === 'plugin:grok-workflow/progress/agent-start') {
+        if (type === 'plugin:dsh-workflow/progress/agent-start') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           if (draft.memberBySeq.has(memberSeq)) continue
@@ -3626,7 +3626,7 @@ window.__ModuleLoader__.load({
           draft.memberBySeq.set(memberSeq, member)
           continue
         }
-        if (type === 'plugin:grok-workflow/progress/agent-end') {
+        if (type === 'plugin:dsh-workflow/progress/agent-end') {
           const memberSeq = Number(data.seq)
           if (!Number.isFinite(memberSeq)) continue
           // Last settlement wins; repeating one event cannot change it twice.
@@ -3635,7 +3635,7 @@ window.__ModuleLoader__.load({
           if (member !== undefined) member.endedAt = record.time
           continue
         }
-        if (type !== 'plugin:grok-workflow/progress/run-end') continue
+        if (type !== 'plugin:dsh-workflow/progress/run-end') continue
         if (draft.stopReason === undefined) {
           draft.stopReason = typeof data.stopReason === 'string' ? data.stopReason : 'error'
           draft.endedAt = record.time
@@ -5662,7 +5662,7 @@ window.__ModuleLoader__.load({
     /**
      * Parse a coordination block out of child-session text.
      *
-     * Only an explicit block is accepted: a fenced `grok-coordination` block, or a fenced
+     * Only an explicit block is accepted: a fenced `dsh-workflow-coordination` block, or a fenced
      * `json` block carrying the coordination object or at least two of the seven fields.
      * Prose is not structured data, and this function never promotes it into evidence.
      */
@@ -5685,7 +5685,7 @@ window.__ModuleLoader__.load({
 
     /** Read the JSON form of a fenced block, when that fence is one. */
     function progressJsonFields(language, body) {
-      if (language !== 'grok-coordination' && language !== 'json') return undefined
+      if (language !== 'dsh-workflow-coordination' && language !== 'json') return undefined
       let parsed
       try {
         parsed = JSON.parse(body)
@@ -5700,14 +5700,14 @@ window.__ModuleLoader__.load({
       if (known === 0) return undefined
       // A generic `json` fence needs the coordination object or two unmistakable fields;
       // prose in a JSON block is not evidence.
-      if (nested === undefined && language !== 'grok-coordination' && known < 2) return undefined
+      if (nested === undefined && language !== 'dsh-workflow-coordination' && known < 2) return undefined
       return fields
     }
 
     /**
      * Parse a coordination block out of stage text.
      *
-     * Three shapes are accepted and nothing else: a fenced `json`/`grok-coordination`
+     * Three shapes are accepted and nothing else: a fenced `json`/`dsh-workflow-coordination`
      * block with the canonical fields (or a `coordination` object); any fenced block whose
      * body is the `LABEL: value` form `AGENTS.md` prescribes, with at least two known
      * labels; and that same labelled block unfenced, because the coordination protocol is
@@ -7084,7 +7084,7 @@ window.__ModuleLoader__.load({
      */
     function ProgressView(props) {
       const t = guardedTranslator(props.t, typeof props.progressT === 'function' ? props.progressT : translator(FALLBACK_LOCALE))
-      const snapshot = props.useGrokProgress === undefined ? EMPTY_PROGRESS_SNAPSHOT : props.useGrokProgress((value) => value)
+      const snapshot = props.useworkflowProgress === undefined ? EMPTY_PROGRESS_SNAPSHOT : props.useworkflowProgress((value) => value)
       const run = snapshot === undefined ? undefined : snapshot.activeRun
       // A run the foreign-child bridge opened holds no workflow: the page draws the roster
       // instead of a skeleton nobody walked (2026-11-29, session 22444718).
@@ -7382,7 +7382,7 @@ window.__ModuleLoader__.load({
         if (previous.length === plan.length && previous.every((task, index) => task.id === plan[index].id && task.phase === plan[index].phase)) return state
         return changed({ plan })
       }
-      if (type === 'plugin:grok-workflow/progress/guardian-start') {
+      if (type === 'plugin:dsh-workflow/progress/guardian-start') {
         const previous = state.guardian
         const budget = Number(data.budgetMs)
         const armed = data.armed === true
@@ -7395,7 +7395,7 @@ window.__ModuleLoader__.load({
           findings: previous === undefined ? [] : previous.findings,
         } })
       }
-      if (type === 'plugin:grok-workflow/progress/guardian-finding') {
+      if (type === 'plugin:dsh-workflow/progress/guardian-finding') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const previous = state.guardian || { started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [] }
@@ -7409,13 +7409,13 @@ window.__ModuleLoader__.load({
         }
         return changed({ guardian: { ...previous, findings: [...previous.findings, finding] } })
       }
-      if (type === 'plugin:grok-workflow/progress/guardian-end') {
+      if (type === 'plugin:dsh-workflow/progress/guardian-end') {
         const previous = state.guardian || { started: false, armed: false, budgetMs: 0, ended: false, cancelled: false, findings: [] }
         const cancelled = data.cancelled === true
         if (previous.ended && previous.cancelled === cancelled) return state
         return changed({ guardian: { ...previous, ended: true, cancelled } })
       }
-      if (type === 'plugin:grok-workflow/progress/agent-image') {
+      if (type === 'plugin:dsh-workflow/progress/agent-image') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const member = state.memberBySeq.get(seq)
@@ -7438,7 +7438,7 @@ window.__ModuleLoader__.load({
         memberBySeq.set(seq, updated)
         return changed({ members, memberBySeq })
       }
-      if (type === 'plugin:grok-workflow/progress/violation') {
+      if (type === 'plugin:dsh-workflow/progress/violation') {
         const childId = typeof data.childId === 'string' ? data.childId.trim() : ''
         if (childId === '' || state.violationChildIds.has(childId)) return state
         const violationChildIds = new Set(state.violationChildIds)
@@ -7449,7 +7449,7 @@ window.__ModuleLoader__.load({
         }]
         return changed({ violations, violationChildIds })
       }
-      if (type === 'plugin:grok-workflow/progress/agent-start') {
+      if (type === 'plugin:dsh-workflow/progress/agent-start') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq) || state.memberBySeq.has(seq)) return state
         const member = {
@@ -7469,7 +7469,7 @@ window.__ModuleLoader__.load({
         for (const row of members) memberBySeq.set(row.seq, row)
         return changed({ members, memberBySeq })
       }
-      if (type === 'plugin:grok-workflow/progress/agent-end') {
+      if (type === 'plugin:dsh-workflow/progress/agent-end') {
         const seq = Number(data.seq)
         if (!Number.isFinite(seq)) return state
         const outcome = typeof data.outcome === 'string' ? data.outcome : 'failed'
@@ -7486,7 +7486,7 @@ window.__ModuleLoader__.load({
         memberBySeq.set(seq, updated)
         return changed({ settlements, members, memberBySeq })
       }
-      if (type === 'plugin:grok-workflow/progress/run-end') {
+      if (type === 'plugin:dsh-workflow/progress/run-end') {
         if (state.stopReason !== undefined) return state
         return changed({ stopReason: typeof data.stopReason === 'string' ? data.stopReason : 'error', endedAt: event.time })
       }
@@ -7512,7 +7512,7 @@ window.__ModuleLoader__.load({
         const data = progressRecord(event.data)
         const runId = data === undefined || typeof data.runId !== 'string' ? undefined : data.runId
         if (runId === undefined) return null
-        return { id: runId, role: type === 'plugin:grok-workflow/progress/run-start' ? 'start' : 'update' }
+        return { id: runId, role: type === 'plugin:dsh-workflow/progress/run-start' ? 'start' : 'update' }
       },
       start: (_context, match) => {
         const data = progressRecord(match.event.data) || {}
@@ -7653,7 +7653,7 @@ window.__ModuleLoader__.load({
         const message = error && error.message ? error.message : String(error)
         disposeAll()
         status.set('failed', message)
-        console.warn(`[grok-workflow] the progress tab could not be registered (${stage}: ${message}); the tab stays out and the settings page reports it.`)
+        console.warn(`[dsh-workflow] the progress tab could not be registered (${stage}: ${message}); the tab stays out and the settings page reports it.`)
         return undefined
       }
       try {
@@ -7704,7 +7704,7 @@ window.__ModuleLoader__.load({
             return true
           } catch (error) {
             const message = error && error.message ? error.message : String(error)
-            console.warn(`[grok-workflow] the progress tab could not fill the input box (${message}); the button reports nothing instead of claiming it did.`)
+            console.warn(`[dsh-workflow] the progress tab could not fill the input box (${message}); the button reports nothing instead of claiming it did.`)
             return false
           }
         }
@@ -7743,7 +7743,7 @@ window.__ModuleLoader__.load({
               // that closed between the tab mount and this render): the tab renders its
               // empty state instead of throwing inside the shell's own render.
               const message = error && error.message ? error.message : String(error)
-              console.warn(`[grok-workflow] the progress tab could not bind session "${sessionId}" (${message}); showing an empty track.`)
+              console.warn(`[dsh-workflow] the progress tab could not bind session "${sessionId}" (${message}); showing an empty track.`)
               source = {
                 getSnapshot: () => EMPTY_PROGRESS_SNAPSHOT,
                 subscribe: () => () => {},
@@ -7752,7 +7752,7 @@ window.__ModuleLoader__.load({
             if (binding !== undefined && source !== undefined) sources.set(binding, source)
           }
           return {
-            hooks: { grokProgress: source },
+            hooks: { workflowProgress: source },
             progressT: i18n.t,
             // The dock's one button writes the approval word into this session's composer
             // and stops there (§19.4). Absent when the composition has no `conversation`
@@ -7835,7 +7835,7 @@ window.__ModuleLoader__.load({
     // The repeat-run heartbeat is the user's to start, and these switches are the user's
     // half of that rule. They are not a second implementation: every request goes to the
     // Host route named by `LOOP_ROUTE_PATH` / `ITERATE_ROUTE_PATH` in `src/loop.ts`, and
-    // each route dispatches to the same `LoopService` methods the `grok_loop` tool calls —
+    // each route dispatches to the same `LoopService` methods the `dsh_loop` tool calls —
     // `status`, `open`, `close`. What differs is the caller: a browser request carries no
     // acting Agent, which is exactly the condition `LoopService.open` requires, while the
     // tool always has one and is refused for it. The authorization is therefore
@@ -7857,22 +7857,22 @@ window.__ModuleLoader__.load({
     // before the model selector ({@link SWITCH_SLOT}). The model-selector control itself
     // belongs to model selection and stays untouched: no switch reads or moves it, and no
     // code here reaches for its DOM.
-    const LOOP_ROUTE_PATH = '/grok-workflow/loop'
-    const ITERATE_ROUTE_PATH = '/grok-workflow/iterate'
-    // The workflow switch is not a heartbeat: it flips the same session record `/grok
-    // on|off` writes (`plugin:grok-workflow/mode` in `src/mode.ts`), which is the record
+    const LOOP_ROUTE_PATH = '/dsh-workflow/loop'
+    const ITERATE_ROUTE_PATH = '/dsh-workflow/iterate'
+    // The workflow switch is not a heartbeat: it flips the same session record `/workflow
+    // on|off` writes (`plugin:dsh-workflow/mode` in `src/mode.ts`), which is the record
     // `src/gate.ts` already honors. One truth source, two callers — the switch here and
     // the command there — so no second `masterEnabled` field is invented anywhere.
-    const MODE_ROUTE_PATH = '/grok-workflow/mode'
+    const MODE_ROUTE_PATH = '/dsh-workflow/mode'
     // The record the switch follows in the session's own event window: the exact string
     // `src/mode.ts` appends, so a write the *command* makes is visible to the button
     // without a second route, a new host channel or a timer.
-    const MODE_RECORD = 'plugin:grok-workflow/mode'
+    const MODE_RECORD = 'plugin:dsh-workflow/mode'
     // The upgrade card's two verbs ride a Host route (`src/update-surface.ts`): a browser
     // click cannot run `dsh plugin`, so the Host does the install and this bundle only
     // asks — `GET ?action=status` to read, `POST {action:'install', tag}` to move. Same
     // fence, same never-throws transport as the switches below.
-    const UPDATE_ROUTE_PATH = '/grok-workflow/update'
+    const UPDATE_ROUTE_PATH = '/dsh-workflow/update'
     const LOOP_SWITCH_ORDER = 90
     const ITERATE_SWITCH_ORDER = 91
     const MODE_SWITCH_ORDER = 92
@@ -8356,7 +8356,7 @@ window.__ModuleLoader__.load({
           return ctx.slots.inject(SWITCH_SLOT, () => ctx.slots.register(options, Switch))
         } catch (error) {
           const message = error && error.message ? error.message : String(error)
-          console.warn(`[grok-workflow] the ${textPrefix} switch could not be registered (${message}); settings are unaffected.`)
+          console.warn(`[dsh-workflow] the ${textPrefix} switch could not be registered (${message}); settings are unaffected.`)
           return undefined
         }
       }
@@ -8370,27 +8370,27 @@ window.__ModuleLoader__.load({
 
     /** Auto-continue: the loop route, whose service owns the `Loop heartbeat` slot. */
     const LOOP_SWITCH = makeHeartbeatSwitch({
-      routePath: LOOP_ROUTE_PATH, switchId: 'grok-workflow-loop', switchOrder: LOOP_SWITCH_ORDER,
+      routePath: LOOP_ROUTE_PATH, switchId: 'dsh-workflow-loop', switchOrder: LOOP_SWITCH_ORDER,
       dataAttr: 'loop', textPrefix: 'loop',
     })
     /** Self-iterate: the iterate route, whose service owns the `RSI heartbeat` slot. */
     const ITERATE_SWITCH = makeHeartbeatSwitch({
-      routePath: ITERATE_ROUTE_PATH, switchId: 'grok-workflow-iterate', switchOrder: ITERATE_SWITCH_ORDER,
+      routePath: ITERATE_ROUTE_PATH, switchId: 'dsh-workflow-iterate', switchOrder: ITERATE_SWITCH_ORDER,
       dataAttr: 'iterate', textPrefix: 'iterate',
     })
 
     /**
-     * The workflow switch: the `/grok on|off` toggle, in button form.
+     * The workflow switch: the `/workflow on|off` toggle, in button form.
      *
      * This is deliberately *not* a third `makeHeartbeatSwitch`. A heartbeat has an
      * interval, a round budget and a Schedule task; this one has a single persisted
      * boolean in the session record `src/mode.ts` owns, and the same record
      * `src/gate.ts` reads to decide whether a message is workflow work at all. The
      * switch therefore has no `open`/`close` pair and no interval: `set(true)` is
-     * `/grok on`, `set(false)` is `/grok off`, and the copy reports the session's own
+     * `/workflow on`, `set(false)` is `/workflow off`, and the copy reports the session's own
      * record — a session with no record has decided nothing and says so ("not set yet"),
-     * even though the route still folds the deployment `grokDefault` into its answer for
-     * `/grok status` and the settings page. The intake reads the record only, so the
+     * even though the route still folds the deployment `workflowDefault` into its answer for
+     * `/workflow status` and the settings page. The intake reads the record only, so the
      * switch must not repeat the default as if it were a decision (D-154).
      *
      * It is a browser surface for the same reason the heartbeats are: the record is the
@@ -8421,7 +8421,7 @@ window.__ModuleLoader__.load({
         return { ok: false, code: 'mode/internal', error: 'the mode route answered without an enabled flag' }
       }
       // A 403 is the composition's fence saying this request carried no accepted user
-      // credential — the same refusal `/grok` itself would not need, because a command
+      // credential — the same refusal `/workflow` itself would not need, because a command
       // always runs inside a user turn. It is the reader's own condition, not a fault, so
       // it has its own code and its own sentence; the fence's status is all we know, and
       // the Host's own words for it are English. A 405 with no code is the method being
@@ -8454,12 +8454,12 @@ window.__ModuleLoader__.load({
       return parseModePayload(answered.payload, answered.status)
     }
 
-    /** Read this session's toggle without writing; the route also fills in `grokDefault`. */
+    /** Read this session's toggle without writing; the route also fills in `workflowDefault`. */
     function readMode(sessionId, fetchImpl) {
       return sendMode({ action: 'status', sessionId }, fetchImpl)
     }
 
-    /** Write the toggle — `/grok on` (`true`) or `/grok off` (`false`). Click-only. */
+    /** Write the toggle — `/workflow on` (`true`) or `/workflow off` (`false`). Click-only. */
     function setModeEnabled(sessionId, enabled, fetchImpl) {
       return sendMode({ action: 'set', sessionId, enabled }, fetchImpl)
     }
@@ -8518,7 +8518,7 @@ window.__ModuleLoader__.load({
      * The `sessions` face, once this composition has one: the switch's only view of a record
      * a *command* wrote.
      *
-     * `/grok off` runs in the Host, inside a user turn. Its write answers the command, not
+     * `/workflow off` runs in the Host, inside a user turn. Its write answers the command, not
      * this button, so the button's own state can only learn about it from something both
      * sides share — the session log, which `sessions.binding(id).eventSource` streams to the
      * browser. The face is optional and late for the same reason `locale` and `uiWorkspace`
@@ -8711,7 +8711,7 @@ window.__ModuleLoader__.load({
       const known = state.mode !== undefined
       const enabledNow = modeShownOn(state.mode)
       const disabled = state.phase === 'reading' || state.phase === 'busy' || state.phase === 'no-session'
-      return h('div', { style: styles.loopDock, 'data-mode-switch': 'grok-workflow-mode', 'data-mode-state': state.phase },
+      return h('div', { style: styles.loopDock, 'data-mode-switch': 'dsh-workflow-mode', 'data-mode-state': state.phase },
         h('span', { style: styles.loopLabel }, t('mode.switch.label')),
         h('button', {
           type: 'button', role: 'switch', 'aria-checked': enabledNow,
@@ -8744,7 +8744,7 @@ window.__ModuleLoader__.load({
     function startModeSwitch(ctx, i18n) {
       const options = {
         name: SWITCH_SLOT,
-        id: 'grok-workflow-mode',
+        id: 'dsh-workflow-mode',
         order: MODE_SWITCH_ORDER,
       }
       if (i18n.locale !== undefined) options.locale = NS
@@ -8752,14 +8752,14 @@ window.__ModuleLoader__.load({
         return ctx.slots.inject(SWITCH_SLOT, () => ctx.slots.register(options, ModeSwitch))
       } catch (error) {
         const message = error && error.message ? error.message : String(error)
-        console.warn(`[grok-workflow] the mode switch could not be registered (${message}); settings are unaffected.`)
+        console.warn(`[dsh-workflow] the mode switch could not be registered (${message}); settings are unaffected.`)
         return undefined
       }
     }
 
     /** The workflow switch, as one object: what mounts, plus the seams the specs drive. */
     const MODE_SWITCH = {
-      routePath: MODE_ROUTE_PATH, switchId: 'grok-workflow-mode', switchOrder: MODE_SWITCH_ORDER,
+      routePath: MODE_ROUTE_PATH, switchId: 'dsh-workflow-mode', switchOrder: MODE_SWITCH_ORDER,
       dataAttr: 'mode', actions: MODE_ACTIONS.slice(),
       component: ModeSwitch, mount: startModeSwitch,
       send: sendMode, read: readMode, set: setModeEnabled,
@@ -8775,7 +8775,7 @@ window.__ModuleLoader__.load({
      * Mount the three tool-row switches and return one disposer that takes them away.
      *
      * Auto-continue and self-iterate are heartbeats; the workflow switch is the session
-     * toggle `/grok on|off` writes. They share a slot and nothing else: each owns a
+     * toggle `/workflow on|off` writes. They share a slot and nothing else: each owns a
      * route, an id and a state line, so one switch can never create, report or delete
      * another's state.
      *
@@ -8857,8 +8857,8 @@ window.__ModuleLoader__.load({
         options.locale = NS
         section.locale = NS
       }
-      const disposeCard = ctx.slots.inject('plugins.item', () => ctx.slots.register(options, GrokWorkflowPage))
-      const disposeSection = ctx.slots.inject('settings.section', () => ctx.slots.register(section, GrokWorkflowPage))
+      const disposeCard = ctx.slots.inject('plugins.item', () => ctx.slots.register(options, WorkflowPage))
+      const disposeSection = ctx.slots.inject('settings.section', () => ctx.slots.register(section, WorkflowPage))
       return () => {
         if (typeof disposeSection === 'function') disposeSection()
         if (typeof disposeCard === 'function') disposeCard()
@@ -8881,7 +8881,7 @@ window.__ModuleLoader__.load({
       const served = ctx.effect(() => {
         const dispose = mountServed()
         return typeof dispose === 'function' ? dispose : () => {}
-      }, 'grok-workflow: settings page')
+      }, 'dsh-workflow: settings page')
       // The shipped namespace id is only the default: if a profile renames the
       // Loader row, the same fields project under another id. Re-bind there and say
       // so, rather than leaving the page silently missing (t34 residual risk). When
@@ -8896,7 +8896,7 @@ window.__ModuleLoader__.load({
           if (resolved.how === 'value') {
             if (announced !== resolved.ns) {
               announced = resolved.ns
-              console.warn(`[grok-workflow] settings namespace is "${resolved.ns}", not the shipped "${NS}": the Loader row id differs. The page follows the row that projects this plugin's fields.`)
+              console.warn(`[dsh-workflow] settings namespace is "${resolved.ns}", not the shipped "${NS}": the Loader row id differs. The page follows the row that projects this plugin's fields.`)
               if (unmount !== undefined) { unmount(); unmount = undefined }
               unmount = mountPage(ctx, face, resolved.ns, i18n)
             }
@@ -8904,7 +8904,7 @@ window.__ModuleLoader__.load({
           }
           if (resolved.how === 'missing' && snapshot.status === 'ready' && announced !== 'missing') {
             announced = 'missing'
-            console.warn('[grok-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The Grok workflow page cannot appear until it does.')
+            console.warn('[dsh-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The workflow workflow page cannot appear until it does.')
           }
         }
         const off = typeof face.subscribe === 'function' ? face.subscribe(check) : undefined
@@ -8913,7 +8913,7 @@ window.__ModuleLoader__.load({
           if (typeof off === 'function') off()
           if (unmount !== undefined) unmount()
         }
-      }, 'grok-workflow: namespace identity')
+      }, 'dsh-workflow: namespace identity')
       return () => {
         if (typeof served === 'function') served()
         if (typeof identity === 'function') identity()
@@ -8937,7 +8937,7 @@ window.__ModuleLoader__.load({
       const face = ctx.configForms.describe()
       /** Live locale binding; English until the service has been injected. */
       const i18n = { locale: undefined, t: translator(FALLBACK_LOCALE), progress: createProgressStatus() }
-      ctx.effect(() => { face.ensure().catch(() => undefined) }, 'grok-workflow: settings mirror read')
+      ctx.effect(() => { face.ensure().catch(() => undefined) }, 'dsh-workflow: settings mirror read')
 
       let stop = startPages(ctx, face, i18n)
       /**
@@ -9014,7 +9014,7 @@ window.__ModuleLoader__.load({
        * Mount the composer tool-row switches under the current locale binding.
        *
        * Three are mounted: the auto-continue loop switch, beside it the self-iterate
-       * switch, and after them the workflow switch (`/grok on|off` in button form). Each
+       * switch, and after them the workflow switch (`/workflow on|off` in button form). Each
        * is remounted (rather than mounted once) for the same reason the page is: the
        * registration carries `locale: NS` only once a locale face exists, and that is
        * what makes the framework seat a `t` that repaints on a language switch.
@@ -9071,8 +9071,8 @@ window.__ModuleLoader__.load({
           const locale = scope.locale
           i18n.locale = locale
           i18n.t = typeof locale.bind === 'function' ? locale.bind(NS) : translator(activeLocale(locale))
-          ctx.effect(() => locale.register(NS, { zh: ZH, en: EN }), 'grok-workflow: dictionaries')
-          ctx.effect(() => locale.register(PANEL_NS, PANEL_DICT), 'grok-workflow: task panel dictionaries')
+          ctx.effect(() => locale.register(NS, { zh: ZH, en: EN }), 'dsh-workflow: dictionaries')
+          ctx.effect(() => locale.register(PANEL_NS, PANEL_DICT), 'dsh-workflow: task panel dictionaries')
           // Remount so the slot carries `locale: NS`: the framework then seats a `t` the
           // renderer re-derives on every locale revision, and the page repaints in place.
           stop()
@@ -9109,7 +9109,7 @@ window.__ModuleLoader__.load({
           conversationFace = scope.uiConversation
           restartPanel()
           // The workflow switch follows the same face for a different reason: it is how a
-          // record `/grok off` wrote reaches an already-mounted button. Two readers of one
+          // record `/workflow off` wrote reaches an already-mounted button. Two readers of one
           // injection, so no second optional dependency is added to the graph.
           offerModeSessions(scope.sessions)
           // `conversation` is the tab's *optional* third face: it is the only way to write
@@ -9148,7 +9148,7 @@ window.__ModuleLoader__.load({
           }
         })
       } else {
-        console.warn('[grok-workflow] this composition cannot inject services: the settings page keeps its English copy.')
+        console.warn('[dsh-workflow] this composition cannot inject services: the settings page keeps its English copy.')
       }
       // The switch needs no optional service, so it is mounted here — after the fiber-bound
       // entries — and stays mounted for the life of the plugin. `disposed` guards the one
@@ -9162,22 +9162,22 @@ window.__ModuleLoader__.load({
     exports.apply = apply
     exports.inject = inject
     exports.NS = NS
-    exports.GROK_WORKFLOW_FIELDS = FIELDS
-    exports.GROK_WORKFLOW_READ_ONLY = READ_ONLY
-    exports.GROK_WORKFLOW_ROLES = ROLES
+    exports.DSH_WORKFLOW_FIELDS = FIELDS
+    exports.DSH_WORKFLOW_READ_ONLY = READ_ONLY
+    exports.DSH_WORKFLOW_ROLES = ROLES
     // T5: kept for the bundle shape; always empty since T4 (`switchOn` fixed).
-    exports.GROK_WORKFLOW_SWITCHABLE_CLASSES = []
-    exports.GROK_WORKFLOW_GROUPS = GROUPS
-    exports.GROK_WORKFLOW_LOCALES = LOCALES
-    exports.GROK_WORKFLOW_DICT = DICT
+    exports.DSH_WORKFLOW_SWITCHABLE_CLASSES = []
+    exports.DSH_WORKFLOW_GROUPS = GROUPS
+    exports.DSH_WORKFLOW_LOCALES = LOCALES
+    exports.DSH_WORKFLOW_DICT = DICT
     // D-155: the removed-key list duplicated for the browser; `test/client.spec.ts`
     // pins it equal to `REMOVED_CONFIG_KEYS` item by item.
-    exports.GROK_WORKFLOW_REMOVED_KEYS = REMOVED_KEYS
-    exports.GROK_WORKFLOW_CHAIN_LIMIT = CHAIN_LIMIT
-    exports.GROK_WORKFLOW_ROUTE_INFLIGHT_MIN = ROUTE_INFLIGHT_MIN
-    exports.GROK_WORKFLOW_ROUTE_INFLIGHT_MAX = ROUTE_INFLIGHT_MAX
+    exports.DSH_WORKFLOW_REMOVED_KEYS = REMOVED_KEYS
+    exports.DSH_WORKFLOW_CHAIN_LIMIT = CHAIN_LIMIT
+    exports.DSH_WORKFLOW_ROUTE_INFLIGHT_MIN = ROUTE_INFLIGHT_MIN
+    exports.DSH_WORKFLOW_ROUTE_INFLIGHT_MAX = ROUTE_INFLIGHT_MAX
     /** Internals pinned by test/client.spec.ts (no runtime caller). */
-    exports.GROK_WORKFLOW_INTERNALS = {
+    exports.DSH_WORKFLOW_INTERNALS = {
       validate, formatError, fieldLabel, opsFor, draftOf, resolveNamespace, translate, translator, activeLocale,
       comboWarn, emptyCapWarn, limitOverrunWarn, parseConfigNotices, refreshConfigNotices, configNotices,
       CONFIG_NOTICES_ROUTE_PATH, EnumField, ROLE_ORDER, UpdateCard,
@@ -9186,14 +9186,14 @@ window.__ModuleLoader__.load({
       // normalisation the button does instead of a copy of it.
       UPDATE_ROUTE_PATH, checkUpdate, installUpdate, isNewerVersion,
     }
-    exports.GROK_WORKFLOW_UPDATE = {
+    exports.DSH_WORKFLOW_UPDATE = {
       version: PLUGIN_VERSION,
       latest: UPDATE_LATEST,
       command: UPDATE_COMMAND,
       state: UPDATE_UP_TO_DATE ? 'latest' : 'newer',
     }
     /** Task panel: the `workflow-run` node this bundle produces and draws in place of the stock pair. */
-    exports.GROK_WORKFLOW_PANEL = {
+    exports.DSH_WORKFLOW_PANEL = {
       NS: PANEL_NS,
       DICT: PANEL_DICT,
       nodeKind: PANEL_NODE_KIND,
@@ -9223,7 +9223,7 @@ window.__ModuleLoader__.load({
      * JavaScript here and the typed rules in `src/progress-tab.ts` are compared rather
      * than assumed to agree.
      */
-    exports.GROK_WORKFLOW_PROGRESS = {
+    exports.DSH_WORKFLOW_PROGRESS = {
       target: PROGRESS_TARGET,
       kind: PROGRESS_KIND,
       viewId: PROGRESS_VIEW_ID,
@@ -9263,23 +9263,23 @@ window.__ModuleLoader__.load({
       createStatus: createProgressStatus,
     }
     /**
-     * Exports.GROK_WORKFLOW_LOOP points into {@link LOOP_SWITCH}; the bundle object is
+     * Exports.DSH_WORKFLOW_LOOP points into {@link LOOP_SWITCH}; the bundle object is
      * the same shape the factory returns, so the tests drive exactly what mounts.
      */
-    exports.GROK_WORKFLOW_LOOP = LOOP_SWITCH
+    exports.DSH_WORKFLOW_LOOP = LOOP_SWITCH
     /**
      * Composer-tool-row self-iteration switch: the browser half of the iterate route.
      * Pinned by `test/client.spec.ts` against `ITERATE_ROUTE_PATH` in `src/loop.ts`
      * and against the identity separation in `test/iterate.spec.ts`, so the two
      * switches cannot drift into sharing a slot.
      */
-    exports.GROK_WORKFLOW_ITERATE = ITERATE_SWITCH
+    exports.DSH_WORKFLOW_ITERATE = ITERATE_SWITCH
     /**
-     * Composer-tool-row workflow switch: `/grok on|off` as a button. Pinned by
+     * Composer-tool-row workflow switch: `/workflow on|off` as a button. Pinned by
      * `test/client.spec.ts` against the mode route's path, action list and answer
      * shape, so the button and the slash command cannot drift into two switches.
      */
-    exports.GROK_WORKFLOW_MODE = MODE_SWITCH
+    exports.DSH_WORKFLOW_MODE = MODE_SWITCH
     return module.exports
   },
 })

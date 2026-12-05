@@ -20,8 +20,8 @@ afterEach(async () => {
 })
 
 describe('real DSH Loader composition', () => {
-  it('loads the built bundle, registers grok_workflow with the real tool registry, and unregisters on fiber disposal', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-grok-workflow-loader-'))
+  it('loads the built bundle, registers dsh_workflow with the real tool registry, and unregisters on fiber disposal', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-workflow-loader-'))
     roots.push(root)
     const fakeEngine = join(root, 'fake-engine.mjs')
     writeFileSync(fakeEngine, [
@@ -40,7 +40,7 @@ describe('real DSH Loader composition', () => {
       "  name: '@deepseek-ai/dsh-tools'",
       '- id: fake-workflow-engine',
       `  name: ${pathToFileURL(fakeEngine).href}`,
-      '- id: grok-workflow',
+      '- id: dsh-workflow',
       `  name: ${plugin}`,
       '  config:',
       '    maxConcurrency: 2',
@@ -56,15 +56,15 @@ describe('real DSH Loader composition', () => {
 
     expect(ctx.get('systemPrompt')).toBeInstanceOf(SystemPrompt)
     expect(ctx.get('tools')).toBeInstanceOf(ToolRuntime)
-    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('grok_workflow')
+    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('dsh_workflow')
 
-    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:grok-workflow')).toBe(true)
-    const entry = [...ctx.loader.entries()].find(item => item.options.id === 'grok-workflow')
+    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:dsh-workflow')).toBe(true)
+    const entry = [...ctx.loader.entries()].find(item => item.options.id === 'dsh-workflow')
     expect(entry?.fiber).toBeDefined()
     await entry!.fiber!.dispose()
     await ctx.loader.await()
-    expect(ctx.tools.schemas().map(tool => tool.name)).not.toContain('grok_workflow')
-    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:grok-workflow')).toBe(false)
+    expect(ctx.tools.schemas().map(tool => tool.name)).not.toContain('dsh_workflow')
+    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:dsh-workflow')).toBe(false)
   })
 
   it('mounts the loop tool only while a Schedule service is composed, and withdraws it with that service', async () => {
@@ -72,7 +72,7 @@ describe('real DSH Loader composition', () => {
     // load the plugin unchanged. This is the real Loader proving both halves — the tool
     // appears when Schedule is composed, and disappears when that fiber is disposed,
     // because the tool is registered inside the inject child's effect.
-    const root = mkdtempSync(join(tmpdir(), 'dsh-grok-workflow-loop-loader-'))
+    const root = mkdtempSync(join(tmpdir(), 'dsh-workflow-loop-loader-'))
     roots.push(root)
     const fakeEngine = join(root, 'fake-engine.mjs')
     writeFileSync(fakeEngine, [
@@ -104,7 +104,7 @@ describe('real DSH Loader composition', () => {
       `  name: ${pathToFileURL(fakeEngine).href}`,
       '- id: fake-schedule',
       `  name: ${pathToFileURL(fakeSchedule).href}`,
-      '- id: grok-workflow',
+      '- id: dsh-workflow',
       `  name: ${pathToFileURL(join(process.cwd(), 'lib', 'index.js')).href}`,
       '',
     ].join('\n'))
@@ -117,19 +117,19 @@ describe('real DSH Loader composition', () => {
     await ctx.loader.await()
 
     const names = () => ctx.tools.schemas().map(tool => tool.name)
-    expect(names()).toContain('grok_workflow')
-    expect(names()).toContain('grok_loop')
+    expect(names()).toContain('dsh_workflow')
+    expect(names()).toContain('dsh_loop')
 
     const scheduleEntry = [...ctx.loader.entries()].find(item => item.options.id === 'fake-schedule')
     await scheduleEntry!.fiber!.dispose()
     await ctx.loader.await()
-    expect(names()).not.toContain('grok_loop')
+    expect(names()).not.toContain('dsh_loop')
     // The rest of the plugin keeps working without Schedule.
-    expect(names()).toContain('grok_workflow')
+    expect(names()).toContain('dsh_workflow')
   })
 
   it('is inert when the bundle row is disabled', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-grok-workflow-disabled-'))
+    const root = mkdtempSync(join(tmpdir(), 'dsh-workflow-disabled-'))
     roots.push(root)
     const fakeEngine = join(root, 'fake-engine.mjs')
     writeFileSync(fakeEngine, [
@@ -147,7 +147,7 @@ describe('real DSH Loader composition', () => {
       "  name: '@deepseek-ai/dsh-tools'",
       '- id: fake-workflow-engine',
       `  name: ${pathToFileURL(fakeEngine).href}`,
-      '- id: grok-workflow',
+      '- id: dsh-workflow',
       `  name: ${pathToFileURL(join(process.cwd(), 'lib', 'index.js')).href}`,
       '  disabled: true',
       '',
@@ -160,7 +160,7 @@ describe('real DSH Loader composition', () => {
     await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(yaml).href } })
     await ctx.loader.await()
 
-    expect(ctx.tools.schemas().map(tool => tool.name)).not.toContain('grok_workflow')
-    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:grok-workflow')).toBe(false)
+    expect(ctx.tools.schemas().map(tool => tool.name)).not.toContain('dsh_workflow')
+    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:dsh-workflow')).toBe(false)
   })
 })

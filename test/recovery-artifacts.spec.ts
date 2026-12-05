@@ -77,7 +77,7 @@ function taskRow(overrides: Partial<ResumeTask> & { id: string, seq: number, sta
 }
 
 function documentText(tasks: ResumeTask[], runId = RUN_ID): string {
-  return `${canonicalJson(buildResumeCheckpoint({ runId, workflowId: 'grok-workflow', updatedAt: AT, tasks }))}\n`
+  return `${canonicalJson(buildResumeCheckpoint({ runId, workflowId: 'dsh-workflow', updatedAt: AT, tasks }))}\n`
 }
 
 /** A minimal but complete run checkpoint, with fixed clock values. */
@@ -169,7 +169,7 @@ describe('recovery: the resume document on disk', () => {
       kind: RESUME_CHECKPOINT_KIND,
       version: 2 as unknown as typeof RESUME_CHECKPOINT_VERSION,
       runId: RUN_ID,
-      workflowId: 'grok-workflow',
+      workflowId: 'dsh-workflow',
       updatedAt: AT,
       tasks: [taskRow({ id: 'task-a', seq: 1, status: 'completed' })],
     }
@@ -312,7 +312,7 @@ describe('recovery: the run checkpoint on disk', () => {
   it('refuses a run checkpoint written by another schema version', async () => {
     const sealed = sealCheckpoint(buildCheckpoint(runInput(), NOW))
     expect(sealed.version).toBe(CHECKPOINT_VERSION)
-    const foreign = { ...sealed, version: 'grok-workflow.checkpoint/v0' }
+    const foreign = { ...sealed, version: 'dsh-workflow.checkpoint/v0' }
     expect(() => assertCheckpoint(foreign)).toThrow(CheckpointError)
     try {
       assertCheckpoint(foreign)

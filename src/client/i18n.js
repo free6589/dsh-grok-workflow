@@ -11,21 +11,21 @@
     // ---------------------------------------------------------------------------
 
     const EN = {
-      'card.title': 'Grok workflow',
+      'card.title': 'workflow workflow',
       // Left-column entry in the Host's own Settings panel (same page as the card).
       'section.label': 'Workflow',
-      'card.summary': 'Defaults for the Grok workflow: what a session reports before /grok, five role chains, the limits, and whether it repeats.',
+      'card.summary': 'Defaults for the workflow workflow: what a session reports before /workflow, five role chains, the limits, and whether it repeats.',
 
-      'page.intro': 'How Grok works for you.',
+      'page.intro': 'How workflow works for you.',
 
       // Live one-line status under the intro, derived from the current draft. It
-      // states a reporting default, not a routing decision: `grokDefault` is the
-      // value a session with no `/grok` record reports, and only that session's
+      // states a reporting default, not a routing decision: `workflowDefault` is the
+      // value a session with no `/workflow` record reports, and only that session's
       // own record lets the intake accept a block (src/user-source.ts).
-      'status.off': 'Off — what a session reports before /grok',
-      'status.off.detail': 'A session that has not run /grok reports this, and the block intake takes no work there: the model cannot open a reviewed block. Messages themselves never become a workflow.',
-      'status.on': 'On — what a session reports before /grok',
-      'status.on.detail': 'A reported default, nothing more: opening a reviewed block still needs the session to run /grok on itself.',
+      'status.off': 'Off — what a session reports before /workflow',
+      'status.off.detail': 'A session that has not run /workflow reports this, and the block intake takes no work there: the model cannot open a reviewed block. Messages themselves never become a workflow.',
+      'status.on': 'On — what a session reports before /workflow',
+      'status.on.detail': 'A reported default, nothing more: opening a reviewed block still needs the session to run /workflow on itself.',
 
       'group.mode': 'Session default',
       'group.limits': 'How much effort',
@@ -34,7 +34,7 @@
       'group.iterate': 'Self-iteration',
 
       // T5 visible-field labels only (no hints, no Danger, no read-only).
-      'field.grokDefault': 'Default before /grok',
+      'field.workflowDefault': 'Default before /workflow',
       'field.maxConcurrency': 'Jobs at once',
       'field.maxTasks': 'Splits per job',
       'field.timeoutMs': 'Run deadline (minutes)',
@@ -56,8 +56,8 @@
       'field.iterateTemplate': 'Heartbeat prompt template',
       'field.iterateTemplate.hint': 'Stored in the profile; the Self-iterate switch arms a heartbeat with this text. Empty falls back to the built-in default.',
 
-      'option.grokDefault.off': 'Off',
-      'option.grokDefault.on': 'On',
+      'option.workflowDefault.off': 'Off',
+      'option.workflowDefault.on': 'On',
       'option.loopEnabled.off': 'Off',
       'option.loopEnabled.on': 'On',
       'option.replan.off': 'Off',
@@ -117,7 +117,7 @@
       'status.writeFailed': 'Not saved — tap save once more ({message})',
       'status.loading': 'Loading…',
       'status.loadError': 'Could not read the settings from the Host: {message}',
-      'status.unavailable': 'The Host does not serve the grok-workflow settings namespace (is the plugin active?)',
+      'status.unavailable': 'The Host does not serve the dsh-workflow settings namespace (is the plugin active?)',
       'status.revision': 'revision {revision}',
 
       // --- The "进度" conversation tab: one flowchart (flowchart contract §5) ---
@@ -268,14 +268,14 @@
       'iterate.switch.unavailable': 'This Host has no scheduler, so a self-iteration heartbeat cannot start here.',
       'iterate.switch.failed': 'The self-iteration service did not answer: {message}',
 
-      // --- The composer tool-row workflow switch (the `/grok on|off` toggle, third slot) ---
-      // Same record as the slash command (`plugin:grok-workflow/mode`), so the copy reports
+      // --- The composer tool-row workflow switch (the `/workflow on|off` toggle, third slot) ---
+      // Same record as the slash command (`plugin:dsh-workflow/mode`), so the copy reports
       // what this session decided. A session with no record has decided nothing: the route
-      // still folds the deployment `grokDefault` into its answer, but the block intake does
+      // still folds the deployment `workflowDefault` into its answer, but the block intake does
       // not, so the switch says "not set yet" instead of borrowing that default — the
-      // effective value belongs to `/grok status` and the settings page (D-154).
+      // effective value belongs to `/workflow status` and the settings page (D-154).
       'mode.switch.label': 'Workflow switch',
-      'mode.switch.aria': 'Turn the grok workflow on or off for this session',
+      'mode.switch.aria': 'Turn the DSH Workflow on or off for this session',
       'mode.switch.off': 'Off',
       'mode.switch.on': 'On',
       'mode.switch.notOn': 'Not on · not set yet',
@@ -318,18 +318,18 @@
     }
 
     const ZH = {
-      'card.title': 'Grok workflow',
+      'card.title': 'workflow workflow',
       'section.label': 'Workflow',
-      'card.summary': 'Grok 工作流的默认值：会话还没打 /grok 时报什么、五条角色链、几个上限，还有要不要自动接着跑。',
+      'card.summary': 'workflow 工作流的默认值：会话还没打 /workflow 时报什么、五条角色链、几个上限，还有要不要自动接着跑。',
 
-      'page.intro': 'Grok 怎么帮你干活，在这里定。',
+      'page.intro': 'workflow 怎么帮你干活，在这里定。',
 
-      // 状态行报的是一个默认值，不是一次路由决定：`grokDefault` 是还没打过
-      // `/grok` 的会话报出来的值，真正让接单台接活的是那个会话自己的记录。
-      'status.off': '关：没打过 /grok 的会话报这个',
-      'status.off.detail': '没打过 /grok 的会话报的就是这个，接单台在那里不接活：模型开不出可复核的块。消息本身永远不会变成工作流。',
-      'status.on': '开：没打过 /grok 的会话报这个',
-      'status.on.detail': '只是报出来的默认值：要在这个会话里开可复核的块，还得这个会话自己打一句 /grok。',
+      // 状态行报的是一个默认值，不是一次路由决定：`workflowDefault` 是还没打过
+      // `/workflow` 的会话报出来的值，真正让接单台接活的是那个会话自己的记录。
+      'status.off': '关：没打过 /workflow 的会话报这个',
+      'status.off.detail': '没打过 /workflow 的会话报的就是这个，接单台在那里不接活：模型开不出可复核的块。消息本身永远不会变成工作流。',
+      'status.on': '开：没打过 /workflow 的会话报这个',
+      'status.on.detail': '只是报出来的默认值：要在这个会话里开可复核的块，还得这个会话自己打一句 /workflow。',
 
       'group.mode': '会话默认',
       'group.limits': '下多大力气',
@@ -338,7 +338,7 @@
       'group.iterate': '自迭代',
 
       // T5 visible-field labels only (no hints, no Danger, no read-only).
-      'field.grokDefault': '没打 /grok 时的默认',
+      'field.workflowDefault': '没打 /workflow 时的默认',
       'field.maxConcurrency': '同时干几件',
       'field.maxTasks': '一次拆几件',
       'field.timeoutMs': '运行死线（分钟）',
@@ -360,8 +360,8 @@
       'field.iterateTemplate': '心跳提示词模板',
       'field.iterateTemplate.hint': '随档案保存；「自迭代」开关用心跳投递这段文字。留空则回退到内置默认模板。',
 
-      'option.grokDefault.off': '关',
-      'option.grokDefault.on': '开',
+      'option.workflowDefault.off': '关',
+      'option.workflowDefault.on': '开',
       'option.loopEnabled.off': '关',
       'option.loopEnabled.on': '开',
       'option.replan.off': '关',
@@ -418,7 +418,7 @@
       'status.writeFailed': '没存上，再点一次保存（{message}）',
       'status.loading': '读取中…',
       'status.loadError': '读不到 Host 的设置：{message}',
-      'status.unavailable': 'Host 未提供 grok-workflow 设置命名空间（插件未激活？）',
+      'status.unavailable': 'Host 未提供 dsh-workflow 设置命名空间（插件未激活？）',
       'status.revision': 'revision {revision}',
 
       // --- 进度 Tab：一张流程图（施工契约 §5）---
@@ -563,12 +563,12 @@
       'iterate.switch.unavailable': '这个宿主没有调度器，无法在这里开始自迭代心跳。',
       'iterate.switch.failed': '自迭代服务没有回应：{message}',
 
-      // --- 对话框底部 workflow 总开关（第三格，与 `/grok on|off` 同一条记录） ---
+      // --- 对话框底部 workflow 总开关（第三格，与 `/workflow on|off` 同一条记录） ---
       // 文案说这个会话自己定了什么。没有记录的会话什么都没定：路由仍会把部署默认
-      // `grokDefault` 折进它的答复，但接单台不认那个默认，所以开关说「还没设过」，
-      // 不借那个默认——有效值归 `/grok status` 和设置页报（D-154）。
+      // `workflowDefault` 折进它的答复，但接单台不认那个默认，所以开关说「还没设过」，
+      // 不借那个默认——有效值归 `/workflow status` 和设置页报（D-154）。
       'mode.switch.label': '工作流开关',
-      'mode.switch.aria': '为这个会话打开或关闭 grok 工作流',
+      'mode.switch.aria': '为这个会话打开或关闭 workflow 工作流',
       'mode.switch.off': '关',
       'mode.switch.on': '开',
       'mode.switch.notOn': '未开 · 还没设过',

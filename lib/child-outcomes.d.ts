@@ -33,7 +33,7 @@
  *   script's own wording, because a guess here would be the same defect in a new
  *   place.
  *
- * @module dsh-grok-workflow/child-outcomes
+ * @module dsh-workflow/child-outcomes
  */
 import type { FailureCategory, FailureClass, RoleName, WorkflowReport } from './types.js';
 /** Child outcomes kept per context; older entries are dropped (bounded memory). */

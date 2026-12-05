@@ -10,7 +10,7 @@ setting; it is not the default behaviour.
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
 | F1 | Plugin registers through the real DSH plugin loading mechanism | PASS | `test/loader.spec.ts` uses real Cordis Loader + ToolRuntime; local profile and GitHub-installed profile both show the bundle row; 2 loader tests pass. |
-| F2 | At least one end-to-end workflow runs successfully | PASS | Real DSH headless runs called `grok_workflow`: caller plan completed 2/2 verified; planner-only plan completed 1/1 verified; `VALIDATION.md` 2026-10-25. |
+| F2 | At least one end-to-end workflow runs successfully | PASS | Real DSH headless runs called `dsh_workflow`: caller plan completed 2/2 verified; planner-only plan completed 1/1 verified; `VALIDATION.md` 2026-10-25. |
 | F3 | At least two independent subtasks run in parallel | PASS | Real DSH run executed two 4-second timing tasks with a measured 538 ms overlap; deterministic test also asserts peak concurrency. |
 | F4 | Concurrency cap is effective | PASS | Five tasks with `maxConcurrency=2`; observed peak 2 in the real generated script. |
 | F5 | Success, partial success, and failure are distinguished correctly | PASS | Deterministic tests cover completed, partial, and failed reports; a real DSH run returned `PARTIAL` (1/2 verified) and the assistant explicitly did not claim success. |
@@ -39,7 +39,7 @@ setting; it is not the default behaviour.
 
 | # | Scenario | Status | Evidence |
 |---|---|---|---|
-| S1 | Mandatory entry (opt-in since 2026-11-25): greeting, simple question and follow-up all run the full workflow | SUPERSEDED (M3.3) | **Corrected 2026-11-25 (M3.3):** the old front desk was deleted, so an ordinary message now goes straight to the model — nothing claims it, refuses it or appends a notice to it. `test/block-flag-baseline.spec.ts` pins that pass-through as bytes for eight payload shapes (all `enter`, no appended message), and the M3.2 soak had already recorded 0 `source.kind=grok-workflow` relay messages and the user's text verbatim (the archived validation log, 2026-11-25). The historical `test/gate.spec.ts` evidence went with the module. |
+| S1 | Mandatory entry (opt-in since 2026-11-25): greeting, simple question and follow-up all run the full workflow | SUPERSEDED (M3.3) | **Corrected 2026-11-25 (M3.3):** the old front desk was deleted, so an ordinary message now goes straight to the model — nothing claims it, refuses it or appends a notice to it. `test/block-flag-baseline.spec.ts` pins that pass-through as bytes for eight payload shapes (all `enter`, no appended message), and the M3.2 soak had already recorded 0 `source.kind=dsh-workflow` relay messages and the user's text verbatim (the archived validation log, 2026-11-25). The historical `test/gate.spec.ts` evidence went with the module. |
 | S2 | Answer delivered in the same turn (in-turn strategy) | PASS | `test/delivery.spec.ts`, `test/delivery-human-block.spec.ts`, `test/final-answer-rewrite.spec.ts`. |
 | S3 | Refusal and failure paths are explicit (no silent answer, no zero-output) | PASS | `test/failure-paths.spec.ts`, `test/delivery.spec.ts`; `scripts/e2e-headless-in-turn.sh`. The `E2E_EXPECT=refusal` variant covered the gate's over-long-message refusal, which M3.3 deleted: an over-long prompt is now delivered unchanged. |
 | S4 | Per-role model selection reaches child activation | PASS | `test/routing.spec.ts`; `test/engine-contract.spec.ts`. |

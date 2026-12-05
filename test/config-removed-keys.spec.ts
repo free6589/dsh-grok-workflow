@@ -28,7 +28,7 @@ class FakeCtx {
   readonly infos: string[] = []
   readonly toolsByName = new Map<string, { name: string, execute: (args: unknown, exec: unknown) => Promise<unknown> }>()
   get tool(): { name: string, execute: (args: unknown, exec: unknown) => Promise<unknown> } | undefined {
-    return this.toolsByName.get('grok_workflow')
+    return this.toolsByName.get('dsh_workflow')
   }
   readonly tools = {
     register: (tool: { name: string, execute: (args: unknown, exec: unknown) => Promise<unknown> }) => {
@@ -77,7 +77,7 @@ describe('D-155: every removed key loads, contributes nothing, and is named', ()
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, { mode: 'triage' } as never)).not.toThrow()
     const tool = ctx.tool
-    expect(tool?.name).toBe('grok_workflow')
+    expect(tool?.name).toBe('dsh_workflow')
     const lines = () => ctx.warnings.filter((line) => line.includes('was removed in an earlier release'))
     expect(lines()).toHaveLength(1)
     expect(lines()[0]).toContain('"mode"')

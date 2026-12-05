@@ -2,7 +2,7 @@
   "description": "用户报告（session-22444718）：没跑插件的会话只该画值班表。真实形状取自 src/external.ts 写出的独立 external: 运行与 test/fixtures/panel-fixes-37-real-events.json 的外部行：三个外部子代理，一个干完（带图）、一个没过、一个在干。",
   "events": [
     {
-      "type": "plugin:grok-workflow/progress/run-start",
+      "type": "plugin:dsh-workflow/progress/run-start",
       "seq": 67,
       "time": 1795926905090,
       "data": {
@@ -12,7 +12,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "seq": 68,
       "time": 1795926905097,
       "data": {
@@ -25,7 +25,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/agent-image",
+      "type": "plugin:dsh-workflow/progress/agent-image",
       "seq": 69,
       "time": 1795926909190,
       "data": {
@@ -45,7 +45,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "seq": 70,
       "time": 1795926927692,
       "data": {
@@ -56,7 +56,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/run-end",
+      "type": "plugin:dsh-workflow/progress/run-end",
       "seq": 71,
       "time": 1795926927692,
       "data": {
@@ -66,7 +66,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/run-start",
+      "type": "plugin:dsh-workflow/progress/run-start",
       "seq": 72,
       "time": 1795927025090,
       "data": {
@@ -76,7 +76,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "seq": 73,
       "time": 1795927025097,
       "data": {
@@ -89,7 +89,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "seq": 74,
       "time": 1795927085090,
       "data": {
@@ -100,7 +100,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/run-end",
+      "type": "plugin:dsh-workflow/progress/run-end",
       "seq": 75,
       "time": 1795927085090,
       "data": {
@@ -110,7 +110,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/run-start",
+      "type": "plugin:dsh-workflow/progress/run-start",
       "seq": 76,
       "time": 1795927145090,
       "data": {
@@ -120,7 +120,7 @@
       "ignorable": true
     },
     {
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "seq": 77,
       "time": 1795927145097,
       "data": {

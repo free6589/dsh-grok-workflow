@@ -108,7 +108,7 @@ describe('apply() load-time synthesis fallback (P1)', () => {
     readonly warnings: string[] = []
     readonly infos: string[] = []
     readonly toolsByName = new Map<string, FakeTool>()
-    get tool(): FakeTool | undefined { return this.toolsByName.get('grok_workflow') }
+    get tool(): FakeTool | undefined { return this.toolsByName.get('dsh_workflow') }
     readonly tools = {
       register: (tool: FakeTool) => {
         this.toolsByName.set(tool.name, tool)
@@ -132,7 +132,7 @@ describe('apply() load-time synthesis fallback (P1)', () => {
   it('activates on (a): chain non-empty + deterministic warns and takes effect as layered', () => {
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, { roles: { synthesizer: [{ model: 'writer' }] }, synthesis: 'deterministic' } as never)).not.toThrow()
-    expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
     expect(ctx.warnings.some(w => w.includes('已按 layered 生效，请在设置页确认'))).toBe(true)
     expect(ctx.infos.some(i => i.includes('synthesis=layered (repaired)'))).toBe(true)
   })
@@ -140,7 +140,7 @@ describe('apply() load-time synthesis fallback (P1)', () => {
   it('activates on (b): model + empty chain warns and takes effect as layered', () => {
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, { synthesis: 'model' } as never)).not.toThrow()
-    expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
     expect(ctx.warnings.some(w => w.includes('已按 layered 生效，请在设置页确认'))).toBe(true)
     expect(ctx.infos.some(i => i.includes('synthesis=layered (repaired)'))).toBe(true)
   })

@@ -53,7 +53,7 @@ function partialReport(objective = OBJECTIVE): WorkflowReport {
   const midLine = { ...task('c', ['机场巴士时刻已核验']), title: '机场巴士时刻' }
   const checked = verification(ok)
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'partial',
     objective,
     plan: { source: 'caller', tasks: [ok, aborted, midLine], error: '' },
@@ -96,7 +96,7 @@ function completedReportWithEcho(): WorkflowReport {
   const planTask = task('a', ['天气已核验'])
   const checked = verification(planTask)
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'completed',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: [planTask], error: '' },
@@ -191,7 +191,7 @@ describe('B10: the guard is anchored, not removed', () => {
     const human = humanConclusion(report, { lang: 'zh' })
     // A label is a label where a label can be: at the start of a line. Every line
     // the run composed for its reader is checked, and none of them is a ledger row.
-    const labels = ['Grok workflow:', 'Objective:', 'Plan:', 'Failures:', 'Plan failure:', 'Confirmed evidence:', 'Incomplete:', 'Final answer:', 'Model routes:', 'Deadline:', 'Child budget:', 'Route switches:', 'Route overflows', 'Errors:', 'Uncertainties:', 'Synthesis:']
+    const labels = ['workflow workflow:', 'Objective:', 'Plan:', 'Failures:', 'Plan failure:', 'Confirmed evidence:', 'Incomplete:', 'Final answer:', 'Model routes:', 'Deadline:', 'Child budget:', 'Route switches:', 'Route overflows', 'Errors:', 'Uncertainties:', 'Synthesis:']
     for (const line of human.split('\n')) {
       for (const label of labels) expect(line.startsWith(label), `${label} | ${line}`).toBe(false)
     }
@@ -233,11 +233,11 @@ describe('B10: the delivery view is unchanged around the human block', () => {
     expect(off.diagnostics).toBe(false)
     expect(off.ledger).toBeUndefined()
     expect(off.text).toBe(off.human)
-    expect(off.text).not.toContain('Grok workflow:')
+    expect(off.text).not.toContain('workflow workflow:')
 
     const on = deliverReport(report, { lang: 'zh', diagnostics: true })
     expect(on.diagnostics).toBe(true)
-    expect(on.ledger).toContain('Grok workflow: PARTIAL')
+    expect(on.ledger).toContain('workflow workflow: PARTIAL')
     expect(on.text).toBe(`${on.human}\n\n---\n\n${on.ledger}`)
     // The reason is in both halves, so "the summary said it, the ledger proves it".
     expect(on.human).toContain(ABORTED_REASON)
@@ -271,7 +271,7 @@ describe('the 2400-char clamp keeps the verdict line', () => {
     })
     const objective = 'Check the weather'
     return assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1', status: 'partial', objective,
+      schemaVersion: 'dsh-workflow/v1', status: 'partial', objective,
       plan: { source: 'caller', tasks: [ok, ...failed.map(f => f.t)], error: '' },
       tasks: [
         { ...ok, status: 'verified', attempts: [{ attempt: 1, status: 'verified', execution: execution('ok'), verification: checked, passed: true, error: '' }], error: '' },
@@ -320,7 +320,7 @@ describe('the bilingual clamp keeps both verdicts', () => {
       const objective = 'Check the weather'
       const wideConfig = resolveConfig({ maxConcurrency: 2, maxTasks: 6 })
       return assertWorkflowReport({
-        schemaVersion: 'grok-workflow/v1', status: 'partial', objective,
+        schemaVersion: 'dsh-workflow/v1', status: 'partial', objective,
         plan: { source: 'caller', tasks: [ok, ...failed.map(f => f.t)], error: '' },
         tasks: [
           { ...ok, status: 'verified', attempts: [{ attempt: 1, status: 'verified', execution: execution('ok'), verification: checked, passed: true, error: '' }], error: '' },
@@ -393,7 +393,7 @@ function edgeReport(opts: { knob?: number, mark?: string, emoji?: boolean } = {}
     : fillTo('The airport bus timetable could not be retrieved', 240, mark)
   const objective = 'Check the weather'
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1', status: 'partial', objective,
+    schemaVersion: 'dsh-workflow/v1', status: 'partial', objective,
     plan: { source: 'caller', tasks: [ok, ...rows.map(row => row.t)], error: '' },
     tasks: [
       { ...ok, status: 'verified', attempts: [{ attempt: 1, status: 'verified', execution: execution('ok'), verification: checked, passed: true, error: '' }], error: '' },
@@ -767,7 +767,7 @@ function oneFailedReport(reason: string): WorkflowReport {
   const limits = { maxConcurrency: 2, maxTasks: 2 } as const
   const oneConfig = resolveConfig(limits)
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'partial',
     objective: 'Check the weather',
     plan: { source: 'caller', tasks: [ok, bad], error: '' },
@@ -876,7 +876,7 @@ describe('round 64: the tail of a fully-verified fallback partial names the degr
     }))
     const checked = planTasks.map(planTask => verification(planTask))
     return assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1', status: 'partial', objective: fbObjective,
+      schemaVersion: 'dsh-workflow/v1', status: 'partial', objective: fbObjective,
       plan: { source: 'fallback', tasks: planTasks, error: 'planner failed: unavailable' },
       tasks: planTasks.map((planTask, index) => ({
         ...planTask,
@@ -905,7 +905,7 @@ describe('round 64: the tail of a fully-verified fallback partial names the degr
     const checked2 = verification(ok2)
     const reason = 'price source unreachable'
     return assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1', status: 'partial', objective: OBJECTIVE,
+      schemaVersion: 'dsh-workflow/v1', status: 'partial', objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [ok1, bad, ok2], error: '' },
       tasks: [
         { ...ok1, status: 'verified', attempts: [{ attempt: 1, execution: execution('ok'), verification: checked1, passed: true, error: '' }], error: '' },

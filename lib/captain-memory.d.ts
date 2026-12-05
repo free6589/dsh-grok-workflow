@@ -15,8 +15,8 @@
  * Design rules, in the order they constrain the code:
  *
  * 1. **Beside the ledger, not elsewhere.** The directory resolves exactly like the
- *    archive's (`archiveDir`: explicit dir, then `GROK_WORKFLOW_MEMORY_DIR`, then
- *    `$DSH_HOME/memory/grok-workflow`), so a test, a soak and a real operator all
+ *    archive's (`archiveDir`: explicit dir, then `DSH_WORKFLOW_MEMORY_DIR`, then
+ *    `$DSH_HOME/memory/dsh-workflow`), so a test, a soak and a real operator all
  *    see one location and nothing writes into a live home by accident.
  * 2. **Never fatal.** Reading a missing or unreadable file is "no memory"; writing a
  *    profile or an experience line returns `false` on any fs failure instead of
@@ -30,7 +30,7 @@
  *    three sheets and hands them to the planner as context; it never tells the run
  *    to do anything.
  *
- * @module dsh-grok-workflow/captain-memory
+ * @module dsh-workflow/captain-memory
  */
 import { type ArchiveOptions } from './memory/archive.js';
 /** File names this module owns, inside the archive directory. */

@@ -1,20 +1,20 @@
 /**
- * The `/grok [on|off]` slash command: flip the per-session grok-mode toggle.
+ * The `/workflow [on|off]` slash command: flip the per-session workflow-mode toggle.
  *
  * Mounted exactly like `@deepseek-ai/dsh-plan-mode` mounts `/plan`: a lazy
  * `ctx.inject(['commands'], ...)` registration, so the command exists only
  * where a `commands` service is composed (interactive UIs: CLI / Web).
  * Headless/ACP surfaces compose no commands service, the callback never runs,
- * and the config default (`grokDefault`) governs there — the command is never
+ * and the config default (`workflowDefault`) governs there — the command is never
  * forced onto no-command surfaces. `commands` deliberately stays out of the
  * plugin's static `inject` (plan-mode's `static inject` omits it too): it is
  * optional everywhere.
  *
  * The commands parser reads the **first line** of a message as a command and
- * hands everything after `/grok` to this handler as `rawInput`
+ * hands everything after `/workflow` to this handler as `rawInput`
  * (`@deepseek-ai/dsh-commands` `parseCommand`). That makes this handler the
  * intake boundary for every stored team task prompt, because those prompts are
- * meant for a grok-enabled session and open with `/grok`. An argument that is
+ * meant for a workflow-enabled session and open with `/workflow`. An argument that is
  * not `on`/`off` therefore never goes quiet: a one-line argument gets an
  * explicit grammar error, a prompt-shaped argument gets the measured, bilingual
  * refusal from `src/intake.ts` (see `test/command.spec.ts`). The toggle
@@ -47,7 +47,7 @@ import { readLatestCheckpointSync } from './checkpoint/wiring.js'
 import { PROGRESS_AGENT_END, PROGRESS_AGENT_START, PROGRESS_GUARDIAN_END, PROGRESS_RUN_END, PROGRESS_RUN_START, normalizeProgressRecord } from './records.js'
 
 /** Agent surface the handler needs (the live agent carries more). */
-export interface GrokCommandAgent {
+export interface WorkflowCommandAgent {
   /** Session the durable toggle is written to; the gate reads it back. */
   session?: Session | undefined
   /** Current turn when the agent exposes one; informational metadata only. */
@@ -55,28 +55,28 @@ export interface GrokCommandAgent {
 }
 
 /** One handler invocation, as the commands service delivers it. */
-export interface GrokCommandInvocation {
-  agent: GrokCommandAgent
+export interface WorkflowCommandInvocation {
+  agent: WorkflowCommandAgent
   rawInput: string
 }
 
 /** What a command handler settles to; the UI adapter renders `text`. */
-export interface GrokCommandResult {
+export interface WorkflowCommandResult {
   kind: 'success' | 'error'
   text: string
 }
 
 /** One command definition, as `commands.register` accepts it. */
-export interface GrokCommandDefinition {
+export interface WorkflowCommandDefinition {
   name: string
   description: string
   input: { hint: string }
-  handler: (invocation: GrokCommandInvocation) => GrokCommandResult
+  handler: (invocation: WorkflowCommandInvocation) => WorkflowCommandResult
 }
 
 /** The `commands` service surface this plugin registers against (structural). */
 interface CommandsSurface {
-  register(definition: GrokCommandDefinition): unknown
+  register(definition: WorkflowCommandDefinition): unknown
 }
 
 /** Warnings from the write path; the settle text, not the logger, reports failure. */
@@ -98,17 +98,17 @@ function currentStateText(record: ModeRecord | undefined): string {
  * user acting on a toggle that does not exist.
  */
 function toggleFailureText(reason: string, current: ModeRecord | undefined): string {
-  return `Grok workflow toggle not changed: ${reason}. In this session ${currentStateText(current)}.`
+  return `workflow workflow toggle not changed: ${reason}. In this session ${currentStateText(current)}.`
 }
 
 /** The `kind: 'error'` settle text for an argument that is not a toggle word. */
-export const GROK_USAGE_TEXT = 'Usage: /grok [on|off|status]. This text was not sent as a prompt, so nothing ran.'
+export const WORKFLOW_USAGE_TEXT = 'Usage: /workflow [on|off|status]. This text was not sent as a prompt, so nothing ran.'
 
 /**
  * One run's recorded progress, folded from the session's own journal.
  *
- * `/grok status` may only report what the session can show: the progress rows this
- * plugin writes (`plugin:grok-workflow/progress/*`, old `tool-workflow/*` names
+ * `/workflow status` may only report what the session can show: the progress rows this
+ * plugin writes (`plugin:dsh-workflow/progress/*`, old `tool-workflow/*` names
  * normalized on read), the dispose record, and the checkpoint file.
  * It never guesses a state from memory, because a status line is the one place a
  * reader checks a claim they cannot otherwise see.
@@ -127,7 +127,7 @@ export interface RunStatusFacts {
 }
 
 /**
- * Fold the session journal into the facts `/grok status` prints.
+ * Fold the session journal into the facts `/workflow status` prints.
  * @param session - session whose own log is read.
  * @returns The latest run's facts; empty fields when nothing was recorded.
  */
@@ -205,7 +205,7 @@ function stopWords(stopReason: string | undefined): string {
 /**
  * A checkpoint file as the status answer may print it: never this machine's layout.
  *
- * `/grok status` is read by whoever is at the keyboard and pasted into bug reports,
+ * `/workflow status` is read by whoever is at the keyboard and pasted into bug reports,
  * so the absolute path the reader resolved (`/home/<account>/.dsh/checkpoints/...`)
  * hands out the account name and the directory layout while telling the reader
  * nothing the file name does not. A path under home collapses to `~`; a path
@@ -223,7 +223,7 @@ export function displayCheckpointPath(path: string): string {
 }
 
 /**
- * Compose the `/grok status` answer: run state, why it stopped, what the guard saw,
+ * Compose the `/workflow status` answer: run state, why it stopped, what the guard saw,
  * whether a checkpoint can be resumed, and what is still unfinished.
  *
  * Everything here is read from the session journal and the checkpoint file, so the
@@ -233,13 +233,13 @@ export function displayCheckpointPath(path: string): string {
  * @param checkpointDirOverride - explicit checkpoint directory (tests, e2e lanes).
  * @returns The settled text (never empty).
  */
-export function grokStatusText(session: Session | undefined, checkpointDirOverride?: string): string {
+export function workflowStatusText(session: Session | undefined, checkpointDirOverride?: string): string {
   // The landing page has no session yet, and a status answer is the one place a
   // reader checks a claim they cannot otherwise see: scanning the global checkpoint
   // directory here would answer with *another* session's run (and its path), which is
   // worse than saying plainly that there is nothing to report.
   if (session === undefined) {
-    return 'Grok workflow status: no session yet. The toggle and the run history belong to a session, so there is nothing to report — send a message first, then /grok status again.'
+    return 'workflow workflow status: no session yet. The toggle and the run history belong to a session, so there is nothing to report — send a message first, then /workflow status again.'
   }
   const toggle = readModeRecord(session)
   const facts = readRunStatusFacts(session)
@@ -249,7 +249,7 @@ export function grokStatusText(session: Session | undefined, checkpointDirOverri
     ...sessionId === undefined ? {} : { sessionId },
     ...facts.runId === undefined ? {} : { runId: facts.runId },
   })
-  const lines: string[] = ['Grok workflow status:']
+  const lines: string[] = ['workflow workflow status:']
   lines.push(`- Toggle: ${toggle === undefined ? 'never set in this session' : toggle.enabled ? 'on' : 'off'}`)
   if (facts.runId === undefined && latest === undefined) {
     lines.push('- Last run: none recorded in this session')
@@ -285,45 +285,45 @@ export function grokStatusText(session: Session | undefined, checkpointDirOverri
 }
 
 /**
- * The `/grok` command definition: arg grammar owned by the handler.
+ * The `/workflow` command definition: arg grammar owned by the handler.
  *
  * The grammar: empty or `on` enables, `off` disables. The switch word is matched
  * case-insensitively and after trimming, because `rawInput` is whatever the
- * commands parser sliced off the first line — `/grok ON`, `/grok  Off ` and
- * `/grok\ton` are the same intent, and refusing them on a capital letter was a
+ * commands parser sliced off the first line — `/workflow ON`, `/workflow  Off ` and
+ * `/workflow\ton` are the same intent, and refusing them on a capital letter was a
  * pure spelling test on the user's keyboard. Everything else is refused and
  * never touches the toggle.
  */
-export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
+export function workflowCommand(logger?: CommandLogger): WorkflowCommandDefinition {
   return {
-    name: 'grok',
-    description: 'Turn the grok workflow on or off, or report the last run',
+    name: 'workflow',
+    description: 'Turn the DSH Workflow on or off, or report the last run',
     input: { hint: '[on|off|status]' },
     handler: ({ agent, rawInput }) => {
       // A malformed invocation is an error, not an enable: an invocation object
       // without a string argument must never fall through to "no argument means
       // on" and write a toggle nobody asked for.
-      if (typeof rawInput !== 'string') return { kind: 'error', text: GROK_USAGE_TEXT }
+      if (typeof rawInput !== 'string') return { kind: 'error', text: WORKFLOW_USAGE_TEXT }
       // Grammar: trim, then match the switch word case-insensitively. `trim`
       // removes every Unicode `WhiteSpace` code point (spaces, tabs, newlines,
       // U+00A0, U+3000), so the word is the only thing that decides.
       const arg = rawInput.trim()
       const word = arg.toLowerCase()
-      // `/grok status` answers a question instead of flipping the toggle: it never
+      // `/workflow status` answers a question instead of flipping the toggle: it never
       // writes, so a reader can ask "what happened to my run" without changing the
       // session's mode. It is matched before the toggle grammar because `status`
       // would otherwise be refused as a malformed switch word.
-      if (word === 'status') return { kind: 'success', text: grokStatusText(agent.session) }
+      if (word === 'status') return { kind: 'success', text: workflowStatusText(agent.session) }
       const enable = arg === '' || word === 'on'
       if (!enable && word !== 'off') {
-        // A pasted prompt that opens with `/grok` reaches this line with the whole
+        // A pasted prompt that opens with `/workflow` reaches this line with the whole
         // prompt as its argument. Answering that with the usage line alone is what
         // made a 2 000-character request vanish; state the measured loss instead.
         return {
           kind: 'error',
           text: isPromptShapedArgument(arg)
             ? refuseDiscardedCommandPrompt(arg).text
-            : GROK_USAGE_TEXT,
+            : WORKFLOW_USAGE_TEXT,
         }
       }
       // A page with no session yet still reaches this handler, and the write path's
@@ -333,7 +333,7 @@ export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
       if (agent.session === undefined) {
         return {
           kind: 'error',
-          text: `Grok workflow toggle not changed: no session exists yet, so there is nothing to hold the switch. Send a message first, then /grok ${enable ? 'on' : 'off'}.`,
+          text: `workflow workflow toggle not changed: no session exists yet, so there is nothing to hold the switch. Send a message first, then /workflow ${enable ? 'on' : 'off'}.`,
         }
       }
       const turn = typeof agent.turn === 'number' && Number.isFinite(agent.turn) ? agent.turn : 0
@@ -341,14 +341,14 @@ export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
         v: 1,
         enabled: enable,
         turn,
-        setBy: enable ? 'command:/grok' : 'command:/grok off',
+        setBy: enable ? 'command:/workflow' : 'command:/workflow off',
         // An explicit enable still stamps the record's shape (`full`), because a
-        // reader expects the record `/grok` has always written; the shape routes
+        // reader expects the record `/workflow` has always written; the shape routes
         // nothing — `enabled` is what the intake's admission rule reads.
-        // `/grok off` carries no shape; the next `/grok` re-selects `full`.
+        // `/workflow off` carries no shape; the next `/workflow` re-selects `full`.
         ...enable ? { workflowMode: 'full' as const } : {},
       }, logger)
-      // Read back instead of trusting the writer. "Grok workflow ON" is a claim
+      // Read back instead of trusting the writer. "workflow workflow ON" is a claim
       // about durable state, so it is only allowed to settle when the session's
       // own log shows exactly that record — a session can accept an append
       // without committing it, and the user would then act on a toggle that
@@ -358,7 +358,7 @@ export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
         && current !== undefined
         && current.enabled === enable
         && current.turn === turn
-        && current.setBy === (enable ? 'command:/grok' : 'command:/grok off')
+        && current.setBy === (enable ? 'command:/workflow' : 'command:/workflow off')
       if (!applied) {
         return {
           kind: 'error',
@@ -372,15 +372,15 @@ export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
       return {
         kind: 'success',
         text: enable
-          ? 'Grok workflow ON — the model may commission reviewed blocks of work in this session, as long as the block intake is switched on. Messages themselves are not turned into a workflow.'
-          : 'Grok workflow OFF — normal chat.',
+          ? 'workflow workflow ON — the model may commission reviewed blocks of work in this session, as long as the block intake is switched on. Messages themselves are not turned into a workflow.'
+          : 'workflow workflow OFF — normal chat.',
       }
     },
   }
 }
 
 /**
- * Lazy-mount the `/grok` command wherever a `commands` service is composed.
+ * Lazy-mount the `/workflow` command wherever a `commands` service is composed.
  *
  * The mount mirrors plan-mode's: `ctx.inject(['commands'], ...)` only. The
  * capability check keeps the call a no-op on hosts whose plugin context lacks
@@ -388,10 +388,10 @@ export function grokCommand(logger?: CommandLogger): GrokCommandDefinition {
  * cordis context always exposes `inject`, and its fiber waits for the
  * `commands` service — never forcing the command onto no-command surfaces.
  */
-export function registerGrokCommand(ctx: Context, logger?: CommandLogger): void {
+export function registerWorkflowCommand(ctx: Context, logger?: CommandLogger): void {
   if (typeof (ctx as { inject?: unknown }).inject !== 'function') return
   ctx.inject(['commands'], (commandCtx) => {
     const commands = (commandCtx as unknown as { commands: CommandsSurface }).commands
-    commands.register(grokCommand(logger))
+    commands.register(workflowCommand(logger))
   })
 }

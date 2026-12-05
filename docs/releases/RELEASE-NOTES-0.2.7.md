@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.7 — release notes
+# DSH Workflow for DSH 0.2.7 — release notes
 
 **Status: draft.** The `v0.2.7` tag and its GitHub Release are created by the release operator
 **after** the final acceptance pass, following [the release guide](../RELEASING.md). The text the

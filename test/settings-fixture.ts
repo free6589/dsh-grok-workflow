@@ -87,7 +87,7 @@ export interface RealDescriptor {
  */
 export function realSettingsDescriptor(
   config: Record<string, unknown> = {},
-  ns = 'grok-workflow',
+  ns = 'dsh-workflow',
 ): RealDescriptor {
   const form = volatileForm(Config) as { toJSON(): unknown } | undefined
   if (form === undefined) throw new Error('volatileForm returned no form for this plugin Config')

@@ -1,17 +1,17 @@
-# DSH Grok Workflow
+# DSH Workflow
 
-<p align="center"><img src="docs/images/banner.svg" alt="DSH Grok Workflow" width="100%"></p>
+<p align="center"><img src="docs/images/banner.svg" alt="DSH Workflow" width="100%"></p>
 <p align="center"><strong>A multi-step workflow plugin for DeepSeek Harness (DSH).</strong><br>Turn a complex goal into planned tasks, checked work, and an honest final report.</p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/free6589/dsh-grok-workflow/releases/latest">Releases</a> · <a href="docs/LOCAL-TESTING.md">Install and troubleshooting</a></p>
-<p align="center"><a href="https://github.com/free6589/dsh-grok-workflow/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/free6589/dsh-grok-workflow/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white"> <img alt="DSH 0.2.x" src="https://img.shields.io/badge/DSH-0.2.x-536DFE"> <a href="https://github.com/free6589/dsh-grok-workflow/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/free6589/dsh-grok-workflow"></a> <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/free6589/dsh-workflow/releases/latest">Releases</a> · <a href="docs/LOCAL-TESTING.md">Install and troubleshooting</a></p>
+<p align="center"><a href="https://github.com/free6589/dsh-workflow/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/free6589/dsh-workflow/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white"> <img alt="DSH 0.2.x" src="https://img.shields.io/badge/DSH-0.2.x-536DFE"> <a href="https://github.com/free6589/dsh-workflow/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/free6589/dsh-workflow"></a> <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a></p>
 
 ## What is it?
 
-**DSH Grok Workflow adds a multi-step work tool to DSH.** Give the model a complex goal. When it decides orchestration is useful, it calls `grok_workflow` to split the goal into tasks, run them, check their results, and return a report.
+**DSH Workflow adds a multi-step work tool to DSH.** Give the model a complex goal. When it decides orchestration is useful, it calls `dsh_workflow` to split the goal into tasks, run them, check their results, and return a report.
 
 DSH provides the agent runtime, tools, workflow engine, and subagent services. This plugin adds task planning, dependency waves, stage-by-stage checks, bounded retries, and structured reporting. You do not write workflow scripts, and the plugin does not replace DSH.
 
-**Ordinary messages are not intercepted or rewritten.** Your message reaches the model as written. The model decides whether to call `grok_workflow`, so simple questions do not need a workflow.
+**Ordinary messages are not intercepted or rewritten.** Your message reaches the model as written. The model decides whether to call `dsh_workflow`, so simple questions do not need a workflow.
 
 ## What it can do
 
@@ -43,14 +43,9 @@ The next wave starts only after the current wave settles. Failed tasks may enter
 
 The worker pool has default concurrency 10 and is configurable up to 100. Tasks that declare overlapping write paths are serialized during execution. This is a scheduling safeguard, not filesystem isolation: all child agents share the DSH session working directory.
 
-## Real DSH screenshots
+## Historical screenshot archive
 
-These are real DSH UI screenshots captured during a recorded run on 2026-11-26, not mockups.
-
-<p align="center"><img src="docs/images/demo-running.png" alt="Real DSH workflow running" width="100%"></p>
-<p align="center"><em>Running: task groups and execution, verification, and review stages.</em></p>
-<p align="center"><img src="docs/images/demo-completed.png" alt="Real DSH workflow completed" width="100%"></p>
-<p align="center"><em>Completed: the workflow reaches its end state and Guardian monitoring has settled.</em></p>
+The real DSH screenshots captured on 2026-11-26 are retained under docs/images/archive/. They show the previous tool name and are not current DSH Workflow UI examples. New screenshots will be added only after a real run on the renamed build has been captured.
 
 ## Install
 
@@ -66,19 +61,19 @@ dsh --version
 Create a dedicated profile if needed:
 
 ~~~sh
-dsh --profile grok-workflow-dev --from-default-profile headless --dump-config
+dsh --profile dsh-workflow-dev --from-default-profile headless --dump-config
 ~~~
 
 Install the released version:
 
 ~~~sh
-dsh plugin --profile grok-workflow-dev add github:free6589/dsh-grok-workflow#v0.13.73
+dsh plugin --profile dsh-workflow-dev add github:free6589/dsh-workflow#v0.13.73
 ~~~
 
 Start or restart the profile:
 
 ~~~sh
-dsh --profile grok-workflow-dev
+dsh --profile dsh-workflow-dev
 ~~~
 
 Do not recreate the profile after installing the plugin; doing so can replace its configuration and remove the plugin row.
@@ -86,10 +81,10 @@ Do not recreate the profile after installing the plugin; doing so can replace it
 Confirm the bundle row:
 
 ~~~sh
-dsh --profile grok-workflow-dev --dump-config | grep -A4 'grok-workflow'
+dsh --profile dsh-workflow-dev --dump-config | grep -A4 'dsh-workflow'
 ~~~
 
-Look for `id: grok-workflow` and `name: dsh-grok-workflow`. DSH must also compose `workflowEngine`, and `grok_workflow` must appear in the live model tool list.
+Look for `id: dsh-workflow` and `name: dsh-workflow`. DSH must also compose `workflowEngine`, and `dsh_workflow` must appear in the live model tool list.
 
 ### DSH Web users
 
@@ -110,23 +105,23 @@ Once DSH is running, try this:
 
 > Inspect this repository. Find three independent issues, explain why each matters, verify every finding against the current files, and report the evidence and anything you could not confirm. Do not modify files.
 
-The model decides whether to use `grok_workflow`. You do not need to write a workflow file or run a special command.
+The model decides whether to use `dsh_workflow`. You do not need to write a workflow file or run a special command.
 
 ## Optional commands
 
-Block intake is separate from the main `grok_workflow` tool:
+Block intake is separate from the main `dsh_workflow` tool:
 
 | Command | What it does |
 |---|---|
-| `/grok on` | Allow optional block-intake tools to accept work in this session. |
-| `/grok off` | Turn off block intake for this session. |
-| `/grok status` | Show the last run's status, stop reason, Guardian findings, recovery-point information, and unfinished tasks. |
+| `/workflow on` | Allow optional block-intake tools to accept work in this session. |
+| `/workflow off` | Turn off block intake for this session. |
+| `/workflow status` | Show the last run's status, stop reason, Guardian findings, recovery-point information, and unfinished tasks. |
 
-You do **not** need `/grok on` to use the main workflow tool.
+You do **not** need `/workflow on` to use the main workflow tool.
 
 ## Architecture
 
-<p align="center"><img src="docs/images/architecture-overview.svg" alt="DSH Grok Workflow architecture" width="100%"></p>
+<p align="center"><img src="docs/images/architecture-overview.svg" alt="DSH Workflow architecture" width="100%"></p>
 
 The plugin registers its tool with DSH, starts a generated JavaScript workflow through DSH's workflow engine, and delegates tasks to DSH subagents. Before returning the result, it validates the report structure and redacts sensitive-looking values.
 
@@ -135,7 +130,7 @@ The plugin registers its tool with DSH, starts a generated JavaScript workflow t
 Most users can start with defaults. To set a few basic limits in `cordis.patch.yml`:
 
 ```yaml
-- id: grok-workflow
+- id: dsh-workflow
   config:
     maxConcurrency: 10
     maxTasks: 10
@@ -147,12 +142,12 @@ Most users can start with defaults. To set a few basic limits in `cordis.patch.y
 <details>
 <summary><strong>Advanced configuration reference — all twenty accepted keys</strong></summary>
 
-Configuration belongs under the `grok-workflow` bundle row. The schema accepts exactly twenty keys. Unknown keys or misspellings are rejected with a suggestion. Older keys no longer used by the plugin are ignored and named in the load log and settings page.
+Configuration belongs under the `dsh-workflow` bundle row. The schema accepts exactly twenty keys. Unknown keys or misspellings are rejected with a suggestion. Older keys no longer used by the plugin are ignored and named in the load log and settings page.
 
 | Key | Default | Limit | Meaning |
 |---|---|---|---|
 | `toolName` | See defaults below | Current schema | Accepted plugin setting. |
-| `grokDefault` | See defaults below | Current schema | Accepted plugin setting. |
+| `workflowDefault` | See defaults below | Current schema | Accepted plugin setting. |
 | `roles` | See defaults below | Current schema | Accepted plugin setting. |
 | `guardianModel` | See defaults below | Current schema | Accepted plugin setting. |
 | `synthesis` | See defaults below | Current schema | Accepted plugin setting. |
@@ -172,7 +167,7 @@ Configuration belongs under the `grok-workflow` bundle row. The schema accepts e
 | `forceTeamRouting` | See defaults below | Current schema | Accepted plugin setting. |
 | `configVersion` | See defaults below | Current schema | Accepted plugin setting. |
 
-Defaults: `toolName` = `grok_workflow`; `grokDefault` = `off`; `roles` = empty chains; `guardianModel` = empty; `synthesis` = `layered`; `maxConcurrency` = 10 (hard maximum 100); `maxTasks` = 10 (hard maximum 100); `timeoutMs` = 0 (unlimited); `childTimeoutMs` = 7200000 (120 min); `replan` = true; `switchOnRateLimit` = true; `loopEnabled` = false; `loopMaxRounds` = 10; `loopFailStreak` = 3; `loopIntervalMin` = 0; `iterateIntervalMin` = 0; `iterateTemplate` = built-in template; `blockIntake` = true; `forceTeamRouting` = true; `configVersion` = 1.
+Defaults: `toolName` = `dsh_workflow`; `workflowDefault` = `off`; `roles` = empty chains; `guardianModel` = empty; `synthesis` = `layered`; `maxConcurrency` = 10 (hard maximum 100); `maxTasks` = 10 (hard maximum 100); `timeoutMs` = 0 (unlimited); `childTimeoutMs` = 7200000 (120 min); `replan` = true; `switchOnRateLimit` = true; `loopEnabled` = false; `loopMaxRounds` = 10; `loopFailStreak` = 3; `loopIntervalMin` = 0; `iterateIntervalMin` = 0; `iterateTemplate` = built-in template; `blockIntake` = true; `forceTeamRouting` = true; `configVersion` = 1.
 
 A role route uses `{ provider, model }` and may set `maxInFlight` (1–64). Each role can have an ordered fallback chain of up to 50 routes.
 
@@ -202,7 +197,7 @@ A patch may still contain these old keys. They are ignored; the load log and set
 
 | Problem | What to check |
 |---|---|
-| `grok_workflow` does not appear | Restart the correct profile; confirm the bundle row and the DSH workflowEngine/subagent services. |
+| `dsh_workflow` does not appear | Restart the correct profile; confirm the bundle row and the DSH workflowEngine/subagent services. |
 | Headless works but Web does not | Enable the Web profile's `workflow-ptc` provider as described above. |
 | Model or route call fails | Confirm provider and model IDs exist in this DSH runtime; inspect the report's failure category and route trail. |
 | A task fails verification | Read the failed criteria and evidence. Unverified work is reported as `partial` or `failed`. |
@@ -234,12 +229,12 @@ clone, install, build, or test this repository.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Acceptance checklist](docs/ACCEPTANCE.md)
 - [Release notes](CHANGELOG.md)
-- [Issue tracker](https://github.com/free6589/dsh-grok-workflow/issues)
+- [Issue tracker](https://github.com/free6589/dsh-workflow/issues)
 
 <details>
 <summary><strong>Version history and published tags</strong></summary>
 
-The package version in this repository is `0.13.73`. The current published release is [`v0.13.73`](https://github.com/free6589/dsh-grok-workflow/releases/tag/v0.13.73). For an exact install in another profile, use `dsh plugin --profile another-profile add github:free6589/dsh-grok-workflow#v0.13.73`. The tag itself is `#v0.13.73`.
+The package version in this repository is `0.13.73`. The current published release is [`v0.13.73`](https://github.com/free6589/dsh-workflow/releases/tag/v0.13.73). For an exact install in another profile, use `dsh plugin --profile another-profile add github:free6589/dsh-workflow#v0.13.73`. The tag itself is `#v0.13.73`.
 
 Published: `v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.3`, `v0.2.4`, `v0.2.5`, `v0.2.6`, `v0.2.7`, `v0.3.0`, `v0.4.0`, `v0.5.0`, `v0.5.1`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.9.0`, `v0.9.1`, `v0.9.2`, `v0.9.3`, `v0.9.4`, `v0.10.0`, `v0.10.1`, `v0.10.2`, `v0.11.0`, `v0.11.1`, `v0.11.2`, `v0.11.3`, `v0.11.4`, `v0.11.5`, `v0.11.6`, `v0.11.7`, `v0.11.8`, `v0.11.9`, `v0.11.10`, `v0.11.11`, `v0.11.12`, `v0.11.13`, `v0.11.14`, `v0.11.15`, `v0.11.16`, `v0.11.17`, `v0.11.18`, `v0.11.19`, `v0.11.20`, `v0.11.21`, `v0.12.0`, `v0.12.1`, `v0.12.2`, `v0.12.3`, `v0.12.4`, `v0.12.5`, `v0.12.6`, `v0.12.7`, `v0.12.8`, `v0.12.9`, `v0.12.10`, `v0.12.11`, `v0.12.12`, `v0.12.13`, `v0.12.14`, `v0.12.15`, `v0.12.16`, `v0.12.18`, `v0.12.19`, `v0.13.0`, `v0.13.1`, `v0.13.2`, `v0.13.3`, `v0.13.4`, `v0.13.5`, `v0.13.6`, `v0.13.7`, `v0.13.8`, `v0.13.9`, `v0.13.10`, `v0.13.11`, `v0.13.12`, `v0.13.13`, `v0.13.14`, `v0.13.15`, `v0.13.16`, `v0.13.17`, `v0.13.18`, `v0.13.19`, `v0.13.20`, `v0.13.21`, `v0.13.22`, `v0.13.23`, `v0.13.24`, `v0.13.25`, `v0.13.26`, `v0.13.28`, `v0.13.29`, `v0.13.30`, `v0.13.31`, `v0.13.32`, `v0.13.33`, `v0.13.34`, `v0.13.35`, `v0.13.36`, `v0.13.37`, `v0.13.38`, `v0.13.39`, `v0.13.40`, `v0.13.41`, `v0.13.42`, `v0.13.43`, `v0.13.44`, `v0.13.45`, `v0.13.46`, `v0.13.47`, `v0.13.48`, `v0.13.49`, `v0.13.50`, `v0.13.51`, `v0.13.52`, `v0.13.53`, `v0.13.54`, `v0.13.55`, `v0.13.56`, `v0.13.57`, `v0.13.58`, `v0.13.59`, `v0.13.60`, `v0.13.61`, `v0.13.63`, `v0.13.68`, `v0.13.69`, `v0.13.70`, `v0.13.72` and `v0.13.73`.
 

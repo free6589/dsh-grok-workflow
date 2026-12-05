@@ -52,16 +52,16 @@ let dir: string
 let previousDir: string | undefined
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'grok-memory-'))
-  previousDir = process.env.GROK_WORKFLOW_MEMORY_DIR
-  process.env.GROK_WORKFLOW_MEMORY_DIR = dir
+  dir = mkdtempSync(join(tmpdir(), 'workflow-memory-'))
+  previousDir = process.env.DSH_WORKFLOW_MEMORY_DIR
+  process.env.DSH_WORKFLOW_MEMORY_DIR = dir
 })
 
 afterEach(async () => {
   for (const harness of harnesses) await harness.dispose()
   harnesses.clear()
-  if (previousDir === undefined) delete process.env.GROK_WORKFLOW_MEMORY_DIR
-  else process.env.GROK_WORKFLOW_MEMORY_DIR = previousDir
+  if (previousDir === undefined) delete process.env.DSH_WORKFLOW_MEMORY_DIR
+  else process.env.DSH_WORKFLOW_MEMORY_DIR = previousDir
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -572,7 +572,7 @@ describe('a fresh process finds the newest archive', () => {
   function freshReader(script: string, args: string[]): string {
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script, ...args], {
       encoding: 'utf8',
-      env: { ...process.env, GROK_WORKFLOW_MEMORY_DIR: dir },
+      env: { ...process.env, DSH_WORKFLOW_MEMORY_DIR: dir },
     })
     expect(result.error).toBeUndefined()
     expect(result.stderr).toBe('')

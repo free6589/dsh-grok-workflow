@@ -150,7 +150,7 @@ function polishStyleVerdict(text, facts) {
   if (low.indexOf('model routes') !== -1) return { ok: false, reason: 'the polish copies a machine token ("Model routes")' };
   if (low.indexOf('deadline') !== -1) return { ok: false, reason: 'the polish copies a machine token ("Deadline")' };
   if (/\bsummary\b/i.test(value) || value.indexOf('摘要') !== -1) return { ok: false, reason: 'the polish copies a machine token ("summary")' };
-  if (/\b(provider|grok|gpt|claude|gemini|deepseek|openai|anthropic|qwen|llama)\b/i.test(value)) return { ok: false, reason: 'the polish copies a machine token (provider/model name)' };
+  if (/\b(provider|workflow|gpt|claude|gemini|deepseek|openai|anthropic|qwen|llama)\b/i.test(value)) return { ok: false, reason: 'the polish copies a machine token (provider/model name)' };
   if (/file:\/\//i.test(value)) return { ok: false, reason: 'the polish copies a machine token (path)' };
   if (/(^|[^\w])(\/[\w.\-]+)+/.test(value)) return { ok: false, reason: 'the polish copies a machine token (path)' };
   if (/\b[\w.\-]+\.(ts|js|py|sh|json|md|txt|bin|yaml|yml|toml|lock)\b/i.test(value)) return { ok: false, reason: 'the polish copies a machine token (path)' };

@@ -152,7 +152,7 @@ async function compose(
   scope.__loopWiring = capture
   const withWeb = options.withWeb ?? true
 
-  const root = mkdtempSync(join(tmpdir(), 'dsh-grok-workflow-loop-wiring-'))
+  const root = mkdtempSync(join(tmpdir(), 'dsh-workflow-loop-wiring-'))
   roots.push(root)
   const module = (name: string, lines: string[]): string => {
     const file = join(root, `${name}.mjs`)
@@ -208,7 +208,7 @@ async function compose(
     '  ctx.provide(\'webServer\', {',
     '    register(route) {',
     '      state.routes[route.path] = route',
-    '      if (state.routes[\'/grok-workflow/loop\'] !== undefined) state.route = state.routes[\'/grok-workflow/loop\']',
+    '      if (state.routes[\'/dsh-workflow/loop\'] !== undefined) state.route = state.routes[\'/dsh-workflow/loop\']',
     '      return () => { delete state.routes[route.path] }',
     '    },',
     '  })',
@@ -232,7 +232,7 @@ async function compose(
   if (withWeb) {
     yamlLines.push('- id: fake-web', `  name: ${web}`)
   }
-  yamlLines.push('- id: grok-workflow', `  name: ${pathToFileURL(join(process.cwd(), 'lib', 'index.js')).href}`)
+  yamlLines.push('- id: dsh-workflow', `  name: ${pathToFileURL(join(process.cwd(), 'lib', 'index.js')).href}`)
   const keys = Object.entries(config)
   if (keys.length > 0) {
     yamlLines.push('  config:')
@@ -263,7 +263,7 @@ describe('the loop keys reach the running plugin, not only the settings page', (
     })
     expect(ctx.get('tools')).toBeInstanceOf(ToolRuntime)
     expect(ctx.get('systemPrompt')).toBeInstanceOf(SystemPrompt)
-    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('grok_loop')
+    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('dsh_loop')
     await until(() => capture.route !== undefined, 'the loop route registration')
 
     const sessionId = '2d7bd1e7-1111-2222-3333-444455556666'
@@ -287,7 +287,7 @@ describe('the loop keys reach the running plugin, not only the settings page', (
     expect(created.timing.rrule).toMatch(/^DTSTART:\d{8}T\d{6}Z\nRRULE:FREQ=MINUTELY;/)
     // `loopFailStreak` is guidance carried in the text, and the text says so with the
     // configured number rather than the default 3.
-    expect(created.prompt.startsWith('[grok-workflow loop]')).toBe(true)
+    expect(created.prompt.startsWith('[dsh-workflow loop]')).toBe(true)
     expect(created.prompt).toContain('the last 4 rounds failed in a row')
   })
 
@@ -340,7 +340,7 @@ describe('the loop keys reach the running plugin, not only the settings page', (
     expect((await post(capture.route!.handler, { action: 'open', sessionId })).status).toBe(200)
     expect(capture.rows).toHaveLength(2)
 
-    const entry = [...ctx.loader.entries()].find(item => item.options.id === 'grok-workflow')
+    const entry = [...ctx.loader.entries()].find(item => item.options.id === 'dsh-workflow')
     expect(entry?.fiber).toBeDefined()
     await entry!.fiber!.dispose()
     await ctx.loader.await()
@@ -350,7 +350,7 @@ describe('the loop keys reach the running plugin, not only the settings page', (
     await until(() => !capture.rows.some(row => row.title === 'Loop heartbeat'), 'the unload cleanup')
     expect(capture.rows.map(row => row.id)).toEqual(['task-iterate'])
     expect(capture.edits.some(edit => edit.action === 'delete')).toBe(true)
-    expect(ctx.tools.schemas().map(tool => tool.name)).not.toContain('grok_loop')
+    expect(ctx.tools.schemas().map(tool => tool.name)).not.toContain('dsh_loop')
   })
 
   it('mounts no route where the composition has no web surface, while the tool and workflow still load', async () => {
@@ -362,7 +362,7 @@ describe('the loop keys reach the running plugin, not only the settings page', (
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(capture.route).toBeUndefined()
     expect(capture.creates).toHaveLength(0)
-    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('grok_workflow')
-    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('grok_loop')
+    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('dsh_workflow')
+    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('dsh_loop')
   })
 })

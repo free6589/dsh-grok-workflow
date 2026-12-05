@@ -76,9 +76,9 @@ be moved.
 ## 0.2.3 (released 2026-10-29) / 0.2.3（已发布 2026-10-29）
 
 `0.2.3` is released: tag `v0.2.3` on commit `538d1ab`, GitHub Release
-[Grok Workflow for DSH v0.2.3](https://github.com/free6589/dsh-grok-workflow/releases/tag/v0.2.3),
+[Grok Workflow for DSH v0.2.3](https://github.com/free6589/dsh-workflow/releases/tag/v0.2.3),
 asset `dsh-grok-workflow-0.2.3.tgz` (175,113 bytes, sha256 `65fd720c…`), Release workflow run
-[40824592139](https://github.com/free6589/dsh-grok-workflow/actions/runs/40824592139) green.
+[40824592139](https://github.com/free6589/dsh-workflow/actions/runs/40824592139) green.
 `package.json` and `package-lock.json` both say `0.2.3`, and
 `CHANGELOG.md` carries the bilingual `## [0.2.3] - 2026-10-28` section the release workflow
 extracts. `0.2.2` is published (`v0.2.2` on `5ecd96b`) and its tag must not be moved; the `0.2.2`,
@@ -91,9 +91,9 @@ answered from the greeting template — DECISIONS D-025). Release notes draft:
 [docs/releases/RELEASE-NOTES-0.2.3.md](releases/RELEASE-NOTES-0.2.3.md).
 
 `0.2.3` 已发布：标签 `v0.2.3` 指向提交 `538d1ab`，GitHub Release
-[Grok Workflow for DSH v0.2.3](https://github.com/free6589/dsh-grok-workflow/releases/tag/v0.2.3)，
+[Grok Workflow for DSH v0.2.3](https://github.com/free6589/dsh-workflow/releases/tag/v0.2.3)，
 资产 `dsh-grok-workflow-0.2.3.tgz`（175,113 字节，sha256 `65fd720c…`），Release 工作流
-[40824592139](https://github.com/free6589/dsh-grok-workflow/actions/runs/40824592139) 通过。
+[40824592139](https://github.com/free6589/dsh-workflow/actions/runs/40824592139) 通过。
 `package.json` 与 `package-lock.json` 都是 `0.2.3`，`CHANGELOG.md`
 含发布工作流要提取的双语 `## [0.2.3] - 2026-10-28` 章节。`0.2.2` 已发布（`v0.2.2` 在 `5ecd96b`），
 其标签不得移动；`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` 的章节与那些标签逐字节一致。
@@ -191,10 +191,10 @@ After the corresponding tag exists, add the version suffix `#vX.Y.Z` to the GitH
 
 ```sh
 # Install an exact release version:
-dsh plugin --profile grok-workflow-dev add github:free6589/dsh-grok-workflow#v0.1.0
+dsh plugin --profile dsh-workflow-dev add github:free6589/dsh-workflow#v0.1.0
 
 # Example: switch back to an older known-good release:
-dsh plugin --profile grok-workflow-dev add github:free6589/dsh-grok-workflow#v0.1.0
+dsh plugin --profile dsh-workflow-dev add github:free6589/dsh-workflow#v0.1.0
 ```
 
 Replace `v0.1.0` with a tag that is present on GitHub. The `v0.1.0` tag is published; the unpinned README command follows `main` and does not pin a release. Restart the profile after changing the installed version.
@@ -206,7 +206,7 @@ Replace `v0.1.0` with a tag that is present on GitHub. The `v0.1.0` tag is publi
 | | |
 |---|---|
 | Tag | `v0.7.0` on commit `146dce7` (on `main`) |
-| GitHub Release | 2026-11-08T11:14:41Z — https://github.com/free6589/dsh-grok-workflow/releases/tag/v0.7.0 |
+| GitHub Release | 2026-11-08T11:14:41Z — https://github.com/free6589/dsh-workflow/releases/tag/v0.7.0 |
 | Artifact | `dsh-grok-workflow-0.7.0.tgz`, **317,470 B**, sha256 `de443167…` |
 | Release workflow | run `42474831253` green; CI on `main` run `42474712526` green |
 

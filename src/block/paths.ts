@@ -6,9 +6,9 @@
  * test that redirects one of them never has to learn a second convention:
  *
  * 1. an explicit `dir` from the caller;
- * 2. `GROK_WORKFLOW_BLOCK_LEDGER_DIR`, so tests and e2e lanes can redirect the
+ * 2. `DSH_WORKFLOW_BLOCK_LEDGER_DIR`, so tests and e2e lanes can redirect the
  *    ledger without a configuration key and without touching a real `$DSH_HOME`;
- * 3. `$DSH_HOME` (else `~/.dsh`) + `taskboards/grok-workflow` — the *same*
+ * 3. `$DSH_HOME` (else `~/.dsh`) + `taskboards/dsh-workflow` — the *same*
  *    directory as `store.jsonl`, because the ledger and the board describe the
  *    same work and an operator should find both in one place.
  *
@@ -27,7 +27,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 /** Environment override for the ledger directory (tests, e2e, alternate profiles). */
-export const BLOCK_LEDGER_DIR_ENV = 'GROK_WORKFLOW_BLOCK_LEDGER_DIR' as const
+export const BLOCK_LEDGER_DIR_ENV = 'DSH_WORKFLOW_BLOCK_LEDGER_DIR' as const
 
 /** File name of the intake rows, one version per line. */
 export const BLOCKS_FILE = 'blocks.jsonl' as const
@@ -51,7 +51,7 @@ export function blockLedgerDir(options: BlockLedgerOptions = {}): string {
   if (override !== undefined && override.trim() !== '') return override
   const home = process.env.DSH_HOME
   const base = home !== undefined && home.trim() !== '' ? home : join(homedir(), '.dsh')
-  return join(base, 'taskboards', 'grok-workflow')
+  return join(base, 'taskboards', 'dsh-workflow')
 }
 
 /** Path of the intake rows: `<ledgerDir>/blocks.jsonl`. */

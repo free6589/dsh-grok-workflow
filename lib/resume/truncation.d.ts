@@ -28,7 +28,7 @@
  *   payload heuristics, because a payload rule can only guess at intent while
  *   a `turn/end` reason is a recorded fact. The first class that fires wins.
  *
- * @module dsh-grok-workflow/resume-truncation
+ * @module dsh-workflow/resume-truncation
  */
 import type { ResumeEvidence } from './validator.js';
 /** The three truncation classes, in detection priority order. */

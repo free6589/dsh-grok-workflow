@@ -40,5 +40,5 @@
  * `stat -c …`, digests, absolute paths and the relay markers themselves.
  */
 /** Message source kind claimed by this plugin on the relay turn. */
-export declare const RELAY_SOURCE_KIND = "grok-workflow";
+export declare const RELAY_SOURCE_KIND = "dsh-workflow";
 //# sourceMappingURL=answer.d.ts.map

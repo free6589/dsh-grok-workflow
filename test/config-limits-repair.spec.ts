@@ -276,7 +276,7 @@ class FakeCtx {
   readonly warnings: string[] = []
   readonly infos: string[] = []
   readonly toolsByName = new Map<string, { name: string }>()
-  get tool(): { name: string } | undefined { return this.toolsByName.get('grok_workflow') }
+  get tool(): { name: string } | undefined { return this.toolsByName.get('dsh_workflow') }
   readonly tools = {
     register: (tool: { name: string }) => {
       this.toolsByName.set(tool.name, tool)
@@ -305,7 +305,7 @@ describe('apply() load-time limit repair (B07)', () => {
   it('activates on a stored overrun, warns once, and runs at the cap', () => {
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, { maxConcurrency: 120 } as never)).not.toThrow()
-    expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
     expect(ctx.warnings.filter(w => w.includes('请在设置页确认'))).toHaveLength(1)
     expect(ctx.warnings.some(w => w.includes('maxConcurrency is 120'))).toBe(true)
     // The effective-configuration line the t47 log writes is the evidence that the
@@ -320,7 +320,7 @@ describe('apply() load-time limit repair (B07)', () => {
     const hostConfig = Config({ maxConcurrency: 120 } as never) as Record<string, unknown>
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, hostConfig as never)).not.toThrow()
-    expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
     expect(ctx.warnings.filter(w => w.includes('请在设置页确认'))).toHaveLength(1)
     expect(ctx.warnings.some(w => w.includes('maxConcurrency is 120, over the hard maximum 100'))).toBe(true)
     expect(ctx.infos.some(info => info.includes('maxConcurrency=100'))).toBe(true)
@@ -343,7 +343,7 @@ describe('apply() load-time limit repair (B07)', () => {
   it('repairs both defect kinds in one load instead of needing two restarts', () => {
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, { synthesis: 'model', maxConcurrency: 120 } as never)).not.toThrow()
-    expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
     // Two repair warnings (the runtime also notes its own unavailable services).
     expect(ctx.warnings.filter(w => w.includes('请在设置页确认'))).toHaveLength(2)
     expect(ctx.warnings.some(w => w.includes('已按 layered 生效，请在设置页确认'))).toBe(true)
@@ -392,7 +392,7 @@ describe('B07 at the host layer: a real Cordis fiber', () => {
     ctx.provide('systemPrompt', { section: () => () => {}, getSectionOrder: () => 2600 })
     let seen: Record<string, unknown> | undefined
     const fiber = ctx.plugin({
-      name: 'dsh-grok-workflow',
+      name: 'dsh-workflow',
       inject: ['tools', 'workflowEngine', 'systemPrompt'],
       Config: schema,
       apply: (inner: never, config: never) => {
@@ -404,14 +404,14 @@ describe('B07 at the host layer: a real Cordis fiber', () => {
     await new Promise(resolve => setTimeout(resolve, 50))
     const state = (fiber as unknown as { state: number }).state
     await (fiber as unknown as { dispose: () => Promise<void> }).dispose()
-    return { state, seen, registered: registeredByName.get('grok_workflow') }
+    return { state, seen, registered: registeredByName.get('dsh_workflow') }
   }
 
   it('activates on a stored 8 and hands the plugin 8 (under the 100 cap, T6)', async () => {
     const result = await loadWith(Config)
     expect(result.state).toBe(ACTIVE)
     expect(result.seen).toMatchObject({ maxConcurrency: 8})
-    expect(result.registered?.name).toBe('grok_workflow')
+    expect(result.registered?.name).toBe('dsh_workflow')
   })
 
   it('clamps a stored 120 to the 100 cap at the host layer', async () => {
@@ -425,7 +425,7 @@ describe('B07 at the host layer: a real Cordis fiber', () => {
     ctx.provide('systemPrompt', { section: () => () => {}, getSectionOrder: () => 2600 })
     let seen: Record<string, unknown> | undefined
     const fiber = ctx.plugin({
-      name: 'dsh-grok-workflow',
+      name: 'dsh-workflow',
       inject: ['tools', 'workflowEngine', 'systemPrompt'],
       Config,
       apply: (inner: never, config: never) => {
@@ -438,7 +438,7 @@ describe('B07 at the host layer: a real Cordis fiber', () => {
     await (fiber as unknown as { dispose: () => Promise<void> }).dispose()
     expect(state).toBe(ACTIVE)
     expect(seen).toMatchObject({ maxConcurrency: 100 })
-    expect(registeredByName.get('grok_workflow')?.name).toBe('grok_workflow')
+    expect(registeredByName.get('dsh_workflow')?.name).toBe('dsh_workflow')
   })
 
   it('control: the pre-B07 schema still fails the fiber before apply()', async () => {
@@ -465,8 +465,8 @@ type Translator = (key: string, params?: Record<string, unknown>) => string
 
 interface PageBundle {
   apply(ctx: unknown): void
-  GROK_WORKFLOW_DICT: Record<string, Record<string, string>>
-  GROK_WORKFLOW_INTERNALS: {
+  DSH_WORKFLOW_DICT: Record<string, Record<string, string>>
+  DSH_WORKFLOW_INTERNALS: {
     limitOverrunWarn(value?: Record<string, unknown>): Array<{ key: string, live: number, cap: number }>
     configNotices: { set(next: string[]): void, getSnapshot(): string[] }
     translate(locale: string, key: string, params?: Record<string, unknown>): string
@@ -487,7 +487,7 @@ function loadBundle(): PageBundle {
   } finally {
     globalRecord.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const stubReact = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -510,7 +510,7 @@ function loadBundle(): PageBundle {
 }
 
 const bundle = loadBundle()
-const { limitOverrunWarn, configNotices, translate, translator } = bundle.GROK_WORKFLOW_INTERNALS
+const { limitOverrunWarn, configNotices, translate, translator } = bundle.DSH_WORKFLOW_INTERNALS
 
 /** Register the page against a face holding one fixed settings document. */
 function renderWith(value: Record<string, unknown>, user?: Record<string, unknown>): unknown {
@@ -518,7 +518,7 @@ function renderWith(value: Record<string, unknown>, user?: Record<string, unknow
     status: 'ready',
     view: {
       writable: true,
-      namespaces: [{ ns: 'grok-workflow', revision: 1, value, ...user === undefined ? {} : { user } }],
+      namespaces: [{ ns: 'dsh-workflow', revision: 1, value, ...user === undefined ? {} : { user } }],
     },
     error: null,
   }
@@ -632,7 +632,7 @@ describe('client settings page: over-limit banner (B07, T5: only maxConcurrency/
     const copy = texts(banner).join('\n')
     // The reader is told both numbers, in the page's own language, and that the
     // run is clamped rather than refused.
-    expect(copy).toContain(bundle.GROK_WORKFLOW_DICT['zh']!['warn.limit.title'])
+    expect(copy).toContain(bundle.DSH_WORKFLOW_DICT['zh']!['warn.limit.title'])
     expect(copy).toContain('120')
     expect(copy).toContain('100')
   })
@@ -652,7 +652,7 @@ describe('client settings page: over-limit banner (B07, T5: only maxConcurrency/
     expect(english).toContain('6')
     expect(chinese).toContain('同时干几件')
     for (const locale of ['en', 'zh']) {
-      const dict = bundle.GROK_WORKFLOW_DICT[locale]!
+      const dict = bundle.DSH_WORKFLOW_DICT[locale]!
       expect(dict['warn.limit.title']!.length).toBeGreaterThan(3)
       expect(dict['warn.limit.detail']!.length).toBeGreaterThan(3)
     }
@@ -679,7 +679,7 @@ describe('client settings page: leftover removed-key banner (D-155)', () => {
     const keys = walk(banner).map(element => element.props['data-warn-key']).filter(Boolean)
     expect(keys).toEqual(['mode', 'legacyGate'])
     const copy = texts(banner).join('\n')
-    expect(copy).toContain(bundle.GROK_WORKFLOW_DICT['zh']!['warn.removed.title'])
+    expect(copy).toContain(bundle.DSH_WORKFLOW_DICT['zh']!['warn.removed.title'])
     expect(copy).toContain('mode')
     expect(copy).toContain('legacyGate')
   })

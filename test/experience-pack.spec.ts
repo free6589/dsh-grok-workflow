@@ -10,7 +10,7 @@
  *    findings, that no subagent was terminated, and who ended the round.
  * 3. Child calls that were still running when the run stopped are written into the
  *    checkpoint (child id + last observed step), and the report says so.
- * 4. `/grok status` answers with the last run's state, cause, guard conclusion,
+ * 4. `/workflow status` answers with the last run's state, cause, guard conclusion,
  *    resumable checkpoint and unfinished list.
  * 5. The archive can be corrected: a later round that carried the work through
  *    leaves a `superseded by` link on the earlier cancelled/failed round.
@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Session, appendPluginRecord } from '@deepseek-ai/dsh-session'
-import { grokCommand } from '../src/command.js'
+import { workflowCommand } from '../src/command.js'
 import { deliverReport, machineLedger } from '../src/delivery/index.js'
 import { FIXED_MAX_RETRIES, resolveConfig } from '../src/config.js'
 import { assertWorkflowReport, failureReport, guardLine, renderReport, stopNarration } from '../src/report.js'
@@ -49,18 +49,18 @@ let previousCheckpointDir: string | undefined
 let previousArchiveDir: string | undefined
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'grok-exp-pack-'))
-  previousCheckpointDir = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-  previousArchiveDir = process.env.GROK_WORKFLOW_MEMORY_DIR
-  process.env.GROK_WORKFLOW_CHECKPOINT_DIR = join(scratch, 'checkpoints')
-  process.env.GROK_WORKFLOW_MEMORY_DIR = join(scratch, 'memory')
+  scratch = mkdtempSync(join(tmpdir(), 'workflow-exp-pack-'))
+  previousCheckpointDir = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+  previousArchiveDir = process.env.DSH_WORKFLOW_MEMORY_DIR
+  process.env.DSH_WORKFLOW_CHECKPOINT_DIR = join(scratch, 'checkpoints')
+  process.env.DSH_WORKFLOW_MEMORY_DIR = join(scratch, 'memory')
 })
 
 afterEach(() => {
-  if (previousCheckpointDir === undefined) delete process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-  else process.env.GROK_WORKFLOW_CHECKPOINT_DIR = previousCheckpointDir
-  if (previousArchiveDir === undefined) delete process.env.GROK_WORKFLOW_MEMORY_DIR
-  else process.env.GROK_WORKFLOW_MEMORY_DIR = previousArchiveDir
+  if (previousCheckpointDir === undefined) delete process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+  else process.env.DSH_WORKFLOW_CHECKPOINT_DIR = previousCheckpointDir
+  if (previousArchiveDir === undefined) delete process.env.DSH_WORKFLOW_MEMORY_DIR
+  else process.env.DSH_WORKFLOW_MEMORY_DIR = previousArchiveDir
   rmSync(scratch, { recursive: true, force: true })
 })
 
@@ -72,7 +72,7 @@ function stoppedReport(cause: 'unloaded' | 'caller' | 'deadline' | 'engine' = 'u
   const aborted = { ...task('b', ['酒店价格已核验']), title: '酒店价格' }
   const checked = verification(ok)
   const built = assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'partial',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: [ok, aborted], error: '' },
@@ -141,7 +141,7 @@ function completedReport(): WorkflowReport {
   const checked = verification(only)
   return {
     ...assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [only], error: '' },
@@ -343,7 +343,7 @@ describe('3 — child calls cut by the stop are recorded, and the report says so
     // member (seq, label, phase, childId) — see `emitWorkflowEvent('workflow/agent-start', info, agent)`.
     listeners.get('workflow/agent-start')?.({ id: 'run-exp-1' }, { seq: 1, label: '任务 2 · 酒店价格', phase: '执行', childId: 'child-42' })
     expect(recorder.stats.inFlight).toBe(1)
-    const written = await recorder.unload('the grok-workflow plugin was unloaded')
+    const written = await recorder.unload('the dsh-workflow plugin was unloaded')
     expect(written?.ok).toBe(true)
     const stored = readLatestCheckpointSync({ sessionId: 'session-exp' })
     expect(stored?.checkpoint.run.status).toBe('cancelled')
@@ -361,15 +361,15 @@ describe('3 — child calls cut by the stop are recorded, and the report says so
 
 /* ------------------------------------------------------------- 4. status -- */
 
-describe('4 — /grok status answers from the session journal and the checkpoint', () => {
+describe('4 — /workflow status answers from the session journal and the checkpoint', () => {
   function realSession(id: string): Session {
     return Session.create(id as never)
   }
 
   it('reports an empty session honestly instead of guessing', () => {
-    const result = grokCommand().handler({ agent: { session: realSession('status-empty') }, rawInput: 'status' })
+    const result = workflowCommand().handler({ agent: { session: realSession('status-empty') }, rawInput: 'status' })
     expect(result.kind).toBe('success')
-    expect(result.text).toContain('Grok workflow status:')
+    expect(result.text).toContain('workflow workflow status:')
     expect(result.text).toContain('- Toggle: never set in this session')
     expect(result.text).toContain('Last run: none recorded in this session')
   })
@@ -388,7 +388,7 @@ describe('4 — /grok status answers from the session journal and the checkpoint
     appendLegacy('tool-workflow/guardian-end', { runId: 'run-exp-1', cancelled: false, findingCount: 2 })
     appendPluginRecord(session, PROGRESS_GUARDIAN_END, { runId: 'run-exp-1', cancelled: false, findingCount: 2 })
     appendPluginRecord(session, PROGRESS_RUN_END, { runId: 'run-exp-1', stopReason: 'cancelled' })
-    const result = grokCommand().handler({ agent: { session }, rawInput: 'status' })
+    const result = workflowCommand().handler({ agent: { session }, rawInput: 'status' })
     expect(result.text).toContain('Last run: 天气与酒店 (run-exp-1)')
     expect(result.text).toContain('- State: cancelled')
     expect(result.text).toContain('- Guard: 2 finding(s); it never terminated a subagent')
@@ -397,10 +397,10 @@ describe('4 — /grok status answers from the session journal and the checkpoint
 
   it('points at the resumable checkpoint and lists what is unfinished', async () => {
     const { writeCheckpoint } = await import('../src/checkpoint/writer.js')
-    const file = join(process.env.GROK_WORKFLOW_CHECKPOINT_DIR!, 'run-exp-1.json')
+    const file = join(process.env.DSH_WORKFLOW_CHECKPOINT_DIR!, 'run-exp-1.json')
     const sealed = buildCheckpoint({
-      ...checkpointInput({ status: 'cancelled', cause: 'the grok-workflow plugin was unloaded' }),
-      run: { runId: 'run-exp-1', objective: OBJECTIVE, status: 'cancelled' as const, sessionId: 'status-resume', name: '天气与酒店', cause: 'the grok-workflow plugin was unloaded' },
+      ...checkpointInput({ status: 'cancelled', cause: 'the dsh-workflow plugin was unloaded' }),
+      run: { runId: 'run-exp-1', objective: OBJECTIVE, status: 'cancelled' as const, sessionId: 'status-resume', name: '天气与酒店', cause: 'the dsh-workflow plugin was unloaded' },
       inFlight: [{ seq: 1, childId: 'child-42', lastStep: '执行' }],
     }, 1_700_000_000_000)
     await writeCheckpoint(file, {
@@ -413,7 +413,7 @@ describe('4 — /grok status answers from the session journal and the checkpoint
       time: sealed.time,
     })
     const session = realSession('status-resume')
-    const result = grokCommand().handler({ agent: { session }, rawInput: 'status' })
+    const result = workflowCommand().handler({ agent: { session }, rawInput: 'status' })
     expect(result.text).toContain('- Resumable checkpoint: cancelled')
     expect(result.text).toContain('Checkpointed in-flight calls: child-42 — 执行')
     expect(result.text).toContain('- Unfinished (1): b')
@@ -427,7 +427,7 @@ describe('4 — /grok status answers from the session journal and the checkpoint
   it('never writes the toggle', () => {
     const session = realSession('status-nowrite')
     const before = session.ownEvents().length
-    grokCommand().handler({ agent: { session }, rawInput: 'status' })
+    workflowCommand().handler({ agent: { session }, rawInput: 'status' })
     expect(session.ownEvents().length).toBe(before)
   })
 })
@@ -507,7 +507,7 @@ describe('the fixtures this file rests on', () => {
 
   it('names the routed roles the report renders', () => {
     const roles: RoleName[] = ['planner', 'worker', 'verifier', 'supervisor', 'synthesizer']
-    expect(renderReport(completedReport())).toContain('Grok workflow: COMPLETED')
+    expect(renderReport(completedReport())).toContain('workflow workflow: COMPLETED')
     expect(roles.length).toBe(5)
   })
 })

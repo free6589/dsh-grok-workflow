@@ -17,10 +17,10 @@
  *   in both languages, because a translated command is a wrong command.
  * - **The English variant is byte-identical to what the report printed before.**
  *   `src/carryover.ts` parses a rendered report back out of the transcript by its
- *   English signatures (`Grok workflow: STATUS`, `Objective:`, `Confirmed
+ *   English signatures (`workflow workflow: STATUS`, `Objective:`, `Confirmed
  *   evidence:`, …), and `renderReport` therefore defaults to `en`. The Chinese
  *   variant is display text on the tool surface: it is what a caller reads, it is
- *   never appended to a session as a `grok-workflow` report message, so
+ *   never appended to a session as a `dsh-workflow` report message, so
  *   cross-round carry-over keeps reading the one shape it was written for.
  *
  * @see renderReport in `src/report.ts`
@@ -54,7 +54,7 @@ type TaskStatus = 'verified' | 'failed' | 'blocked'
 export interface ReportCopy {
   /* ------------------------------------------------------------- the report -- */
 
-  /** `Grok workflow: COMPLETED` */
+  /** `workflow workflow: COMPLETED` */
   header(status: FinalStatus): string
   /** `Objective: …` */
   objective(text: string): string
@@ -150,7 +150,7 @@ export interface ReportCopy {
     status(text: string): string
     /** `Objective (full): …` */
     objectiveFull(text: string): string
-    /** `Schema: grok-workflow/v1` */
+    /** `Schema: dsh-workflow/v1` */
     schema(text: string): string
     /** `Plan: source=…; tasks=…` */
     plan(text: string): string
@@ -298,7 +298,7 @@ export interface ReportCopy {
 
 /** English: byte-identical to what the report printed before this module existed. */
 const EN: ReportCopy = {
-  header: status => `Grok workflow: ${status.toUpperCase()}`,
+  header: status => `workflow workflow: ${status.toUpperCase()}`,
   objective: text => `Objective: ${text}`,
   plan: (source, tasks, verified) => `Plan: ${source}; ${tasks} task(s); ${verified} verified`,
   waveReason: reason => `Wave reason: ${reason}`,
@@ -432,7 +432,7 @@ const EN: ReportCopy = {
 
 /** Chinese: the interface language this repository ships for. */
 const ZH: ReportCopy = {
-  header: status => `Grok 工作流：${ZH_STATUS[status]}`,
+  header: status => `workflow 工作流：${ZH_STATUS[status]}`,
   objective: text => `目标：${text}`,
   plan: (source, tasks, verified) => `计划：${ZH_PLAN_SOURCE[source]}；共 ${tasks} 个任务；${verified} 个已验证`,
   waveReason: reason => `单线原因：${reason}`,
@@ -664,7 +664,7 @@ export const REPORT_COPY: Record<ReportLang, ReportCopy> = { zh: ZH, en: EN }
  * exists to end.
  */
 export interface ReceiptCopy {
-  /** `Workflow run wfg-3 is still running (12s). Check its result with grok_workflow_status using run_id=wfg-3.` */
+  /** `Workflow run wfg-3 is still running (12s). Check its result with dsh_workflow_status using run_id=wfg-3.` */
   stillRunning(runId: string, elapsed: string, statusTool: string): string
   /** The admission's short form, where the caller already has the status tool. */
   stillRunningShort(runId: string, elapsed: string): string

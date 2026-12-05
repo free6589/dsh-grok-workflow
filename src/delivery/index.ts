@@ -132,7 +132,7 @@ const MAX_LEDGER_CHARS = 8_000
  * and the `attempt:` inside it erased the reader's only explanation.
  */
 const LEDGER_LABELS = [
-  'Grok workflow:',
+  'workflow workflow:',
   'Objective:',
   'Plan:',
   'Failures:',
@@ -1128,7 +1128,7 @@ const LEDGER_TRUNCATED_MARKER = '[output truncated; see the canonical structured
 export function machineLedger(report: WorkflowReport, opts: { guard?: GuardConclusion, inFlight?: number } = {}): string {
   const verified = report.tasks.filter(task => task.status === 'verified').length
   const lines: string[] = [
-    `Grok workflow: ${report.status.toUpperCase()}`,
+    `workflow workflow: ${report.status.toUpperCase()}`,
     `Objective: ${oneLine(report.objective, 300)}`,
     `Plan: ${report.plan.source}; ${report.tasks.length} task(s); ${verified} verified`,
   ]

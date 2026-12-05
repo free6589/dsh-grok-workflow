@@ -70,8 +70,8 @@ interface ExecutableTool {
 class FakeContext {
   readonly effects: (() => Promise<void> | void)[] = []
   readonly toolsByName = new Map<string, ExecutableTool>()
-  get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
-  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
+  get tool(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow_status') }
   readonly engine = new HangingEngine()
   readonly tools = {
     register: (tool: ExecutableTool) => {
@@ -109,7 +109,7 @@ function exec(signal = new AbortController().signal, delegationDepth = 0): Recor
     signal,
     callId: 'call',
     rootCallId: 'call',
-    name: 'grok_workflow',
+    name: 'dsh_workflow',
     token: {},
   }
 }
@@ -263,7 +263,7 @@ describe('timeoutMs tool registration (defineTool field)', () => {
   it('omits timeoutMs on the registered tool when unlimited (0)', () => {
     const ctx = new FakeContext()
     apply(ctx as never, { timeoutMs: 0 })
-    expect(ctx.tool?.name).toBe('grok_workflow')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
     expect(ctx.tool).not.toHaveProperty('timeoutMs')
   })
 
@@ -313,7 +313,7 @@ describe('timeoutMs report parity (args, limits, Deadline line)', () => {
   function canonicalReport(config: ResolvedConfig, timeoutMs: number | undefined): Record<string, unknown> {
     const criteria = ['a works']
     return {
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: OBJECTIVE,
       plan: {

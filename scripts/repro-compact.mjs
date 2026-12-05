@@ -141,7 +141,7 @@ if (keepOrphan) {
     step: 0,
     message: createAssistantMessage({
       content: [{ type: 'text', text: '档位：团队档' }],
-      source: { provider: 'grok-workflow', model: 'workflow-receipt' },
+      source: { provider: 'dsh-workflow', model: 'workflow-receipt' },
     }),
     stream: [],
   }, { surfaceOp: 'append' })

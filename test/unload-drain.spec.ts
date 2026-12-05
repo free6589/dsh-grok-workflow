@@ -178,7 +178,7 @@ describe('the unload drain (bounded, before anything is cancelled)', () => {
     expect(record.drain!.runsSettled).toBe(0)
     // A reader of the log learns the same fact without the record.
     expect(recorder.infos.join('\n')).toContain('subagent call(s) in flight')
-    expect(run.cancel).toHaveBeenCalledWith('grok-workflow plugin unloaded')
+    expect(run.cancel).toHaveBeenCalledWith('dsh-workflow plugin unloaded')
   })
 
   it('stops at the ceiling and says what it had to leave running', async () => {

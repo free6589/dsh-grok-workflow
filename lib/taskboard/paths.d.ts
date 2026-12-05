@@ -8,9 +8,9 @@
  * `checkpointDir`, `src/memory/archive.ts` `archiveDir`):
  *
  * 1. an explicit `dir` from the caller;
- * 2. `GROK_WORKFLOW_TASKBOARD_DIR`, so tests and e2e lanes can redirect the
+ * 2. `DSH_WORKFLOW_TASKBOARD_DIR`, so tests and e2e lanes can redirect the
  *    board without a configuration key and without touching a real `$DSH_HOME`;
- * 3. `$DSH_HOME` (else `~/.dsh`) + `taskboards/grok-workflow`.
+ * 3. `$DSH_HOME` (else `~/.dsh`) + `taskboards/dsh-workflow`.
  *
  * Inside that directory the store is exactly one file, `store.jsonl`: one
  * checksummed JSON line per task row, atomically replaced (hidden `*.tmp`
@@ -21,7 +21,7 @@
 import { type TaskBoard } from './store.js';
 import { type TaskboardOptions } from './types.js';
 /** Environment override for the board directory (tests, e2e, alternate profiles). */
-export declare const TASKBOARD_DIR_ENV: "GROK_WORKFLOW_TASKBOARD_DIR";
+export declare const TASKBOARD_DIR_ENV: "DSH_WORKFLOW_TASKBOARD_DIR";
 /** Caller-supplied location; an explicit `dir` wins over everything else. */
 export interface TaskboardDirectoryOptions {
     dir?: string | undefined;

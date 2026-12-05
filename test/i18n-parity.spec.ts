@@ -34,7 +34,7 @@ function loadBundle(): { dict: Dicts, panel: Dicts } {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (value: unknown) => [value, () => {}],
@@ -44,8 +44,8 @@ function loadBundle(): { dict: Dicts, panel: Dicts } {
   }
   const bundle = registration!.factory(() => react) as Record<string, any>
   return {
-    dict: bundle['GROK_WORKFLOW_DICT'],
-    panel: bundle['GROK_WORKFLOW_PANEL'].DICT,
+    dict: bundle['DSH_WORKFLOW_DICT'],
+    panel: bundle['DSH_WORKFLOW_PANEL'].DICT,
   }
 }
 

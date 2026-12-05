@@ -78,7 +78,7 @@ describe('README documents exactly the configuration surface the code accepts', 
           }
         })
         .filter((doc): doc is Array<{ id?: string; config?: Record<string, unknown> }> => Array.isArray(doc))
-        .flatMap((rows) => rows.filter((row) => row?.id === 'grok-workflow').map((row) => row?.config))
+        .flatMap((rows) => rows.filter((row) => row?.id === 'dsh-workflow').map((row) => row?.config))
         .filter((config): config is Record<string, unknown> => !!config)
       expect(configs.length, `${name} has no config example to check`).toBeGreaterThan(0)
       for (const config of configs) {
@@ -110,8 +110,8 @@ describe('README documents exactly the configuration surface the code accepts', 
 
 /**
  * The settings-page inventory is a promise too. 0.13.35 (M3.3) deleted the mode
- * selector (`auto`/`full`) and `grokDefault` became the default a session reports
- * before `/grok`, so a paragraph that still offers the selector sends the reader
+ * selector (`auto`/`full`) and `workflowDefault` became the default a session reports
+ * before `/workflow`, so a paragraph that still offers the selector sends the reader
  * looking for a control the page does not render.
  */
 describe('both READMEs describe the settings page the bundle renders', () => {
@@ -155,7 +155,7 @@ describe('docs/LOCAL-TESTING.md agrees with the code', () => {
 
   it('pins every packed-artifact name to the package version', () => {
     const version = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version
-    const named = [...local.matchAll(/dsh-grok-workflow-(\d+\.\d+\.\d+)\.tgz/g)].map((match) => match[1] as string)
+    const named = [...local.matchAll(/dsh-workflow-(\d+\.\d+\.\d+)\.tgz/g)].map((match) => match[1] as string)
     expect(named.length, 'LOCAL-TESTING.md no longer names the packed artifact').toBeGreaterThan(0)
     for (const found of named) {
       expect(found, 'LOCAL-TESTING.md names a tarball this release never produced').toBe(version)

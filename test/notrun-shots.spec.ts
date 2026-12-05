@@ -5,7 +5,7 @@
  * 不起 3080。stub React 渲染 bundle 的 ProgressView 断言读数；PNG 由
  * REPORT §A 的命令把同一 bundle 烘成静态 HTML 再经系统 chromium 离线截得。
  * 事件流走录制器真实形状（run-start/agent-start/agent-end/run-end），
- * fold 用 bundle 自己的 GROK_WORKFLOW_PROGRESS.fold。
+ * fold 用 bundle 自己的 DSH_WORKFLOW_PROGRESS.fold。
  *
  * 四态：
  *  A waiting  等你点头（开工按钮）：run-start 后零声明，无 run-end。
@@ -37,7 +37,7 @@ function loadBundle(): any {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const stubReact = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -56,7 +56,7 @@ function loadBundle(): any {
 }
 
 const bundle = loadBundle()
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 /* ---------------- fixtures: recorder-shaped streams (PNG 烘焙见 REPORT §A) ---------------- */
 
@@ -82,7 +82,7 @@ function streamOf(
     at += 1
   }
   if (opts.stopReason !== undefined) records.push(rec('tool-workflow/run-end', { runId: 'r-shot', stopReason: opts.stopReason }, at))
-  const runs = bundle.GROK_WORKFLOW_PROGRESS.fold(records)
+  const runs = bundle.DSH_WORKFLOW_PROGRESS.fold(records)
   expect(runs).toHaveLength(1)
   return runs[0]
 }
@@ -107,9 +107,9 @@ function walk(node: unknown, out: Element[] = []): Element[] {
 
 function readingOf(run: unknown, extra: Record<string, unknown> = {}) {
   const snapshot = { runs: [run], activeRun: run }
-  const page = bundle.GROK_WORKFLOW_PROGRESS.component({
+  const page = bundle.DSH_WORKFLOW_PROGRESS.component({
     t: zh, progressT: zh,
-    useGrokProgress: (s: (v: unknown) => unknown) => s(snapshot),
+    useworkflowProgress: (s: (v: unknown) => unknown) => s(snapshot),
     ...extra,
   })
   const els = walk(page)
@@ -136,7 +136,7 @@ describe('notrun-shots 去重：根下 evidence/ 不再出现（单份在 .rsi�
 describe('NOT_RUN 真快门：四态 PNG + 读数（先红后绿的绿）', () => {
   it('A 等你点头 waiting：胶囊等你点头 + 开工按钮', () => {
     const run = streamOf([])
-    const graph = bundle.GROK_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
+    const graph = bundle.DSH_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
     expect(graph.state).toBe('waiting')
     const r = readingOf(run, { fillDraft: () => true })
     expect(r.chip).toBe('等你点头')
@@ -152,7 +152,7 @@ describe('NOT_RUN 真快门：四态 PNG + 读数（先红后绿的绿）', () =
       [[1, '规划助手', '规划', 'completed'], [2, '执行', '任务 1 · 建表', 'failed']],
       { stopReason: 'cancelled' },
     )
-    const graph = bundle.GROK_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
+    const graph = bundle.DSH_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
     expect(graph.state).toBe('cancelled')
     const r = readingOf(run)
     expect(r.chip).toBe('已取消')
@@ -194,13 +194,13 @@ describe('NOT_RUN 真快门：四态 PNG + 读数（先红后绿的绿）', () =
       expect(rows).toHaveLength(1)
       expect(rows[0].outcome).toBe('skipped')
       // 页面真相：chip 只有五键，无 skipped 胶囊 —— 照实记，不伪造第六态。
-      expect(bundle.GROK_WORKFLOW_DICT['zh']['progress.chip.skipped']).toBeUndefined()
+      expect(bundle.DSH_WORKFLOW_DICT['zh']['progress.chip.skipped']).toBeUndefined()
       // 同页配一张 waiting 图：跳过上报发生在开工前（监工被关掉的那一关）。
       // PNG 烘焙见 REPORT §A（chromium 现场烘）。
       writeFileSync(join(OUT, 'skipped.reading.json'), JSON.stringify({
         verdictOutcome: rows[0].outcome,
         judged: false,
-        chipKeys: Object.keys(bundle.GROK_WORKFLOW_DICT['zh']).filter((k: string) => k.startsWith('progress.chip.')),
+        chipKeys: Object.keys(bundle.DSH_WORKFLOW_DICT['zh']).filter((k: string) => k.startsWith('progress.chip.')),
         note: '页面无 skipped 胶囊；跳过上报只落在台账 verdict 行，不进 chip。',
       }, null, 2))
     } finally {
@@ -215,9 +215,9 @@ describe('NOT_RUN 真快门：四态 PNG + 读数（先红后绿的绿）', () =
     const r = readingOf(run)
     // 进行中：重试分支应带「第 2 遍」字样
     const snapshot = { runs: [run], activeRun: run }
-    const page = bundle.GROK_WORKFLOW_PROGRESS.component({
+    const page = bundle.DSH_WORKFLOW_PROGRESS.component({
       t: zh, progressT: zh,
-      useGrokProgress: (s: (v: unknown) => unknown) => s(snapshot),
+      useworkflowProgress: (s: (v: unknown) => unknown) => s(snapshot),
     })
     const all = texts(page).join(' | ')
     expect(all).toContain('第 2 遍')
@@ -226,7 +226,7 @@ describe('NOT_RUN 真快门：四态 PNG + 读数（先红后绿的绿）', () =
       [[1, '执行', '任务 1 · 建表', 'failed'], [2, '执行（尝试 2）', '任务 1 · 建表', 'failed']],
       { stopReason: 'error' },
     )
-    const g = bundle.GROK_WORKFLOW_PROGRESS.derivePanelGraph(ended, zh)
+    const g = bundle.DSH_WORKFLOW_PROGRESS.derivePanelGraph(ended, zh)
     expect(g.state).toBe('failed')
     const re = readingOf(ended)
     expect(re.chip).toBe('未通过')

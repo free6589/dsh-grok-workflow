@@ -71,10 +71,10 @@ interface PanelGraph {
 }
 
 interface Bundle {
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_PROGRESS: {
     derivePanelGraph: (run: ProgressRun, t?: unknown) => PanelGraph
   }
-  GROK_WORKFLOW_INTERNALS: {
+  DSH_WORKFLOW_INTERNALS: {
     translator: (locale: string) => unknown
   }
 }
@@ -89,7 +89,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (initial: unknown) => [typeof initial === 'function' ? (initial as () => unknown)() : initial, () => {}],
@@ -105,8 +105,8 @@ function loadBundle(): Bundle {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 

@@ -2,7 +2,7 @@
  "description": "用户报告汇总提前亮——真实进度事件序列（截至任务2执行中，无任何汇总/收工记录）",
  "events": [
   {
-   "type": "plugin:grok-workflow/progress/run-start",
+   "type": "plugin:dsh-workflow/progress/run-start",
    "seq": 67,
    "time": 1795926904546,
    "data": {
@@ -12,7 +12,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/plan-announce",
+   "type": "plugin:dsh-workflow/progress/plan-announce",
    "seq": 68,
    "time": 1795926904547,
    "data": {
@@ -31,7 +31,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/guardian-start",
+   "type": "plugin:dsh-workflow/progress/guardian-start",
    "seq": 69,
    "time": 1795926904547,
    "data": {
@@ -42,7 +42,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 70,
    "time": 1795926905090,
    "data": {
@@ -55,7 +55,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 72,
    "time": 1795926905098,
    "data": {
@@ -68,7 +68,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-end",
+   "type": "plugin:dsh-workflow/progress/agent-end",
    "seq": 73,
    "time": 1795926927692,
    "data": {
@@ -79,7 +79,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-end",
+   "type": "plugin:dsh-workflow/progress/agent-end",
    "seq": 74,
    "time": 1795926927695,
    "data": {
@@ -90,7 +90,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 75,
    "time": 1795926928740,
    "data": {
@@ -103,7 +103,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 77,
    "time": 1795926928747,
    "data": {
@@ -116,7 +116,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-end",
+   "type": "plugin:dsh-workflow/progress/agent-end",
    "seq": 78,
    "time": 1795926972152,
    "data": {
@@ -127,7 +127,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-end",
+   "type": "plugin:dsh-workflow/progress/agent-end",
    "seq": 79,
    "time": 1795926972154,
    "data": {
@@ -138,7 +138,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 80,
    "time": 1795926973069,
    "data": {
@@ -151,7 +151,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 82,
    "time": 1795926973078,
    "data": {
@@ -164,7 +164,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-end",
+   "type": "plugin:dsh-workflow/progress/agent-end",
    "seq": 83,
    "time": 1795927011518,
    "data": {
@@ -175,7 +175,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-end",
+   "type": "plugin:dsh-workflow/progress/agent-end",
    "seq": 84,
    "time": 1795927011520,
    "data": {
@@ -186,7 +186,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 85,
    "time": 1795927012363,
    "data": {
@@ -199,7 +199,7 @@
    "ignorable": true
   },
   {
-   "type": "plugin:grok-workflow/progress/agent-start",
+   "type": "plugin:dsh-workflow/progress/agent-start",
    "seq": 87,
    "time": 1795927012370,
    "data": {

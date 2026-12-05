@@ -63,7 +63,7 @@ describe('README version claims match package.json', () => {
 
   it('pins every install example to the current release tag', () => {
     for (const readme of [readmeEn, readmeZh]) {
-      const pins = [...readme.matchAll(/dsh-grok-workflow#(v\d+\.\d+\.\d+)/g)].map((m) => m[1] as string)
+      const pins = [...readme.matchAll(/dsh-workflow#(v\d+\.\d+\.\d+)/g)].map((m) => m[1] as string)
       expect(pins.length).toBeGreaterThanOrEqual(2)
       expect(new Set(pins)).toEqual(new Set([tag]))
     }
