@@ -72,3 +72,5 @@ jobs:
           if [ "${{ steps.build.outcome }}" != "success" ] || [ "${{ steps.ci.outcome }}" != "success" ] || [ "${{ steps.pack.outcome }}" != "success" ]; then
             exit 1
           fi
+
+# rerun: corrected tests and archived historical screenshots
