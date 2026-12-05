@@ -3621,7 +3621,7 @@ describe('client progress tab: the button fills the box instead of sending', () 
     // Three kinds of control, and nothing else: a card with calls opens them, a card that is
     // only a mark still lights its own wires, and the empty figure drops the trace. A
     // finished run has no dock, and the header holds no toggle at all — the monitor's mark
-    // is a square, not a button.
+    // is a indicator, not a button.
     const kinds = controls.map((element) =>
       element.props['data-gw-progress-dock-fill'] === true ? 'dock'
         : element.props['data-gw-progress-pnode-open'] !== undefined ? 'node'
@@ -3654,18 +3654,18 @@ describe('client progress tab: the button fills the box instead of sending', () 
 
 
 /**
- * The Guardian's mark in the header: one square, and nothing to open.
+ * The Guardian's mark in the header: one indicator, and nothing to open.
  *
- * The rule the operator stated (2026-11-29): the monitor is a sharp-cornered square in the
+ * The rule the operator stated (2026-11-29): the monitor is a sharp-cornered indicator in the
  * header's top right whose face is the state colour; no click opens a block, nothing stands
- * under the figure, and the colour is the square's own fill so it never tints the page. The
+ * under the figure, and the colour is the indicator's own fill so it never tints the page. The
  * two meta sentences stay in the header, always visible, where they stood before the mark.
  */
-describe('client progress tab: the Guardian square in the header', () => {
+describe('client progress tab: the Guardian status indicator in the header', () => {
   const progress = bundle.DSH_WORKFLOW_PROGRESS
   const t = translator('zh')
 
-  /** One finished run with a recorded monitor: the header has a square and two sentences. */
+  /** One finished run with a recorded monitor: the header has a indicator and two sentences. */
   function guardedRun(): ProgressRun {
     return {
       runId: 'r-badge',
@@ -3694,58 +3694,60 @@ describe('client progress tab: the Guardian square in the header', () => {
     })
   }
 
-  function squareOf(tree: unknown): Element {
-    const square = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
-    expect(square, 'the header draws no Guardian square').toBeDefined()
-    return square!
+  function indicatorOf(tree: unknown): Element {
+    const indicator = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
+    expect(indicator, 'the header draws no Guardian status indicator').toBeDefined()
+    return indicator!
   }
 
-  it('draws one square, and the square is not a control', () => {
+  it('renders one status indicator, and it is not a control', () => {
     const tree = render(guardedRun()).run()
-    const square = squareOf(tree)
+    const indicator = indicatorOf(tree)
     // A mark, not a button: no type, no click, no expanded state, no tab stop.
-    expect(square.type).toBe('span')
-    expect(square.props['onClick']).toBeUndefined()
-    expect(square.props['aria-expanded']).toBeUndefined()
-    expect(square.props['tabIndex']).toBeUndefined()
+    expect(indicator.type).toBe('span')
+    expect(indicator.props['onClick']).toBeUndefined()
+    expect(indicator.props['aria-expanded']).toBeUndefined()
+    expect(indicator.props['tabIndex']).toBeUndefined()
     // Its face is the monitor's state and its name is the state word: no visible text.
-    expect(square.props['className']).toBe('gw-progress-guardian')
-    expect(square.props['data-state']).toBe('active')
-    expect(square.props['role']).toBe('status')
-    expect(square.props['aria-label']).toBe('Guardian 监控 · 监控中')
-    expect(texts(square)).toEqual([])
+    expect(indicator.props['className']).toBe('gw-progress-guardian')
+    expect(indicator.props['data-state']).toBe('active')
+    expect(indicator.props['role']).toBe('status')
+    expect(indicator.props['aria-label']).toBe('Guardian 监控 · 监控中')
+    expect(texts(indicator)).toEqual([])
     // The liveness budget and the intervention count are the tooltip's business only: the
-    // square itself stays one colour and one size.
-    expect(square.props['title']).toContain('7200 秒')
-    expect(square.props['title']).toContain('0 条处置记录')
+    // indicator itself stays one colour and one size.
+    expect(indicator.props['title']).toContain('7200 秒')
+    expect(indicator.props['title']).toContain('0 条处置记录')
   })
 
-  it('stays a sharp-angled box inside the header, and the colour stays inside it', () => {
-    // 14×14, a zero radius and no border: the face is the box, edge to edge, so the state
-    // colour cannot bleed past the square's four sides.
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 14px/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*height: 14px/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 0/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border: 0/)
-    // A solid semantic token per state — never a colour mixed into the page.
+  it('uses a compact circular marker with a subtle state halo', () => {
+    // The indicator stays compact and inline. Its low-opacity halo uses semantic theme
+    // tokens, with a matching state colour for active, finished and cancelled runs.
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 10px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*height: 10px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 50%/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*box-shadow: 0 0 0 3px color-mix\(in srgb, var\(--dsw-alias-state-idle-primary\) 12%, transparent\)/)
     expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="active"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="active"\] \{[^}]*box-shadow: 0 0 0 3px color-mix\(in srgb, var\(--dsw-alias-state-success-primary\) 14%, transparent\)/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="finished"\] \{[^}]*box-shadow: 0 0 0 3px color-mix\(in srgb, var\(--dsw-alias-state-success-primary\) 10%, transparent\)/)
     expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="cancelled"\] \{[^}]*background: var\(--dsw-alias-state-warn-primary\)/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="cancelled"\] \{[^}]*box-shadow: 0 0 0 3px color-mix\(in srgb, var\(--dsw-alias-state-warn-primary\) 14%, transparent\)/)
     for (const rule of progress.css.split('\n').filter((line) => line.trimStart().startsWith('.gw-progress-guardian'))) {
-      expect(rule).not.toContain('color-mix')
       expect(rule).not.toContain('position: absolute')
       expect(rule).not.toContain('z-index')
+      expect(rule).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     }
-    // It stands in the header, after the chip and before the figure.
+    // It stays in the header, after the chip and before the figure.
     const order = walk(render(guardedRun()).run())
     const indexOf = (test: (element: Element) => boolean) => order.findIndex(test)
     const header = indexOf((element) => element.props['data-gw-progress-bar'] === true)
     const chip = indexOf((element) => element.props['data-gw-progress-chip'] !== undefined)
-    const square = indexOf((element) => element.props['data-gw-progress-guardian'] === true)
+    const indicator = indexOf((element) => element.props['data-gw-progress-guardian'] === true)
     const figure = indexOf((element) => element.props['data-gw-progress-figure'] === true)
     expect(header).toBeGreaterThanOrEqual(0)
-    expect(square).toBeGreaterThan(header)
-    expect(square).toBeGreaterThan(chip)
-    expect(figure).toBeGreaterThan(square)
+    expect(indicator).toBeGreaterThan(header)
+    expect(indicator).toBeGreaterThan(chip)
+    expect(figure).toBeGreaterThan(indicator)
   })
 
   it('keeps the two meta sentences on the page without a toggle', () => {
@@ -3762,7 +3764,7 @@ describe('client progress tab: the Guardian square in the header', () => {
     expect(texts(lines[1]!).join('')).toBe('图上 1 个任务')
   })
 
-  it('draws no square at all when the stream recorded no monitor', () => {
+  it('draws no indicator at all when the stream recorded no monitor', () => {
     const run: ProgressRun = { ...guardedRun() }
     delete run.guardian
     expect(walk(render(run).run()).some((element) => element.props['data-gw-progress-guardian'] === true)).toBe(false)
@@ -3774,10 +3776,10 @@ describe('client progress tab: the Guardian square in the header', () => {
  * The Guardian's mark says only what the monitor recorded, as a colour.
  *
  * The lane's old three-and-a-findings block is retired, so what is pinned here is the
- * square's state and the fact that no intervention is promoted into a task verdict: the
+ * indicator's state and the fact that no intervention is promoted into a task verdict: the
  * monitor's findings are not printed anywhere on the page any more.
  */
-describe('client progress tab: the Guardian square', () => {
+describe('client progress tab: the Guardian status indicator', () => {
   const progress = bundle.DSH_WORKFLOW_PROGRESS
   const t = translator('zh')
 
@@ -3798,13 +3800,13 @@ describe('client progress tab: the Guardian square', () => {
     })
   }
 
-  function squareOf(tree: unknown): Element {
-    const square = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
-    expect(square, 'the page draws no Guardian square').toBeDefined()
-    return square!
+  function indicatorOf(tree: unknown): Element {
+    const indicator = walk(tree).find((element) => element.props['data-gw-progress-guardian'] === true)
+    expect(indicator, 'the page draws no Guardian status indicator').toBeDefined()
+    return indicator!
   }
 
-  it('shows the recorded monitor state as the square, and prints no finding at all', () => {
+  it('shows the recorded monitor state as the indicator, and prints no finding at all', () => {
     const tree = treeOf({
       started: true,
       armed: true,
@@ -3813,21 +3815,22 @@ describe('client progress tab: the Guardian square', () => {
       cancelled: false,
       findings: [{ seq: 3, label: '执行 3', signal: 'timeout', action: 'rescue', reason: 'workflow guardian rescued child with guidance', atMs: 2_000 }],
     })
-    const square = squareOf(tree)
-    expect(square.props['data-state']).toBe('active')
-    expect(square.props['aria-label']).toBe('Guardian 监控 · 监控中')
+    const indicator = indicatorOf(tree)
+    expect(indicator.props['data-state']).toBe('active')
+    expect(indicator.props['aria-label']).toBe('Guardian 监控 · 监控中')
     // No word and no list: a recorded intervention can never be read as a task verdict,
     // because the page does not print interventions.
-    expect(texts(square)).toEqual([])
+    expect(texts(indicator)).toEqual([])
     expect(walk(tree).some((element) => element.props['data-action'] !== undefined)).toBe(false)
     expect(texts(tree).join('\n')).not.toContain('已排队发送恢复指引')
     expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="active"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
-    // The old band's 14px corner radius is gone: right angles only.
-    expect(progress.css).not.toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 14px/)
+    // The compact circular indicator stays small and follows the theme-token shape.
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 10px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 50%/)
   })
 
   it('keeps an observe finding green, and turns amber only for a cancelled run', () => {
-    const observed = squareOf(treeOf({
+    const observed = indicatorOf(treeOf({
       started: true,
       armed: true,
       budgetMs: 300_000,
@@ -3835,10 +3838,10 @@ describe('client progress tab: the Guardian square', () => {
       cancelled: false,
       findings: [{ seq: 3, label: '执行 3', signal: 'timeout', action: 'observe', reason: 'no child session available; left running', atMs: 2_000 }],
     }))
-    // `observe` leaves the run alone, so the square stays the monitoring colour.
+    // `observe` leaves the run alone, so the indicator stays the monitoring colour.
     expect(observed.props['data-state']).toBe('active')
     expect(observed.props['title']).toContain('1 条处置记录')
-    const cancelled = squareOf(treeOf({
+    const cancelled = indicatorOf(treeOf({
       started: true,
       armed: true,
       budgetMs: 300_000,
@@ -3848,7 +3851,7 @@ describe('client progress tab: the Guardian square', () => {
     }))
     expect(cancelled.props['data-state']).toBe('cancelled')
     expect(cancelled.props['aria-label']).toBe('Guardian 监控 · Guardian 已取消本轮')
-    const finished = squareOf(treeOf({
+    const finished = indicatorOf(treeOf({
       started: true,
       armed: true,
       budgetMs: 300_000,
@@ -3857,7 +3860,7 @@ describe('client progress tab: the Guardian square', () => {
       findings: [],
     }))
     expect(finished.props['data-state']).toBe('finished')
-    const disarmed = squareOf(treeOf({
+    const disarmed = indicatorOf(treeOf({
       started: true,
       armed: false,
       budgetMs: 300_000,
@@ -3865,12 +3868,12 @@ describe('client progress tab: the Guardian square', () => {
       cancelled: false,
       findings: [],
     }))
-    // No timeout guard: the square is the page's idle grey, not a coloured claim.
+    // No timeout guard: the indicator is the page's idle grey, not a coloured claim.
     expect(disarmed.props['data-state']).toBe('disarmed')
     expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*background: var\(--dsw-alias-state-idle-primary\)/)
   })
 
-  it('renders no guardian square at all when the session recorded none', () => {
+  it('renders no guardian indicator at all when the session recorded none', () => {
     const tree = treeOf(undefined)
     expect(walk(tree).some((element) => element.props['data-gw-progress-guardian'] === true)).toBe(false)
   })
@@ -4047,12 +4050,12 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     return at === -1 ? '' : progress.css.slice(at)
   }
 
-  it('reads down the page: the header with the Guardian square, the figure, then the dock', () => {
+  it('reads down the page: the header with the Guardian indicator, the figure, then the dock', () => {
     const page = pageOf(withGuardian(runOf(twoTasks)))
     const order = walk(page)
     const at = (hook: string) => order.indexOf(elementOf(page, hook))
     expect(at('data-gw-progress-bar')).toBeGreaterThanOrEqual(0)
-    // The Guardian's square stands inside the header, before the figure: nothing carries the
+    // The Guardian's indicator stands inside the header, before the figure: nothing carries the
     // monitor under the page any more, and no details block stands between them.
     expect(elementsOf(elementOf(page, 'data-gw-progress-bar'), 'data-gw-progress-guardian')).toHaveLength(1)
     expect(elementsOf(page, 'data-gw-progress-details')).toHaveLength(0)
@@ -4089,13 +4092,13 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     expect(elementsOf(plain, 'data-gw-progress-graph')).toHaveLength(1)
   })
 
-  it('draws the guardian as one square, with no tiles and no band under the figure', () => {
+  it('draws one compact Guardian indicator, with no tiles or band under the figure', () => {
     const page = pageOf(withGuardian(runOf(twoTasks)))
-    const square = elementOf(page, 'data-gw-progress-guardian')
-    expect(square.props['className']).toBe('gw-progress-guardian')
+    const indicator = elementOf(page, 'data-gw-progress-guardian')
+    expect(indicator.props['className']).toBe('gw-progress-guardian')
     // No word, no tile, no list: the monitor's mark is the colour and the tooltip.
-    expect(texts(square)).toEqual([])
-    expect(walk(square)).toHaveLength(1)
+    expect(texts(indicator)).toEqual([])
+    expect(walk(indicator)).toHaveLength(1)
     // The band, its grid and its four tiles are retired with their names, so nothing may
     // reintroduce a block under the figure a reader has to scroll past.
     expect(elementsOf(page, 'data-gw-progress-guardian-blocks')).toHaveLength(0)
@@ -4103,9 +4106,9 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     expect(progress.css).not.toContain('gw-progress-guardian-block')
     expect(progress.css).not.toContain('gw-progress-guardian-list')
     expect(progress.css).not.toContain('gw-progress-guardian-empty')
-    // One square, right-angled, sized and coloured by the stylesheet's four rules.
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 14px/)
-    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 0/)
+    // The compact circular marker uses a semantic token and remains in the header.
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 10px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 50%/)
     expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="finished"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
   })
 
