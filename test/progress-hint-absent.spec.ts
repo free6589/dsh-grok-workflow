@@ -82,7 +82,7 @@ let rendering: { index: number, cells: unknown[] } | undefined
 /**
  * Load the bundle the way the host does, with a stub React that calls function components.
  *
- * The progress tab reads no host service: its run facts arrive through `useworkflowProgress`, so
+ * The progress tab reads no host service: its run facts arrive through `useWorkflowProgress`, so
  * the stub only has to be shaped like the hooks the page touches. When `stateful` is true
  * the hook set remembers its cells, because a node's calls only exist after a click and a
  * no-op setter would make every "after the click" assertion a photograph of the tree before
@@ -297,7 +297,7 @@ describe('progress page: the change explanation stays deleted', () => {
     return bundle.DSH_WORKFLOW_PROGRESS.component({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     })
   }
 
@@ -307,7 +307,7 @@ describe('progress page: the change explanation stays deleted', () => {
     const props = {
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
     }
     return () => {
       const before = rendering

@@ -421,7 +421,7 @@ function pageOf(run: ProgressRun | undefined, extra: Record<string, unknown> = {
   return progress.component({
     t: zh,
     progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   })
 }
@@ -433,7 +433,7 @@ function mount(run: ProgressRun, extra: Record<string, unknown> = {}) {
   const props = {
     t: zh,
     progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   }
   return () => {
@@ -1568,7 +1568,7 @@ describe('the dock: one button for a run nobody started, and nothing for a finis
     const props = {
       t: zh,
       progressT: zh,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
       ...extra,
     }
     return () => {

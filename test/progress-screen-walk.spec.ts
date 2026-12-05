@@ -141,7 +141,7 @@ function pageOf(run: any): unknown {
   const snapshot = { runs: [run], activeRun: run }
   return progress.component({
     t: zh, progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
   })
 }
 
@@ -156,7 +156,7 @@ function mount(run: any): () => unknown {
     try {
       return progress.component({
         t: zh, progressT: zh,
-        useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+        useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       })
     } finally {
       g.__walkCells = before

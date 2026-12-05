@@ -4035,7 +4035,7 @@
      */
     function ProgressView(props) {
       const t = guardedTranslator(props.t, typeof props.progressT === 'function' ? props.progressT : translator(FALLBACK_LOCALE))
-      const snapshot = props.useworkflowProgress === undefined ? EMPTY_PROGRESS_SNAPSHOT : props.useworkflowProgress((value) => value)
+      const snapshot = props.useWorkflowProgress === undefined ? EMPTY_PROGRESS_SNAPSHOT : props.useWorkflowProgress((value) => value)
       const run = snapshot === undefined ? undefined : snapshot.activeRun
       // A run the foreign-child bridge opened holds no workflow: the page draws the roster
       // instead of a skeleton nobody walked (2026-11-29, session 22444718).

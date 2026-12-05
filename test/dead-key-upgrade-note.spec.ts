@@ -138,7 +138,7 @@ describe('wave1-05 dead key retirement and upgrade note', () => {
     const page = progress.component({
       t: zh,
       progressT: zh,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
     })
     const branches = hooksOf(page, 'data-gw-progress-pnode').filter((node) => node.props['data-kind'] === 'sub')
     expect(branches.length).toBeGreaterThan(0)

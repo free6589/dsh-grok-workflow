@@ -88,7 +88,7 @@ function textOf(node: unknown): string { return texts(node).join(' ').trim() }
 function mount(run: ProgressRun) {
   const cells: unknown[] = []
   const snapshot = { runs: [run], activeRun: run }
-  const props = { t: zh, progressT: zh, useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot) }
+  const props = { t: zh, progressT: zh, useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot) }
   return () => {
     const before = rendering
     const local = { index: 0, cells }

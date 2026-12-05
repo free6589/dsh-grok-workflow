@@ -2210,7 +2210,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     return progress.component({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -2222,7 +2222,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     return renderProgress({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -3437,7 +3437,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       runs: [{ runId: 'r', name: '', anchorSeq: 0, members: [{ seq: Number.NaN, label: '', childId: '', order: 0 }] }],
       activeRun: { runId: 'r', name: '', anchorSeq: 0, members: [] },
     }
-    const tree = progress.component({ t, progressT: t, useworkflowProgress: (select: (value: unknown) => unknown) => select(broken) })
+    const tree = progress.component({ t, progressT: t, useWorkflowProgress: (select: (value: unknown) => unknown) => select(broken) })
     expect(hooksOf(tree, 'data-gw-progress-chip')).toHaveLength(1)
     // A row it cannot read as a leg keeps the page standing: the seven levels are still the
     // picture, and the row lands in the plan box rather than vanishing.
@@ -3445,7 +3445,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(pageTexts(tree).join('\n')).not.toContain('NaN')
     // The undamaged opposite: no run at all is the empty page, and nothing else.
     const empty = { runs: [], activeRun: undefined }
-    const blank = progress.component({ t, progressT: t, useworkflowProgress: (select: (value: unknown) => unknown) => select(empty) })
+    const blank = progress.component({ t, progressT: t, useWorkflowProgress: (select: (value: unknown) => unknown) => select(empty) })
     expect(hooksOf(blank, 'data-progress-empty')).toHaveLength(1)
     expect(pageTexts(blank)).toEqual([bundle.DSH_WORKFLOW_DICT['zh']!['progress.empty.title']])
   })
@@ -3553,7 +3553,7 @@ describe('client progress tab: the button fills the box instead of sending', () 
 
   function renderWith(props: Record<string, unknown>, run: ProgressRun | undefined) {
     const snapshot = run === undefined ? { runs: [], activeRun: undefined } : { runs: [run], activeRun: run }
-    return renderProgress({ ...props, useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot) })
+    return renderProgress({ ...props, useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot) })
   }
 
   it('writes the confirmation word into the session draft, and calls nothing else', () => {
@@ -3690,7 +3690,7 @@ describe('client progress tab: the Guardian square in the header', () => {
     return renderProgress({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     })
   }
 
@@ -3794,7 +3794,7 @@ describe('client progress tab: the Guardian square', () => {
     return progress.component({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
     })
   }
 
@@ -3976,7 +3976,7 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     return progress.component({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -3987,7 +3987,7 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     return renderProgress({
       t,
       progressT: t,
-      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
