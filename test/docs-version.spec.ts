@@ -22,7 +22,7 @@ const repoFile = (name: string) => readFileSync(new URL(`../${name}`, import.met
 
 const pkg = JSON.parse(repoFile('package.json')) as { version: string }
 const version = pkg.version
-const tag = `v${version}`
+const latestHistoricalTag = 'v0.13.73'
 
 const readmeEn = repoFile('README.md')
 const readmeZh = repoFile('README.zh-CN.md')
@@ -55,7 +55,7 @@ const compareVersions = (a: string, b: string): number => {
 
 describe('README version claims match package.json', () => {
   it('states the package manifest version in English without claiming it is a renamed release', () => {
-    expect(declaredVersion(readmeEn, /The package manifest currently remains at `([^`]+)`/)).toBe(version)
+    expect(declaredVersion(readmeEn, /The package manifest for the first DSH Workflow release declares `([^`]+)`/)).toBe(version)
     expect(readmeEn).toContain('predates this rename')
     expect(readmeEn).toContain('Do not use that tag to install DSH Workflow.')
   })
@@ -81,7 +81,7 @@ describe('README version claims match package.json', () => {
     expect(readmeZh).toContain('不要用这个标签安装 DSH Workflow')
   })
 
-  it('lists published tags in ascending order ending at the current release', () => {
+  it('lists the former-brand releases in ascending order, ending at the last historical tag', () => {
     for (const tags of [
       publishedTags(readmeEn, 'Historical releases (published under the former package name):', 'The unpinned command'),
       publishedTags(readmeZh, '历史发布版本（当时使用旧包名）：', '未固定版本的命令'),
@@ -90,7 +90,7 @@ describe('README version claims match package.json', () => {
       expect(new Set(tags).size).toBe(tags.length)
       const ascending = [...tags].sort(compareVersions)
       expect(tags).toEqual(ascending)
-      expect(tags.at(-1)).toBe(tag)
+      expect(tags.at(-1)).toBe(latestHistoricalTag)
     }
   })
 
