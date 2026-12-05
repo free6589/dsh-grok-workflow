@@ -105,7 +105,7 @@ describe('README version claims match package.json', () => {
 
   it('gives every published tag its own changelog section, newest first', () => {
     const sections = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1] as string)
-    const published = publishedTags(readmeEn, 'Published:', 'The unpinned command').map(numeric)
+    const published = publishedTags(readmeEn, 'Historical releases (published under the former package name):', 'The unpinned command').map(numeric)
     expect(published.length).toBeGreaterThan(10)
     for (const tag of published) expect(sections, `no changelog section for v${tag}`).toContain(tag)
     expect(sections).toEqual([...sections].sort((a, b) => compareVersions(b, a)))
