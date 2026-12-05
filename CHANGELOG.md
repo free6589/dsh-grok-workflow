@@ -5,6 +5,13 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Added / 新增
+
+- **三个会话开关也能从菜单操作 / The three session switches are also available from the menu** — 「自动接着跑」「自迭代」「工作流开关」现在既能从输入框工具条操作，也能从会话菜单操作；两处控制同一组会话设置。 / “Auto-continue”, “Self-iterate” and “Workflow mode” can now be controlled from both the composer toolbar and the session menu; both entry points operate on the same session settings.
+- **正式切换为 DSH Workflow 品牌 / Officially renamed to DSH Workflow** — 插件包名、插件身份与运行时标识统一为 DSH Workflow。旧安装需要按迁移指南切换插件配置、环境变量与本地 checkpoint/taskboard 目录；不要同时启用新旧两份插件。 / The package name, plugin identity and runtime identifiers now use DSH Workflow consistently. Existing installations must follow the migration guide for plugin configuration, environment variables and local checkpoint/taskboard directories; do not enable both old and new plugin entries at once. See `docs/MIGRATING-TO-DSH-WORKFLOW.md`.
+
 - **The repository tracks code only; the local development memory stays local / 仓库只跟踪代码，本地开发记忆留在本机** —
   `.rsi/`, `docs/knowledge/` and `.cache/` left Git tracking: 3,208 files / 103.5 MiB of local development
   memory, run logs, screenshots and caches are kept on disk, ignored by Git, and archived outside the
