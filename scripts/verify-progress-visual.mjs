@@ -260,8 +260,8 @@ function renderHtmlNode(node) {
 const THEME_CSS = [
   '* { box-sizing: border-box; }',
   'html { min-height: 100%; }',
-  'html[data-theme="light"] { color-scheme: light; --dsw-alias-bg-l1:#f4f6fa; --dsw-alias-bg-elevated:#ffffff; --dsw-alias-border-l2:#d9e0e9; --dsw-alias-label-primary:#1e293b; --dsw-alias-label-secondary:#596579; --dsw-alias-label-inverse:#ffffff; --dsw-alias-state-idle-primary:#8894a5; --dsw-alias-state-business-primary:#2767bd; --dsw-alias-state-success-primary:#21824b; --dsw-alias-state-success-tertiary:#dff4e7; --dsw-alias-state-warn-primary:#986400; --dsw-alias-state-warn-tertiary:#fff0c9; --dsw-alias-state-error-primary:#c53743; --dsw-alias-fill-l2:#edf1f6; --dsw-alias-link:#225ca8; --dsw-font-family-sans:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--dsw-alias-bg-l1); color:var(--dsw-alias-label-primary); }',
-  'html[data-theme="dark"] { color-scheme: dark; --dsw-alias-bg-l1:#141923; --dsw-alias-bg-elevated:#202938; --dsw-alias-border-l2:#465164; --dsw-alias-label-primary:#edf2f8; --dsw-alias-label-secondary:#bbc5d4; --dsw-alias-label-inverse:#101722; --dsw-alias-state-idle-primary:#9aa7b9; --dsw-alias-state-business-primary:#80b6ff; --dsw-alias-state-success-primary:#65d397; --dsw-alias-state-success-tertiary:#234b39; --dsw-alias-state-warn-primary:#f0bf62; --dsw-alias-state-warn-tertiary:#57431f; --dsw-alias-state-error-primary:#ff8790; --dsw-alias-fill-l2:#303b4c; --dsw-alias-link:#8fc1ff; --dsw-font-family-sans:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--dsw-alias-bg-l1); color:var(--dsw-alias-label-primary); }',
+  'html[data-theme="light"] { color-scheme: light; --dsw-alias-bg-l1:#f4f6fa; --dsw-alias-bg-elevated:#ffffff; --dsw-alias-border-l2:#d9e0e9; --dsw-alias-label-primary:#1e293b; --dsw-alias-label-secondary:#596579; --dsw-alias-label-inverse:#ffffff; --dsw-alias-state-idle-primary:#8894a5; --dsw-alias-state-business-primary:#2767bd; --dsw-alias-state-success-primary:#21824b; --dsw-alias-state-success-tertiary:#dff4e7; --dsw-alias-state-warn-primary:#986400; --dsw-alias-state-warn-tertiary:#fff0c9; --dsw-alias-state-error-primary:#c53743; --dsw-alias-fill-l2:#edf1f6; --dsw-alias-link:#225ca8; --dsw-font-family-sans:"Noto Sans CJK SC","Noto Sans CJK",system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--dsw-alias-bg-l1); color:var(--dsw-alias-label-primary); }',
+  'html[data-theme="dark"] { color-scheme: dark; --dsw-alias-bg-l1:#141923; --dsw-alias-bg-elevated:#202938; --dsw-alias-border-l2:#465164; --dsw-alias-label-primary:#edf2f8; --dsw-alias-label-secondary:#bbc5d4; --dsw-alias-label-inverse:#101722; --dsw-alias-state-idle-primary:#9aa7b9; --dsw-alias-state-business-primary:#80b6ff; --dsw-alias-state-success-primary:#65d397; --dsw-alias-state-success-tertiary:#234b39; --dsw-alias-state-warn-primary:#f0bf62; --dsw-alias-state-warn-tertiary:#57431f; --dsw-alias-state-error-primary:#ff8790; --dsw-alias-fill-l2:#303b4c; --dsw-alias-link:#8fc1ff; --dsw-font-family-sans:"Noto Sans CJK SC","Noto Sans CJK",system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--dsw-alias-bg-l1); color:var(--dsw-alias-label-primary); }',
   'body { margin:0; min-width:0; padding:16px; background:var(--dsw-alias-bg-l1); color:var(--dsw-alias-label-primary); }',
   '#visual-harness { width:100%; min-width:0; margin:0 auto; }',
 ].join('\n')
@@ -468,7 +468,8 @@ async function inspectPage(devtools, width, expected, scenario) {
     'chip:chip?.getAttribute("data-gw-progress-chip")??null,nodes:boxes.length,bodyText:document.body.innerText.trim().length,' +
     'viewport:window.innerWidth,documentWidth:document.documentElement.scrollWidth,figureClientWidth:figure?.clientWidth??0,' +
     'figureScrollWidth:figure?.scrollWidth??0,sheet:!!document.querySelector("[data-gw-progress-sheet]"),overlaps,' +
-    'pageHeight:document.documentElement.scrollHeight};' +
+    'pageHeight:document.documentElement.scrollHeight,' +
+    'fontFamily:root?getComputedStyle(root).fontFamily:""};' +
     '})()')
   assert.ok(result.root, scenario + ': progress component is blank')
   assert.ok(result.figure && result.graph, scenario + ': workflow figure is missing')
@@ -476,6 +477,7 @@ async function inspectPage(devtools, width, expected, scenario) {
   assert.equal(result.chip, expected, scenario + ': status chip does not match fixture')
   assert.ok(result.nodes >= 5, scenario + ': expected workflow nodes were not rendered')
   assert.ok(result.bodyText > 20, scenario + ': rendered page has too little text')
+  assert.ok(result.fontFamily.includes('Noto Sans CJK SC'), scenario + ': the CJK font fallback was not applied')
   assert.equal(result.viewport, width, scenario + ': browser viewport was not applied')
   assert.ok(result.documentWidth <= width + 1, scenario + ': page has horizontal overflow')
   assert.equal(result.overlaps.length, 0, scenario + ': workflow node cards overlap')
@@ -501,6 +503,7 @@ async function main() {
     browser: browser.version,
     generatedAt: new Date().toISOString(),
     source: 'src/client/index.js (actual plugin browser bundle)',
+    cjkFont: 'Noto Sans CJK SC (installed by CI fonts-noto-cjk package)',
     note: 'Real Chromium layout and screenshots of the plugin component in an isolated host/theme harness; not a live DSH WebUI session.',
     matrix: [],
   }
