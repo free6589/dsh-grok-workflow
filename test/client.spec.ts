@@ -3824,8 +3824,9 @@ describe('client progress tab: the Guardian status indicator', () => {
     expect(walk(tree).some((element) => element.props['data-action'] !== undefined)).toBe(false)
     expect(texts(tree).join('\n')).not.toContain('已排队发送恢复指引')
     expect(progress.css).toMatch(/\.gw-progress-guardian\[data-state="active"\] \{[^}]*background: var\(--dsw-alias-state-success-primary\)/)
-    // The retired oversized badge treatment stays absent.
-    expect(progress.css).not.toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 14px/)
+    // The compact circular indicator stays small and follows the theme-token shape.
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*width: 10px/)
+    expect(progress.css).toMatch(/\.gw-progress-guardian \{[^}]*border-radius: 50%/)
   })
 
   it('keeps an observe finding green, and turns amber only for a cancelled run', () => {
