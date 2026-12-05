@@ -115,7 +115,7 @@ function clientEventTypes(): readonly string[] {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (value: unknown) => [value, () => {}],
@@ -125,8 +125,8 @@ function clientEventTypes(): readonly string[] {
     useSyncExternalStore: () => undefined,
   }
   const bundle = registration!.factory(() => react) as Record<string, any>
-  const progress = bundle['GROK_WORKFLOW_PROGRESS']
-  expect(progress, 'the bundle must export GROK_WORKFLOW_PROGRESS').toBeDefined()
+  const progress = bundle['DSH_WORKFLOW_PROGRESS']
+  expect(progress, 'the bundle must export DSH_WORKFLOW_PROGRESS').toBeDefined()
   // The bundle re-exports the constant under the progress bundle's own key (`eventTypes`);
   // the name it is declared with is the name this guard compares against.
   const shipped = progress.eventTypes
@@ -164,18 +164,18 @@ describe('progress tab: the event contract', () => {
     ])
     // Each entry is the new plugin-record name: the old `tool-workflow/*` channel
     // polluted the session log and the harness refused to open it.
-    expect(PROGRESS_RUN_START).toBe('plugin:grok-workflow/progress/run-start')
-    expect(PROGRESS_SUMMARY_FINAL_EVENT_TYPE).toBe('plugin:grok-workflow/progress/summary-final')
-    expect(PROGRESS_SUMMARY_REJECTED_EVENT_TYPE).toBe('plugin:grok-workflow/progress/summary-rejected')
-    expect(PROGRESS_GUARDIAN_END).toBe('plugin:grok-workflow/progress/guardian-end')
+    expect(PROGRESS_RUN_START).toBe('plugin:dsh-workflow/progress/run-start')
+    expect(PROGRESS_SUMMARY_FINAL_EVENT_TYPE).toBe('plugin:dsh-workflow/progress/summary-final')
+    expect(PROGRESS_SUMMARY_REJECTED_EVENT_TYPE).toBe('plugin:dsh-workflow/progress/summary-rejected')
+    expect(PROGRESS_GUARDIAN_END).toBe('plugin:dsh-workflow/progress/guardian-end')
     // The optional detail payload is not a lifecycle event: it can add field
     // values to a node but must never decide a state.
     expect(PROGRESS_DETAIL_EVENT_TYPE).toBe('tool-workflow/stage-detail')
     expect((PROGRESS_EVENT_TYPES as readonly string[]).includes(PROGRESS_DETAIL_EVENT_TYPE)).toBe(false)
     // Both names are registered identities: a duplicate would collide with another
     // plugin, so they carry this plugin's own prefix instead of a generic word.
-    expect(PROGRESS_VIEW_TARGET).toBe('grok-progress')
-    expect(PROGRESS_NODE_KIND.startsWith('grok-progress')).toBe(true)
+    expect(PROGRESS_VIEW_TARGET).toBe('dsh-workflow-progress')
+    expect(PROGRESS_NODE_KIND.startsWith('dsh-workflow-progress')).toBe(true)
     // The spine is this engine's own phase order, not a delivery template of our own:
     // plan/execute/verify/synthesize are the headers `src/naming.ts` emits, and the
     // plan tasks land in between (they are appended as extra nodes).
@@ -193,7 +193,7 @@ describe('progress tab: the event contract', () => {
     // one is what the host routes by, and an event present in only one of them either never
     // arrives (routed away) or arrives and is ignored (folded away). Both failures are
     // silent on screen, which is why this guard is a red test instead of a comment.
-    expect(shipped, `两份同名常量必须逐条相等，加事件要两边一起加 — src/progress-tab.ts PROGRESS_EVENT_TYPES = [${typed.join(', ')}]，src/client/index.js PROGRESS_EVENT_TYPES (GROK_WORKFLOW_PROGRESS.eventTypes) = [${shipped.join(', ')}]`)
+    expect(shipped, `两份同名常量必须逐条相等，加事件要两边一起加 — src/progress-tab.ts PROGRESS_EVENT_TYPES = [${typed.join(', ')}]，src/client/index.js PROGRESS_EVENT_TYPES (DSH_WORKFLOW_PROGRESS.eventTypes) = [${shipped.join(', ')}]`)
       .toEqual(typed)
   })
 
@@ -774,7 +774,7 @@ describe('progress tab: the plan a run announces', () => {
 })
 
 describe('progress tab: the detail provenance ladder', () => {
-  const block = ['```grok-coordination', JSON.stringify({
+  const block = ['```dsh-workflow-coordination', JSON.stringify({
     changes: ['src/progress-tab.ts', 'src/client/index.js'],
     testsRun: ['npx vitest run test/progress-tab.spec.ts'],
     results: '2 files changed; tests pass',
@@ -856,7 +856,7 @@ describe('progress tab: the detail provenance ladder', () => {
     // One label is not a report, and a sentence that mentions a label is not one either.
     expect(parseCoordinationBlock('NEXT_ACTION: 继续')).toBeUndefined()
     expect(parseCoordinationBlock('CHANGES: a.ts; result: ok')).toBeUndefined()
-    expect(parseCoordinationBlock('```grok-coordination\nnot json\n```')).toBeUndefined()
+    expect(parseCoordinationBlock('```dsh-workflow-coordination\nnot json\n```')).toBeUndefined()
     expect(parseCoordinationBlock(undefined)).toBeUndefined()
   })
 
@@ -872,7 +872,7 @@ describe('progress tab: the detail provenance ladder', () => {
   })
 
   it('normalizes lists and numbers without inventing a value for an empty one', () => {
-    const body = ['```grok-coordination', JSON.stringify({ changes: ['a', 'b'], blockers: [], testsRun: 3 }), '```'].join('\n')
+    const body = ['```dsh-workflow-coordination', JSON.stringify({ changes: ['a', 'b'], blockers: [], testsRun: 3 }), '```'].join('\n')
     const fields = parseCoordinationBlock(body)?.fields
     expect(fields?.changes).toBe('a · b')
     expect(fields?.testsRun).toBe('3')

@@ -71,13 +71,13 @@ function userMessage(text: string, kind = 'user'): UserMessage {
   return createUserMessage(input) as UserMessage
 }
 
-function grokOn(session: Session, turn = 1): void {
-  const record ={ v: 1 as const, enabled: true, turn, setBy: 'command:/grok', workflowMode: 'full' as const }
+function workflowOn(session: Session, turn = 1): void {
+  const record ={ v: 1 as const, enabled: true, turn, setBy: 'command:/workflow', workflowMode: 'full' as const }
   expect(setMode(session, record).ok).toBe(true)
 }
 
-function grokOff(session: Session, turn = 1): void {
-  const record ={ v: 1 as const, enabled: false, turn, setBy: 'command:/grok off' }
+function workflowOff(session: Session, turn = 1): void {
+  const record ={ v: 1 as const, enabled: false, turn, setBy: 'command:/workflow off' }
   expect(setMode(session, record).ok).toBe(true)
 }
 
@@ -125,7 +125,7 @@ async function mount(options: { toolName?: string } = {}): Promise<Context> {
     },
   } as never, {} as never)
   apply(ctx as never, {
-    grokDefault: 'on',
+    workflowDefault: 'on',
     ...options.toolName === undefined ? {} : { toolName: options.toolName },
   } as never)
   contexts.push(ctx)
@@ -153,7 +153,7 @@ async function promptFor(ctx: Context, session: Session): Promise<string> {
 
 describe('the rule block carries the three checks and the named forbidden list', () => {
   it('asks the operator three questions, in order, in Chinese', () => {
-    const text = houseRuleTextZh('grok_workflow')
+    const text = houseRuleTextZh('dsh_workflow')
     expect(text).toContain('动不动东西')
     expect(text).toContain('超不超过一步')
     expect(text).toContain('要不要验收')
@@ -162,7 +162,7 @@ describe('the rule block carries the three checks and the named forbidden list',
   })
 
   it('routes all three answers and names the forbidden roads', () => {
-    const text = houseRuleTextZh('grok_workflow')
+    const text = houseRuleTextZh('dsh_workflow')
     expect(text).toContain('后台跑')
     expect(text).toContain('直接聊')
     expect(text).toContain('拿不准')
@@ -173,14 +173,14 @@ describe('the rule block carries the three checks and the named forbidden list',
 
   it('names the live tool rather than a hard-coded one', () => {
     expect(houseRuleTextZh('my_tool')).toContain('my_tool')
-    expect(houseRuleTextZh('my_tool')).not.toContain('grok_workflow')
+    expect(houseRuleTextZh('my_tool')).not.toContain('dsh_workflow')
     expect(houseRuleTextEn('my_tool')).toContain('my_tool')
     expect(houseRuleText('my_tool', 'zh')).toBe(houseRuleTextZh('my_tool'))
     expect(houseRuleText('my_tool', 'en')).toBe(houseRuleTextEn('my_tool'))
   })
 
   it('carries the same three checks in English', () => {
-    const text = houseRuleTextEn('grok_workflow')
+    const text = houseRuleTextEn('dsh_workflow')
     expect(text).toContain('touch things')
     expect(text).toContain('more than one step')
     expect(text).toContain('need acceptance')
@@ -196,9 +196,9 @@ describe('the switch is the session own mode record', () => {
   it('answers on only for an explicit per-session enable, never the deployment default', () => {
     const session = headed('sess-toggle')
     expect(houseRulesOn(session)).toBe(false)
-    grokOn(session)
+    workflowOn(session)
     expect(houseRulesOn(session)).toBe(true)
-    grokOff(session, 2)
+    workflowOff(session, 2)
     expect(houseRulesOn(session)).toBe(false)
     expect(houseRulesOn(undefined)).toBe(false)
   })
@@ -209,21 +209,21 @@ describe('the switch is the session own mode record', () => {
 describe('the rule is policy, decided per assembly and never written into a message', () => {
   it('renders the block for an enabled session and nothing for an off or absent one', () => {
     const on = headed('sess-rule-on')
-    grokOn(on)
-    expect(houseRuleSectionText(on, 'grok_workflow', 'zh')).toContain('动不动东西')
+    workflowOn(on)
+    expect(houseRuleSectionText(on, 'dsh_workflow', 'zh')).toContain('动不动东西')
 
     const off = headed('sess-rule-off')
-    grokOff(off)
-    expect(houseRuleSectionText(off, 'grok_workflow', 'zh')).toBe('')
+    workflowOff(off)
+    expect(houseRuleSectionText(off, 'dsh_workflow', 'zh')).toBe('')
 
-    expect(houseRuleSectionText(headed('sess-rule-none'), 'grok_workflow', 'zh')).toBe('')
-    expect(houseRuleSectionText(undefined, 'grok_workflow', 'zh')).toBe('')
+    expect(houseRuleSectionText(headed('sess-rule-none'), 'dsh_workflow', 'zh')).toBe('')
+    expect(houseRuleSectionText(undefined, 'dsh_workflow', 'zh')).toBe('')
   })
 
   it('keeps the rule out of a delegated child, whose prompt is its parent task text', () => {
     const child = childSession()
-    grokOn(child)
-    expect(houseRuleSectionText(child, 'grok_workflow', 'zh')).toBe('')
+    workflowOn(child)
+    expect(houseRuleSectionText(child, 'dsh_workflow', 'zh')).toBe('')
   })
 
   it('registers one named prompt section and nothing on the pre-step chain', async () => {
@@ -243,7 +243,7 @@ describe('the operator message reaches the model and the log exactly as it was s
   it('hands back the identical message, with no block appended and no copy made', async () => {
     const ctx = await mount()
     const session = headed('sess-msg-on')
-    grokOn(session)
+    workflowOn(session)
     const original = userMessage('帮我把登录改好')
     const proposed = { kind: 'enter' as const, messages: [original] }
 
@@ -264,7 +264,7 @@ describe('the operator message reaches the model and the log exactly as it was s
   it('does the same with the switch off, and for a turn that also asks for a team', async () => {
     const ctx = await mount()
     const off = headed('sess-msg-off')
-    grokOff(off)
+    workflowOff(off)
     const plain = userMessage('随便聊聊')
     const first = await dispatch(ctx, new FakeAgent(off), [plain])
     expect(first.kind).toBe('enter')
@@ -276,7 +276,7 @@ describe('the operator message reaches the model and the log exactly as it was s
     // The forced-team route still appends its own instruction (it is a different feature
     // and its contract is documented), and the house rule adds nothing on top of it.
     const on = headed('sess-msg-team')
-    grokOn(on)
+    workflowOn(on)
     const team = userMessage('开团，把登录改好')
     const second = await dispatch(ctx, new FakeAgent(on), [team])
     expect(second.kind).toBe('enter')
@@ -290,7 +290,7 @@ describe('the operator message reaches the model and the log exactly as it was s
     // read the row back" — with the switch on it must be the one block the user typed.
     const ctx = await mount()
     const session = headed('sess-archive-on')
-    grokOn(session)
+    workflowOn(session)
     const original = userMessage('把登录改好，然后发版')
     const decision = await dispatch(ctx, new FakeAgent(session), [original])
     expect(decision.kind).toBe('enter')
@@ -309,13 +309,13 @@ describe('the operator message reaches the model and the log exactly as it was s
   it('still gets the rule in front of the model, through the system prompt', async () => {
     const ctx = await mount()
     const session = headed('sess-prompt-on')
-    grokOn(session)
+    workflowOn(session)
     const prompt = await promptFor(ctx, session)
     expect(prompt).toContain('动不动东西')
-    expect(prompt).toContain('grok_workflow')
+    expect(prompt).toContain('dsh_workflow')
 
     const off = headed('sess-prompt-off')
-    grokOff(off)
+    workflowOff(off)
     expect(await promptFor(ctx, off)).not.toContain('动不动东西')
 
     const untouched = headed('sess-prompt-none')
@@ -327,10 +327,10 @@ describe('the operator message reaches the model and the log exactly as it was s
   it('names the live tool name in the rule', async () => {
     const ctx = await mount({ toolName: 'my_flow' })
     const session = headed('sess-prompt-rename')
-    grokOn(session)
+    workflowOn(session)
     const prompt = await promptFor(ctx, session)
     expect(prompt).toContain('my_flow')
-    expect(prompt).not.toContain('grok_workflow')
+    expect(prompt).not.toContain('dsh_workflow')
   })
 })
 
@@ -343,7 +343,7 @@ describe('a broken read never takes the turn down', () => {
     await ctx.plugin(SystemPrompt)
     contexts.push(ctx)
     const session = headed('sess-broken')
-    grokOn(session)
+    workflowOn(session)
     // A session whose record read throws stands in for a detached or corrupt log.
     Object.assign(session, {
       ownEvents: () => { throw new Error('session log unavailable') },

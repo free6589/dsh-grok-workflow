@@ -1,7 +1,7 @@
 /**
  * The foreign-child bridge: other entrances' subagents, translated into progress rows.
  *
- * The progress page reads one thing only — the `plugin:grok-workflow/progress/*` records
+ * The progress page reads one thing only — the `plugin:dsh-workflow/progress/*` records
  * this plugin's recorder writes (`src/records.ts`). A child the engine opened is paired
  * with `agent-start`/`agent-end` by the engine's own events, so the page draws it. A child
  * opened by another entrance has none of that: the `subagent` tool, an agent team, a
@@ -35,7 +35,7 @@
  * the record stays small and the page resolves the bytes through the session's own
  * attachment authorization — the same call the chat's image rows use.
  *
- * @module dsh-grok-workflow/external
+ * @module dsh-workflow/external
  */
 import type { WorkflowAgentOutcome, WorkflowStopReason } from '@deepseek-ai/dsh-workflow';
 import type { ProgressImageRef } from './records.js';

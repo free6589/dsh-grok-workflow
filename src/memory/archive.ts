@@ -31,7 +31,7 @@
  *    live session, no plugin state, no engine. That is what makes the archive
  *    answerable from a process that was started afterwards.
  *
- * @module dsh-grok-workflow/memory/archive
+ * @module dsh-workflow/memory/archive
  */
 
 import { closeSync, mkdirSync, openSync, readSync, statSync, writeSync } from 'node:fs'
@@ -152,11 +152,11 @@ export interface ArchiveAppendResult {
  */
 export function archiveDir(options: ArchiveOptions = {}): string {
   if (options.dir !== undefined && options.dir.trim() !== '') return options.dir
-  const override = process.env.GROK_WORKFLOW_MEMORY_DIR
+  const override = process.env.DSH_WORKFLOW_MEMORY_DIR
   if (override !== undefined && override.trim() !== '') return override
   const home = process.env.DSH_HOME
   const base = home !== undefined && home.trim() !== '' ? home : join(homedir(), '.dsh')
-  return join(base, 'memory', 'grok-workflow')
+  return join(base, 'memory', 'dsh-workflow')
 }
 
 /** The append-only JSONL file this module owns. */

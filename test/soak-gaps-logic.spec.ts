@@ -147,9 +147,9 @@ interface PanelGraph {
 }
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, Dict>
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_DICT: Record<string, Dict>
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     derivePanelGraph: (run: ProgressRun, t?: Translator) => PanelGraph
   }
@@ -170,7 +170,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -248,8 +248,8 @@ function attr(element: Element, name: string): string | undefined {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 
@@ -329,7 +329,7 @@ function pageOf(run: ProgressRun): unknown {
   return progress.component({
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
   })
 }
 
@@ -403,7 +403,7 @@ describe('四胶囊：等你点头 / 已取消 / 出错 / 未通过', () => {
     const page = pageOf(errorRun())
     expect(textOf(hookOf(page, 'data-gw-progress-chip'))).toBe('未通过')
     expect(attr(hookOf(page, 'data-gw-progress-chip'), 'data-state')).toBe('failed')
-    expect('progress.chip.error' in bundle.GROK_WORKFLOW_DICT['zh']!).toBe(false)
+    expect('progress.chip.error' in bundle.DSH_WORKFLOW_DICT['zh']!).toBe(false)
     expect(graph.stuck).toBeUndefined()
   })
 })

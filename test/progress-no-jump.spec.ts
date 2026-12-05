@@ -48,9 +48,9 @@ interface ProgressRun {
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, unknown>
-  GROK_WORKFLOW_INTERNALS:{ translator: (locale: string) => Translator }
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_DICT: Record<string, unknown>
+  DSH_WORKFLOW_INTERNALS:{ translator: (locale: string) => Translator }
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     css: string
   }
@@ -76,7 +76,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element ={ type, props: props ?? {}, children: children.flat(Infinity) as unknown[] } as Element & {
@@ -166,8 +166,8 @@ function hookOf(tree: unknown, name: string): Element {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 const BASE = Date.parse('2026-11-29T08:00:00+08:00')
 
@@ -211,7 +211,7 @@ function mount(run: ProgressRun) {
   const props = {
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
   }
   return () => {
     const store: Cells ={ index: 0, cells, deps, effects: [] }

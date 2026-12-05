@@ -1,7 +1,7 @@
-// Browser half of dsh-grok-workflow: the Settings → Plugins → "Grok workflow" page.
+// Browser half of dsh-workflow: the Settings → Plugins → "DSH Workflow" page.
 //
 // Why this file exists at all (measured, t32): the Host serves this plugin's
-// namespace (`settings/describe` → ns "grok-workflow", autoGenerate: true, 16 volatile
+// namespace (`settings/describe` → ns "dsh-workflow", autoGenerate: true, 16 volatile
 // top-level keys out of 18 accepted — `toolName` and `configVersion` are plain, so the
 // runtime projection drops them) but the stock web client renders *no* page for a namespace on its own. Every
 // feature ships a client bundle that registers a `plugins.item` tab and is kept alive by
@@ -22,7 +22,7 @@
 // every visible string goes through `t(key)`, and raw field keys are never shown
 // (they survive only as `data-field` DOM attributes for tests).
 window.__ModuleLoader__.load({
-  id: 'dsh-grok-workflow',
+  id: 'dsh-workflow',
   factory: (require) => {
     const module = { exports: {} }
     const exports = module.exports
@@ -30,7 +30,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const { useState, useEffect, useMemo, useRef, useSyncExternalStore } = React
 
-    const NS = 'grok-workflow'
+    const NS = 'dsh-workflow'
 
     // T5 simplified surface (user mock settings-simple-mock.html): the page shows
     // only the switches the mock carries — total switch, auto/full mode, the five
@@ -113,8 +113,8 @@ window.__ModuleLoader__.load({
 
     const FIELDS = [
       // Total switch (mock “总开关”): `off` means normal chat until the session
-      // turns grok mode on; the session toggle overrides this default.
-      { key: 'grokDefault', group: 'mode', kind: 'enum', options: ['off', 'on'], def: 'off' },
+      // turns workflow mode on; the session toggle overrides this default.
+      { key: 'workflowDefault', group: 'mode', kind: 'enum', options: ['off', 'on'], def: 'off' },
       // The two advanced numbers (mock “高级”): documented engine-hook limits.
       // Bounds mirror HARD_LIMITS.maxConcurrency / maxTasks (100) and
       // DEFAULT_MAX_CONCURRENCY / DEFAULT_MAX_TASKS (10); test/client.spec.ts
@@ -190,7 +190,7 @@ window.__ModuleLoader__.load({
       'instantReceipt', 'humanSummary', 'showDiagnostics', 'historyTurns', 'historyChars',
       'maxQueuedMessages', 'maxRetries', 'maxActiveRuns', 'maxActiveRunsTotal',
       'subagentProvider', 'switchOn', 'recordRuns', 'recordLimit', 'showProgress',
-      'mode', 'legacyGate',
+      'mode', 'grokDefault', 'legacyGate',
     ]
     // Per-route in-flight ceiling: blank means unlimited. Mirrors
     // HARD_LIMITS.routeInFlight in src/config.ts; test/client.spec.ts pins the parity.
@@ -212,7 +212,7 @@ window.__ModuleLoader__.load({
      */
     const PLUGIN_VERSION = '0.13.73'
     const UPDATE_LATEST = '0.13.73'
-    const UPDATE_COMMAND = 'dsh plugin --profile <profile> add github:free6589/dsh-grok-workflow#v' + UPDATE_LATEST
+    const UPDATE_COMMAND = 'dsh plugin --profile <profile> add github:free6589/dsh-workflow#v' + UPDATE_LATEST
     /**
      * Whether the shipped version is the newest known release.
      *

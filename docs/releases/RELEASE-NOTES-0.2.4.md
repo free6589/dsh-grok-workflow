@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.4 — release notes
+# DSH Workflow for DSH 0.2.4 — release notes
 
 **Status: draft.** The `v0.2.4` tag and its GitHub Release are created by the release operator
 **after** the final acceptance pass, following [the release guide](../RELEASING.md). The text the
@@ -9,16 +9,16 @@ release workflow publishes is the bilingual `## [0.2.4] - 2026-11-01` section of
 
 `0.2.4` is the **opt-in** release: the workflow no longer hijacks every message. A session starts
 as plain chat and only runs the plan→execute→verify→report workflow after you turn it on with
-`/grok` for that session (PR #27). Default is **off** (`grokDefault: 'off'`).
+`/workflow` for that session (PR #27). Default is **off** (`workflowDefault: 'off'`).
 
 On top of the switch: the progress panel groups by task instead of by role (PR #24), the
 workflow objective limit is 32,000 characters (PR #25), the planner-failure fallback is sharded
 instead of dropped (PR #26), and the Issue #22 Phase 1 dialogue-reliability fixes ship in this
 version (PR #23, reviewed).
 
-`0.2.4` 是**选择加入**版本：工作流不再拦截每条消息。会话默认是普通聊天，用 `/grok`
+`0.2.4` 是**选择加入**版本：工作流不再拦截每条消息。会话默认是普通聊天，用 `/workflow`
 为该会话显式开启后才走 规划→执行→验证→汇报 的完整流程（PR #27）。默认**关**
-（`grokDefault: 'off'`）。
+（`workflowDefault: 'off'`）。
 
 开关之外：进度面板改为按任务分组（PR #24）、工作流目标上限提到 32,000 字符（PR #25）、
 规划失败回退改为分片不再丢弃（PR #26）、Issue #22 Phase 1 对话可靠性修复随本版发布
@@ -27,28 +27,28 @@ version (PR #23, reviewed).
 ## The default-behaviour change, stated plainly
 
 A fresh install of `0.2.4` does **not** run the workflow for every message. Sessions start as
-plain chat until `/grok` turns the workflow on for that session; `/grok off` turns it back off.
+plain chat until `/workflow` turns the workflow on for that session; `/workflow off` turns it back off.
 The toggle is per-session, durable across restart / resume / fork, and recorded in the session
-log. `/grok` appears in interactive UIs (Web / CLI); headless and ACP surfaces have no command
-menu and follow `grokDefault`.
+log. `/workflow` appears in interactive UIs (Web / CLI); headless and ACP surfaces have no command
+menu and follow `workflowDefault`.
 
-Deployments that want the previous always-on posture set `grokDefault: 'on'`. A config-level
-`grokDefault: 'on'` still respects `mode`, so a deployment can choose triage; an explicit
-`/grok` records `workflowMode: 'full'` on the session and the gate honours it even under
+Deployments that want the previous always-on posture set `workflowDefault: 'on'`. A config-level
+`workflowDefault: 'on'` still respects `mode`, so a deployment can choose triage; an explicit
+`/workflow` records `workflowMode: 'full'` on the session and the gate honours it even under
 `mode: triage`.
 
-新装 `0.2.4` **不会**对每条消息跑工作流。会话默认是普通聊天，用 `/grok`
-为该会话显式开启，`/grok off` 关回。开关按会话、挺过重启 / 恢复 /
-分身、记在会话日志里。`/grok` 在有命令面的界面（Web / CLI）可用；headless / ACP
-无命令菜单，跟随 `grokDefault`。
+新装 `0.2.4` **不会**对每条消息跑工作流。会话默认是普通聊天，用 `/workflow`
+为该会话显式开启，`/workflow off` 关回。开关按会话、挺过重启 / 恢复 /
+分身、记在会话日志里。`/workflow` 在有命令面的界面（Web / CLI）可用；headless / ACP
+无命令菜单，跟随 `workflowDefault`。
 
-需要以前常开姿态的部署请设 `grokDefault: 'on'`。配置级 `grokDefault: 'on'`
-仍尊重 `mode`，部署方仍可选分诊；显式 `/grok` 会在会话里记 `workflowMode: 'full'`，
+需要以前常开姿态的部署请设 `workflowDefault: 'on'`。配置级 `workflowDefault: 'on'`
+仍尊重 `mode`，部署方仍可选分诊；显式 `/workflow` 会在会话里记 `workflowMode: 'full'`，
 即使在 `mode: triage` 下闸门也照此执行完整流程。
 
 ## Also in this release
 
-- **Objective limit 32,000 characters (PR #25).** The gate and the direct `grok_workflow` tool
+- **Objective limit 32,000 characters (PR #25).** The gate and the direct `dsh_workflow` tool
   used to refuse any objective over 4,000 characters; the limit is now 32,000
   (`TASK_LIMITS.objectiveChars`). Per-task bounds are unchanged. The 4,001–32,000 range was the
   exact window where the planner-failure fallback was re-rejected; it is now covered by the
@@ -96,15 +96,15 @@ Deployments that want the previous always-on posture set `grokDefault: 'on'`. A 
 
 - `npm run ci` — typecheck, oxlint (0 warnings / 0 errors), build, `lib/` consistency, tests.
 - Real-GUI verification on an isolated instance (VALIDATION Round 15): default plain chat →
-  `/grok` full run → `/grok off` back to plain chat, plus settings-card render / save /
+  `/workflow` full run → `/workflow off` back to plain chat, plus settings-card render / save /
   persist / take-effect-on-new-session. Evidence paths are recorded in the validation log
   (`.workflow-artifacts/gui-verify/`, not committed).
 
 ## Install
 
 ```bash
-dsh plugin add dsh-grok-workflow@0.2.4
+dsh plugin add dsh-workflow@0.2.4
 ```
 
 Nothing else changes about delivery: the answer still arrives inside the same turn by default,
-and sessions start as plain chat until `/grok` opts in.
+and sessions start as plain chat until `/workflow` opts in.

@@ -29,7 +29,7 @@
  * unexpected shape and a log with no failure at all all answer `undefined`, which
  * the caller reports as "the cause was not recorded" rather than guessing.
  *
- * @module dsh-grok-workflow/child-evidence
+ * @module dsh-workflow/child-evidence
  */
 
 /** The provider's own failure facts, as the child's log recorded them. */

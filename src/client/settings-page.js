@@ -1,7 +1,7 @@
     /**
      * Locate this plugin's settings namespace in the Host mirror.
      *
-     * The namespace name is the Loader row id: `grok-workflow` in the shipped
+     * The namespace name is the Loader row id: `dsh-workflow` in the shipped
      * composition, but *whatever the profile patch calls the row*. A renamed row
      * moves the namespace, and a page bound to the literal string would silently
      * vanish (t34 residual risk). Identification is therefore layered like the
@@ -598,13 +598,13 @@
 
     /**
      * The live one-line status under the intro, derived from the current draft:
-     * the value a session with no `/grok` record reports. It is a default, not a
+     * the value a session with no `/workflow` record reports. It is a default, not a
      * router — admitting a reviewed block stays the session's own record's job.
      * It follows the draft in real time and is never saved.
      */
     function StatusLine(props) {
       const { draft, t } = props
-      const on = draft.grokDefault === 'on'
+      const on = draft.workflowDefault === 'on'
       const key = on ? 'status.on' : 'status.off'
       const detailKey = `${key}.detail`
       const dot = on ? STATUS_COLOR.done : STATUS_COLOR.pending
@@ -618,7 +618,7 @@
         h('span', { style: { marginLeft: '8px', opacity: 0.75, fontSize: '12px' } }, t(detailKey)))
     }
 
-    function GrokWorkflowPage(props) {
+    function WorkflowPage(props) {
       // `t` is the framework's locale seat when the registration declared `locale: NS`
       // (it re-derives on every locale revision), and the bundle's own translator when the
       // composition has no locale plugin. Either way the guard below refuses to render a
@@ -808,24 +808,24 @@
         })
       }
 
-      return h('div', { style: styles.page, 'data-page': 'grok-workflow' },
+      return h('div', { style: styles.page, 'data-page': 'dsh-workflow' },
         h(PageStyle, null),
         h('div', null,
           h('h2', { style: styles.title }, t('card.title')),
           h('p', { style: { ...styles.hint, margin: '0 0 12px', fontSize: '13px' } }, t('page.intro')),
           h(StatusLine, { draft, t }),
           progressNote),
-        // --- 1 · 会话默认 (what a session reports before /grok) ---
+        // --- 1 · 会话默认 (what a session reports before /workflow) ---
         h('div', { style: styles.card },
           h('h3', { style: styles.groupTitle }, t('group.mode')),
           h(FieldRow, {
-            key: 'grokDefault', fieldKey: 'grokDefault',
-            title: t('field.grokDefault'),
+            key: 'workflowDefault', fieldKey: 'workflowDefault',
+            title: t('field.workflowDefault'),
             control: h(Toggle, {
-              on: draft.grokDefault === 'on', disabled,
-              id: 'gw-field-grokDefault', ariaLabel: t('field.grokDefault'),
-              onFlip: (next) => onChange('grokDefault', next ? 'on' : 'off'),
-              label: t(draft.grokDefault === 'on' ? 'option.grokDefault.on' : 'option.grokDefault.off'),
+              on: draft.workflowDefault === 'on', disabled,
+              id: 'gw-field-workflowDefault', ariaLabel: t('field.workflowDefault'),
+              onFlip: (next) => onChange('workflowDefault', next ? 'on' : 'off'),
+              label: t(draft.workflowDefault === 'on' ? 'option.workflowDefault.on' : 'option.workflowDefault.off'),
             }),
           })),
         // --- 2 · 谁来干 (the guardian judge, then the five role chains) ---

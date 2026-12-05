@@ -43,21 +43,21 @@ import { setMode } from '../src/mode.js'
 /**
  * Every tool name the intake owns.
  *
- * Six names, five tools: `grok_steer` and `grok_stop` are the two halves of one
+ * Six names, five tools: `dsh_steer` and `dsh_stop` are the two halves of one
  * steering surface and are registered together, which is why the switch is described
  * as "the five tools".
  */
 const BLOCK_TOOL_NAMES = [
-  'grok_open_block',
-  'grok_accept_block',
-  'grok_close_block',
-  'grok_block_status',
-  'grok_steer',
-  'grok_stop',
+  'dsh_open_block',
+  'dsh_accept_block',
+  'dsh_close_block',
+  'dsh_block_status',
+  'dsh_steer',
+  'dsh_stop',
 ] as const
 
 /** The two tools every load registers, whatever the intake switch says. */
-const ALWAYS_TOOLS = ['grok_workflow', 'grok_replan_intents'] as const
+const ALWAYS_TOOLS = ['dsh_workflow', 'workflow_replan_intents'] as const
 
 /** The objective a normal case carries; nothing here runs it. */
 const OBJECTIVE = '把接单台子的账本读出来，然后写一句结论'
@@ -97,8 +97,8 @@ const noRunEngine = {
  * decision", not "is this developer's marker present", so the marker is moved out of
  * the way for the duration of the file and put back afterwards.
  */
-const previousStopFile = process.env['GROK_WORKFLOW_STOP_FILE']
-process.env['GROK_WORKFLOW_STOP_FILE'] = `${process.cwd()}/.tmp/block-flag/STOP-does-not-exist`
+const previousStopFile = process.env['DSH_WORKFLOW_STOP_FILE']
+process.env['DSH_WORKFLOW_STOP_FILE'] = `${process.cwd()}/.tmp/block-flag/STOP-does-not-exist`
 
 /**
  * One throwaway ledger directory for the whole file.
@@ -108,10 +108,10 @@ process.env['GROK_WORKFLOW_STOP_FILE'] = `${process.cwd()}/.tmp/block-flag/STOP-
  * developer machine). The directory is set before the first mount, not only in the
  * observer cases, because the decision cases dispatch a heartbeat too.
  */
-const previousLedgerDir = process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
+const previousLedgerDir = process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
 mkdirSync(join(process.cwd(), '.tmp'), { recursive: true })
 const ledger = mkdtempSync(join(process.cwd(), '.tmp', 'block-flag-heartbeat-'))
-process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = ledger
+process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = ledger
 
 afterEach(async () => {
   for (const ctx of mountedContexts.splice(0)) {
@@ -120,10 +120,10 @@ afterEach(async () => {
 })
 
 afterAll(() => {
-  if (previousStopFile === undefined) delete process.env['GROK_WORKFLOW_STOP_FILE']
-  else process.env['GROK_WORKFLOW_STOP_FILE'] = previousStopFile
-  if (previousLedgerDir === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-  else process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
+  if (previousStopFile === undefined) delete process.env['DSH_WORKFLOW_STOP_FILE']
+  else process.env['DSH_WORKFLOW_STOP_FILE'] = previousStopFile
+  if (previousLedgerDir === undefined) delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+  else process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
   try { rmSync(ledger, { recursive: true, force: true }) } catch { /* already gone */ }
 })
 
@@ -148,7 +148,7 @@ async function mount(
     apply(inner: Context) { inner.provide('workflowEngine', noRunEngine) },
   } as never, {} as never)
   apply(ctx as never, {
-    grokDefault: 'on',
+    workflowDefault: 'on',
     ...flag === 'absent' ? {} : { blockIntake: flag === 'true' },
     ...overrides,
   })
@@ -235,17 +235,17 @@ interface Case {
 
 const CASES: Case[] = [
   {
-    name: 'an ordinary user message with grok mode off is still an ordinary turn',
-    overrides: { grokDefault: 'off' },
+    name: 'an ordinary user message with workflow mode off is still an ordinary turn',
+    overrides: { workflowDefault: 'off' },
     messages: () => [userMessage(OBJECTIVE)],
     run: async (mounted, messages) => await dispatch(mounted, new FakeAgent(headed('sess-flag-user')), messages),
   },
   {
-    name: 'a session whose /grok toggle is off keeps its pass-through turn',
+    name: 'a session whose /workflow toggle is off keeps its pass-through turn',
     messages: () => [userMessage(OBJECTIVE)],
     run: async (mounted, messages) => {
       const session = headed('sess-flag-toggle')
-      expect(setMode(session, { v: 1, enabled: false, turn: 1, setBy: 'command:/grok' }).ok).toBe(true)
+      expect(setMode(session, { v: 1, enabled: false, turn: 1, setBy: 'command:/workflow' }).ok).toBe(true)
       return await dispatch(mounted, new FakeAgent(session), messages)
     },
   },

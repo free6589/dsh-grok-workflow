@@ -28,7 +28,7 @@ function loadDicts(): { zh: Dict, en: Dict } {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (value: unknown) => [value, () => {}],
@@ -37,12 +37,12 @@ function loadDicts(): { zh: Dict, en: Dict } {
     useSyncExternalStore: () => undefined,
   }
   const bundle = registration!.factory(() => react) as Record<string, any>
-  return bundle['GROK_WORKFLOW_DICT'] as { zh: Dict, en: Dict }
+  return bundle['DSH_WORKFLOW_DICT'] as { zh: Dict, en: Dict }
 }
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, Dict>
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
+  DSH_WORKFLOW_DICT: Record<string, Dict>
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
 }
 
 /** Every element of a stub tree, depth first. */
@@ -112,9 +112,9 @@ describe('wave1-05 dead key retirement and upgrade note', () => {
     const bundle = registration!.factory((id: string) => {
       if (id === 'react') return react
       throw new Error(`the bundle must not require ${id} at load time`)
-    }) as Bundle & { GROK_WORKFLOW_PROGRESS: { component: (props: Record<string, unknown>) => unknown, derivePanelGraph: (run: never, t?: Translator) => { nodes: Array<{ id: string, kind: string, subtask?: { taskId: string, seq: number } }> } } }
-    const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
-    const progress = bundle.GROK_WORKFLOW_PROGRESS
+    }) as Bundle & { DSH_WORKFLOW_PROGRESS: { component: (props: Record<string, unknown>) => unknown, derivePanelGraph: (run: never, t?: Translator) => { nodes: Array<{ id: string, kind: string, subtask?: { taskId: string, seq: number } }> } } }
+    const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
+    const progress = bundle.DSH_WORKFLOW_PROGRESS
     const base = new Date(2026, 10, 25, 8, 2).getTime()
     const member = (seq: number, label: string, phase: string, outcome?: string) => ({
       seq, label, phase, childId: `child-${seq}`, order: seq - 1,
@@ -138,7 +138,7 @@ describe('wave1-05 dead key retirement and upgrade note', () => {
     const page = progress.component({
       t: zh,
       progressT: zh,
-      useGrokProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
     })
     const branches = hooksOf(page, 'data-gw-progress-pnode').filter((node) => node.props['data-kind'] === 'sub')
     expect(branches.length).toBeGreaterThan(0)

@@ -4,7 +4,7 @@
     {
       "seq": 5414,
       "time": 1795842588663,
-      "type": "plugin:grok-workflow/progress/run-start",
+      "type": "plugin:dsh-workflow/progress/run-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "name": "任务团队 · 3 个任务"
@@ -14,7 +14,7 @@
     {
       "seq": 5415,
       "time": 1795842588664,
-      "type": "plugin:grok-workflow/progress/guardian-start",
+      "type": "plugin:dsh-workflow/progress/guardian-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "armed": true,
@@ -25,7 +25,7 @@
     {
       "seq": 5418,
       "time": 1795842589408,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 3,
@@ -38,7 +38,7 @@
     {
       "seq": 5420,
       "time": 1795842589421,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 2,
@@ -51,7 +51,7 @@
     {
       "seq": 5421,
       "time": 1795842589423,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 1,
@@ -64,7 +64,7 @@
     {
       "seq": 5422,
       "time": 1795842839165,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 2,
@@ -75,7 +75,7 @@
     {
       "seq": 5424,
       "time": 1795842839925,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 4,
@@ -88,7 +88,7 @@
     {
       "seq": 5425,
       "time": 1795843161327,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 3,
@@ -99,7 +99,7 @@
     {
       "seq": 5427,
       "time": 1795843162099,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 5,
@@ -112,7 +112,7 @@
     {
       "seq": 5428,
       "time": 1795843405759,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 5,
@@ -123,7 +123,7 @@
     {
       "seq": 5430,
       "time": 1795843406488,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 6,
@@ -136,7 +136,7 @@
     {
       "seq": 5431,
       "time": 1795843617619,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 1,
@@ -147,7 +147,7 @@
     {
       "seq": 5433,
       "time": 1795843618370,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 7,
@@ -160,7 +160,7 @@
     {
       "seq": 5434,
       "time": 1795843618640,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 6,
@@ -171,7 +171,7 @@
     {
       "seq": 5435,
       "time": 1795843913087,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 7,
@@ -182,7 +182,7 @@
     {
       "seq": 5437,
       "time": 1795843913905,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 8,
@@ -195,7 +195,7 @@
     {
       "seq": 5438,
       "time": 1795844107261,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 8,
@@ -206,7 +206,7 @@
     {
       "seq": 5439,
       "time": 1795845674726,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 4,
@@ -217,7 +217,7 @@
     {
       "seq": 5441,
       "time": 1795845675458,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 9,
@@ -230,7 +230,7 @@
     {
       "seq": 5443,
       "time": 1795846128455,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 9,
@@ -241,7 +241,7 @@
     {
       "seq": 5445,
       "time": 1795846129194,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 10,
@@ -254,7 +254,7 @@
     {
       "seq": 5446,
       "time": 1795846573852,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 10,
@@ -265,7 +265,7 @@
     {
       "seq": 5448,
       "time": 1795846574606,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 11,
@@ -278,7 +278,7 @@
     {
       "seq": 5449,
       "time": 1795847146530,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 11,
@@ -289,7 +289,7 @@
     {
       "seq": 5451,
       "time": 1795847147280,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 12,
@@ -302,7 +302,7 @@
     {
       "seq": 5452,
       "time": 1795848632072,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 12,
@@ -313,7 +313,7 @@
     {
       "seq": 5454,
       "time": 1795848632926,
-      "type": "plugin:grok-workflow/progress/agent-start",
+      "type": "plugin:dsh-workflow/progress/agent-start",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 13,
@@ -326,7 +326,7 @@
     {
       "seq": 5455,
       "time": 1795848779482,
-      "type": "plugin:grok-workflow/progress/agent-end",
+      "type": "plugin:dsh-workflow/progress/agent-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "seq": 13,
@@ -337,7 +337,7 @@
     {
       "seq": 5456,
       "time": 1795848780360,
-      "type": "plugin:grok-workflow/progress/summary-final",
+      "type": "plugin:dsh-workflow/progress/summary-final",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "draft": 1
@@ -347,7 +347,7 @@
     {
       "seq": 5458,
       "time": 1795848780365,
-      "type": "plugin:grok-workflow/progress/guardian-end",
+      "type": "plugin:dsh-workflow/progress/guardian-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "cancelled": false,
@@ -358,7 +358,7 @@
     {
       "seq": 5459,
       "time": 1795848780365,
-      "type": "plugin:grok-workflow/progress/run-end",
+      "type": "plugin:dsh-workflow/progress/run-end",
       "data": {
         "runId": "49a2a6a9-9efb-4b46-adb2-31428a3a67a9",
         "stopReason": "error"

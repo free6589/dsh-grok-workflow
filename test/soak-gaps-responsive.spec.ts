@@ -45,9 +45,9 @@ interface ProgressMember {
 }
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, Record<string, string>>
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => (key: string) => string }
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_DICT: Record<string, Record<string, string>>
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => (key: string) => string }
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     css: string
     derivePanelGraph: (run: ProgressRun, t?: (key: string) => string) => { nodes: Array<{ id: string, openable: boolean }> }
@@ -64,7 +64,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -146,14 +146,14 @@ function classesOf(element: Element): string[] {
 }
 
 function mediaBlock(query: string): string {
-  const css = bundle.GROK_WORKFLOW_PROGRESS.css
+  const css = bundle.DSH_WORKFLOW_PROGRESS.css
   const at = css.indexOf('@media (' + query + ')')
   return at === -1 ? '' : css.slice(at)
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 
@@ -201,7 +201,7 @@ function mount(run: ProgressRun) {
   const props = {
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
   }
   return () => {
     const before = rendering

@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.3 — release notes
+# DSH Workflow for DSH 0.2.3 — release notes
 
 **Status: draft.** The `v0.2.3` tag and its GitHub Release are created by the release operator
 **after** the final acceptance pass, following [the release guide](../RELEASING.md). The text the
@@ -67,7 +67,7 @@ Round 10).
 ## Install
 
 ```bash
-dsh plugin add dsh-grok-workflow@0.2.3
+dsh plugin add dsh-workflow@0.2.3
 ```
 
 Nothing else changes: the gate is still on by default, the answer still arrives inside the same

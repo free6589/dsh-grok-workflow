@@ -16,7 +16,7 @@ type Translator = (key: string, params?: Record<string, unknown>) => string
 interface PanelSubtask { taskId: string, taskNumber?: number, seq: number, leg?: string, attempt: number }
 interface PanelNode { id: string, kind: string, level: number, label: string, state: string, current: boolean, calls: ProgressMember[], openable: boolean, subtask?: PanelSubtask }
 interface PanelGraph { state: string, mermaid: string, nodes: PanelNode[], edges: Array<{ from: string, to: string, kind: string }>, headline: { at: number, total: number, remaining: number }, at: number, total: number, remaining: number, stuck?: { nodeId: string, at: number, kind: string } }
-interface Bundle { GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }, GROK_WORKFLOW_PROGRESS: { derivePanelGraph: (run: ProgressRun, t?: Translator) => PanelGraph } }
+interface Bundle { DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }, DSH_WORKFLOW_PROGRESS: { derivePanelGraph: (run: ProgressRun, t?: Translator) => PanelGraph } }
 const rendering: { index: number, cells: unknown[] } | undefined = undefined
 function loadBundle(): Bundle {
   let registration: { id: string, factory: (require: (id: string) => unknown) => Bundle } | undefined
@@ -24,7 +24,7 @@ function loadBundle(): Bundle {
   const previous = record.window
   record.window = { __ModuleLoader__: { load: (spec) => { registration = spec } } }
   try { new Function(SOURCE)() } finally { record.window = previous }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -39,7 +39,7 @@ function loadBundle(): Bundle {
   return registration!.factory((id) => { if (id === 'react') return react; throw new Error(`the bundle must not require ${id} at load time`) })
 }
 const bundle = loadBundle()
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 function member(seq: number, label: string, phase: string | undefined, outcome: string | undefined, order: number): ProgressMember {
   return { seq, label, ...(phase === undefined ? {} : { phase }), childId: `child-${seq}`, order, startedAt: BASE + seq * 60_000, ...(outcome === undefined ? {} : { endedAt: BASE + seq * 60_000 + 20_000, outcome }) }
@@ -49,7 +49,7 @@ function blockedRun(): ProgressRun {
 }
 describe('step-count unify: headline and stuck use one step number', () => {
   it('blocked: the stuck sentence reads the same step the headline stands on', () => {
-    const graph = bundle.GROK_WORKFLOW_PROGRESS.derivePanelGraph(blockedRun(), zh)
+    const graph = bundle.DSH_WORKFLOW_PROGRESS.derivePanelGraph(blockedRun(), zh)
     // WHY 同一口径：顶上句的 at 是读者站位（分支层），卡住句必须说同一处，
     // 否则同一屏出现两个步号。114 轮结论：真机造不出阻塞态，用例直接构造无结局行。
     expect(graph.stuck).toBeDefined()
@@ -69,7 +69,7 @@ describe('step-count unify: headline and stuck use one step number', () => {
       ],
       details: [], stopReason: 'error',
     }
-    const graph = bundle.GROK_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
+    const graph = bundle.DSH_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
     expect(graph.headline.at).toBe(graph.stuck!.at)
     expect(graph.stuck!.kind).toBe('failed')
   })
@@ -84,7 +84,7 @@ describe('step-count unify: headline and stuck use one step number', () => {
       ],
       details: [], stopReason: 'error',
     }
-    const graph = bundle.GROK_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
+    const graph = bundle.DSH_WORKFLOW_PROGRESS.derivePanelGraph(run, zh)
     // 无 summaryRejected 时不卡住：不断言具体数，只断言“要么不卡、要么同层”。
     if (graph.stuck !== undefined) expect(graph.headline.at).toBe(graph.stuck.at)
   })

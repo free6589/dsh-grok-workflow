@@ -39,7 +39,7 @@ async function makeCheckpoint(dir: string, runId: string, sessionId?: string): P
 
 describe('checkpoint status scan', () => {
   it('chooses the newest checkpoint even when directory enumeration puts it after the status window', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'grok-checkpoint-status-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-checkpoint-status-'))
     scratch.push(dir)
 
     const names: string[] = []
@@ -65,7 +65,7 @@ describe('checkpoint status scan', () => {
   })
 
   it('reads a known run directly without scanning the checkpoint directory', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'grok-checkpoint-status-direct-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-checkpoint-status-direct-'))
     scratch.push(dir)
 
     const path = await makeCheckpoint(dir, 'direct-run', 'sess-direct')
@@ -80,7 +80,7 @@ describe('checkpoint status scan', () => {
   })
 
   it('does not accept a legacy checkpoint with no session id for a session-scoped status query', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'grok-checkpoint-status-session-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-checkpoint-status-session-'))
     scratch.push(dir)
 
     const legacy = await makeCheckpoint(dir, 'legacy-without-session')

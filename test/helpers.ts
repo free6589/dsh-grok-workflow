@@ -77,7 +77,7 @@ export function taskFromPrompt(prompt: string): NormalizedTask {
 /**
  * Read the role a user-visible member label names.
  *
- * Phase 2 (Issue #22 P1-1) replaced the machine labels (`grok-worker-t1-a2`) with
+ * Phase 2 (Issue #22 P1-1) replaced the machine labels (`workflow-worker-t1-a2`) with
  * the words a user actually sees (`执行（尝试 2）`), so a scripted child identifies
  * its caller the same way a reader does — through `src/naming.ts`, which is the
  * same table the panel renders. A label the plugin did not produce yields

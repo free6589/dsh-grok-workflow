@@ -70,10 +70,10 @@ interface ProgressRun {
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, Dict>
-  GROK_WORKFLOW_PANEL: { DICT: Record<string, Dict> }
-  GROK_WORKFLOW_PROGRESS: { component: (props: Record<string, unknown>) => unknown }
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
+  DSH_WORKFLOW_DICT: Record<string, Dict>
+  DSH_WORKFLOW_PANEL: { DICT: Record<string, Dict> }
+  DSH_WORKFLOW_PROGRESS: { component: (props: Record<string, unknown>) => unknown }
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
 }
 
 /** The hook cells of the render in progress: React keeps them across a re-render. */
@@ -82,7 +82,7 @@ let rendering: { index: number, cells: unknown[] } | undefined
 /**
  * Load the bundle the way the host does, with a stub React that calls function components.
  *
- * The progress tab reads no host service: its run facts arrive through `useGrokProgress`, so
+ * The progress tab reads no host service: its run facts arrive through `useworkflowProgress`, so
  * the stub only has to be shaped like the hooks the page touches. When `stateful` is true
  * the hook set remembers its cells, because a node's calls only exist after a click and a
  * no-op setter would make every "after the click" assertion a photograph of the tree before
@@ -100,7 +100,7 @@ function loadBundle(stateful = false): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -289,15 +289,15 @@ function runOf(members: ProgressMember[], stopReason?: string, guardian?: Progre
 describe('progress page: the change explanation stays deleted', () => {
   const bundle = loadBundle()
   const stateful = loadBundle(true)
-  const t = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+  const t = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
   /** Render the tab against one run, the way the Host hands it over. */
   function page(run: ProgressRun | undefined): unknown {
     const snapshot = run === undefined ? { runs: [], activeRun: undefined } : { runs: [run], activeRun: run }
-    return bundle.GROK_WORKFLOW_PROGRESS.component({
+    return bundle.DSH_WORKFLOW_PROGRESS.component({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     })
   }
 
@@ -307,14 +307,14 @@ describe('progress page: the change explanation stays deleted', () => {
     const props = {
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
     }
     return () => {
       const before = rendering
       const local = { index: 0, cells }
       rendering = local
       try {
-        return stateful.GROK_WORKFLOW_PROGRESS.component(props)
+        return stateful.DSH_WORKFLOW_PROGRESS.component(props)
       } finally {
         rendering = before
       }
@@ -370,10 +370,10 @@ describe('progress page: the change explanation stays deleted', () => {
 
   it('ships no copy in either language that promises a later repaint', () => {
     const tables: Array<{ table: string, dict: Dict }> = [
-      { table: 'GROK_WORKFLOW_DICT.zh', dict: bundle.GROK_WORKFLOW_DICT['zh']! },
-      { table: 'GROK_WORKFLOW_DICT.en', dict: bundle.GROK_WORKFLOW_DICT['en']! },
-      { table: 'GROK_WORKFLOW_PANEL.DICT.zh', dict: bundle.GROK_WORKFLOW_PANEL.DICT['zh']! },
-      { table: 'GROK_WORKFLOW_PANEL.DICT.en', dict: bundle.GROK_WORKFLOW_PANEL.DICT['en']! },
+      { table: 'DSH_WORKFLOW_DICT.zh', dict: bundle.DSH_WORKFLOW_DICT['zh']! },
+      { table: 'DSH_WORKFLOW_DICT.en', dict: bundle.DSH_WORKFLOW_DICT['en']! },
+      { table: 'DSH_WORKFLOW_PANEL.DICT.zh', dict: bundle.DSH_WORKFLOW_PANEL.DICT['zh']! },
+      { table: 'DSH_WORKFLOW_PANEL.DICT.en', dict: bundle.DSH_WORKFLOW_PANEL.DICT['en']! },
     ]
     const offenders: string[] = []
     for (const { table, dict } of tables) {
@@ -459,13 +459,13 @@ describe('progress page: the change explanation stays deleted', () => {
     // the next copy pass fills it instead of asking whether the page needs it. The
     // coordination report's own field labels (`progress.field.*`) name delivered work, not
     // a note about the page, so they are a different namespace and stay.
-    const reserved = Object.keys(bundle.GROK_WORKFLOW_DICT['zh']!)
+    const reserved = Object.keys(bundle.DSH_WORKFLOW_DICT['zh']!)
       .filter((key) => key.startsWith('progress.'))
       .filter((key) => /(?:change|update|replan|drift)/i.test(key))
     expect(reserved).toEqual([])
     // And nothing is parked as a blank value: an empty string is a placeholder that renders
     // as a gap, which is the "hidden" version of the same deletion.
-    const blank = Object.entries(bundle.GROK_WORKFLOW_DICT['zh']!)
+    const blank = Object.entries(bundle.DSH_WORKFLOW_DICT['zh']!)
       .filter(([key]) => key.startsWith('progress.'))
       .filter(([, value]) => value.trim() === '')
       .map(([key]) => key)
@@ -477,7 +477,7 @@ describe('progress page: the change explanation stays deleted', () => {
     // already covered the moment it exists. This test names it, so the coverage is a stated
     // fact and not an accident of that loop.
     for (const locale of ['zh', 'en']) {
-      const dict = bundle.GROK_WORKFLOW_DICT[locale]!
+      const dict = bundle.DSH_WORKFLOW_DICT[locale]!
       const value = dict['progress.task.detail']
       expect(value, `${locale} progress.task.detail is missing`).toBeTypeOf('string')
       expect(value!.trim(), `${locale} progress.task.detail is blank`).not.toBe('')
@@ -487,7 +487,7 @@ describe('progress page: the change explanation stays deleted', () => {
     // page a reader is most likely to be told a story about.
     const offenders: string[] = []
     for (const locale of ['zh', 'en']) {
-      for (const [key, value] of Object.entries(bundle.GROK_WORKFLOW_DICT[locale]!)) {
+      for (const [key, value] of Object.entries(bundle.DSH_WORKFLOW_DICT[locale]!)) {
         if (!key.startsWith('progress.')) continue
         const matched = forms(value)
         if (matched.length > 0) offenders.push(`${locale} ${key}: ${matched.join(', ')} → ${value}`)

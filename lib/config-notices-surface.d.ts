@@ -24,7 +24,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ConnectionTrustFence } from './connection-trust.js';
 import type { WorkflowLogger } from './run.js';
 /** Exact Host route of the settings page's configuration notice. */
-export declare const CONFIG_NOTICES_ROUTE_PATH = "/grok-workflow/config-notices";
+export declare const CONFIG_NOTICES_ROUTE_PATH = "/dsh-workflow/config-notices";
 /**
  * Methods this route answers.
  *

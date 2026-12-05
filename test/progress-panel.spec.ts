@@ -120,9 +120,9 @@ interface Layout {
 }
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, Dict>
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_DICT: Record<string, Dict>
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     css: string
     fold: (records: ReadonlyArray<Record<string, unknown>>) => ProgressRun[]
@@ -155,7 +155,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -250,7 +250,7 @@ function carriesHook(text: string, hook: string): boolean {
 
 /** The one rule that declares a selector, whether it stands alone or in a group. */
 function ruleWith(selector: string): string | undefined {
-  return bundle.GROK_WORKFLOW_PROGRESS.css.split('\n').find((line) => {
+  return bundle.DSH_WORKFLOW_PROGRESS.css.split('\n').find((line) => {
     if (line.trim().startsWith('@')) return false
     const at = line.indexOf('{')
     if (at === -1) return false
@@ -260,7 +260,7 @@ function ruleWith(selector: string): string | undefined {
 
 /** The stylesheet from one media query on, or `''` when the query is not there. */
 function mediaBlock(query: string): string {
-  const css = bundle.GROK_WORKFLOW_PROGRESS.css
+  const css = bundle.DSH_WORKFLOW_PROGRESS.css
   const at = css.indexOf(`@media (${query})`)
   return at === -1 ? '' : css.slice(at)
 }
@@ -268,7 +268,7 @@ function mediaBlock(query: string): string {
 /** The classes the stylesheet styles, one per selector, without the leading dot. */
 function styledClasses(): string[] {
   const tokens = new Set<string>()
-  for (const line of bundle.GROK_WORKFLOW_PROGRESS.css.split('\n')) {
+  for (const line of bundle.DSH_WORKFLOW_PROGRESS.css.split('\n')) {
     if (!line.includes('{') || line.trim().startsWith('@')) continue
     const selector = line.slice(0, line.indexOf('{'))
     for (const match of selector.matchAll(/\.([A-Za-z0-9_-]+)/g)) tokens.add(match[1]!)
@@ -277,9 +277,9 @@ function styledClasses(): string[] {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
-const en = bundle.GROK_WORKFLOW_INTERNALS.translator('en')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
+const en = bundle.DSH_WORKFLOW_INTERNALS.translator('en')
 
 /**
  * The width the figure starts from before anything measured it.
@@ -421,7 +421,7 @@ function pageOf(run: ProgressRun | undefined, extra: Record<string, unknown> = {
   return progress.component({
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   })
 }
@@ -433,7 +433,7 @@ function mount(run: ProgressRun, extra: Record<string, unknown> = {}) {
   const props = {
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   }
   return () => {
@@ -1568,7 +1568,7 @@ describe('the dock: one button for a run nobody started, and nothing for a finis
     const props = {
       t: zh,
       progressT: zh,
-      useGrokProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
       ...extra,
     }
     return () => {
@@ -1668,7 +1668,7 @@ describe('the page stays honest', () => {
   it('renders the empty page when the session has no run, and no figure at all', () => {
     const page = pageOf(undefined)
     expect(hooksOf(page, 'data-progress-empty')).toHaveLength(1)
-    expect(pageTexts(page)).toEqual([bundle.GROK_WORKFLOW_DICT['zh']!['progress.empty.title']!])
+    expect(pageTexts(page)).toEqual([bundle.DSH_WORKFLOW_DICT['zh']!['progress.empty.title']!])
     expect(hooksOf(page, 'data-gw-progress-figure')).toHaveLength(0)
     expect(hooksOf(page, 'data-gw-progress-graph')).toHaveLength(0)
     expect(hooksOf(page, 'data-gw-progress-dock')).toHaveLength(0)

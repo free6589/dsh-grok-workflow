@@ -377,7 +377,7 @@ describe('foreign-child bridge: one live conversation', () => {
     expect(starts).toHaveLength(1)
     expect(starts[0]?.data).toMatchObject({ runId: 'run-37', seq: 1, label: '执行', childId: 'af937915-253b-43d0-b135-38f9bafaab51' })
     // No settle of the bridge's own may exist either: the race wrote its failed 外部子代理 end.
-    expect(recordsOf(raced.parent).some((record) => record.type === 'plugin:grok-workflow/progress/agent-end')).toBe(false)
+    expect(recordsOf(raced.parent).some((record) => record.type === 'plugin:dsh-workflow/progress/agent-end')).toBe(false)
   })
 
   it('replays a truly foreign child whose whole turn ends during an engine spawn window', () => {
@@ -402,7 +402,7 @@ describe('foreign-child bridge: one live conversation', () => {
     const start = records.find((record) => record.type === PROGRESS_AGENT_START)
     expect(start?.data).toMatchObject({ childId: 'child-inside-window', label: LABEL })
     expect(records.filter((record) => record.type === PROGRESS_AGENT_IMAGE)).toHaveLength(1)
-    const end = records.find((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    const end = records.find((record) => record.type === 'plugin:dsh-workflow/progress/agent-end')
     expect(end?.data).toMatchObject({ outcome: 'completed' })
   })
 
@@ -422,7 +422,7 @@ describe('foreign-child bridge: one live conversation', () => {
     const starts = recordsOf(mixed.parent).filter((record) => record.type === PROGRESS_AGENT_START)
     expect(starts).toHaveLength(1)
     expect(starts[0]?.data).toMatchObject({ childId: 'child-tool', label: LABEL })
-    const ends = recordsOf(mixed.parent).filter((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    const ends = recordsOf(mixed.parent).filter((record) => record.type === 'plugin:dsh-workflow/progress/agent-end')
     expect(ends[0]?.data['outcome']).toBe('completed')
   })
 
@@ -446,7 +446,7 @@ describe('foreign-child bridge: one live conversation', () => {
     host.emit('session/event', kid, { type: 'turn/start', data: { turn: 1 } })
     host.emit('session/disposed', kid)
     const records = recordsOf(parent)
-    const end = records.find((record) => record.type === 'plugin:grok-workflow/progress/agent-end')
+    const end = records.find((record) => record.type === 'plugin:dsh-workflow/progress/agent-end')
     expect(end?.data['outcome']).toBe('failed')
     expect(records.find((record) => record.type === PROGRESS_RUN_END)?.data['stopReason']).toBe('error')
     expect(records.some((record) => record.type === PROGRESS_AGENT_IMAGE)).toBe(false)

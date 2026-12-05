@@ -8,7 +8,7 @@
     // **The producer.** The stock definition (`@deepseek-ai/dsh-client-ui-workflow-run`)
     // matches four hard-coded event types — `tool-workflow/run-start`, `-agent-start`,
     // `-agent-end`, `-run-end` — and nothing else. Since D-180 this plugin writes those
-    // facts on the plugin-record channel (`plugin:grok-workflow/progress/*`) instead,
+    // facts on the plugin-record channel (`plugin:dsh-workflow/progress/*`) instead,
     // because a log carrying an unknown non-ignorable type is refused by the harness and
     // two real sessions stopped opening. The rename fixed the sessions and emptied the
     // task list: no event matched, no node was built, and the chat showed no run block at
@@ -58,7 +58,7 @@
     // Costs, stated rather than hidden: the plugin now owns the look of every
     // `workflow-run` node in this composition (including runs that are not its own),
     // and the stock disclosure's focus-deferral is simplified to open/collapse.
-    const PANEL_NS = 'grok-workflow-panel'
+    const PANEL_NS = 'dsh-workflow-panel'
 
     /** Panel copy. Same words the stock dictionary uses, in both shipped languages. */
     const PANEL_DICT = {
@@ -389,7 +389,7 @@
      */
     function WorkflowRunPanel(props) {
       const data = props.node.data
-      // `props.t` is the framework seat for namespace `grok-workflow-panel`; `panelT` is
+      // `props.t` is the framework seat for namespace `dsh-workflow-panel`; `panelT` is
       // this bundle's own translator for the same keys, injected by `mountPanel`. The seat
       // wins, and the guard keeps the one failure mode the seat has — answering with the
       // key itself when its dictionary is not registered — off the screen.
@@ -438,10 +438,10 @@
         style: panelStyles.root,
         'data-workflow-run': true,
         'data-run-status': data.status,
-        'data-grok-workflow-panel': true,
+        'data-dsh-workflow-panel': true,
       },
       h('style', { 'data-gw-workflow-panel-focus': true },
-        '[data-grok-workflow-panel] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 2px; border-radius: 6px; }'),
+        '[data-dsh-workflow-panel] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, currentColor); outline-offset: 2px; border-radius: 6px; }'),
       h('button', {
         type: 'button',
         style: panelStyles.header,
@@ -475,7 +475,7 @@
     // and nothing else (`tool-workflow/run-start`, `-agent-start`, `-agent-end`,
     // `-run-end` — hard-coded in its `workflowRunDefinition.match`). Since D-180 this plugin
     // writes those facts on the plugin-record channel instead
-    // (`plugin:grok-workflow/progress/*`), because a session log carrying an unknown
+    // (`plugin:dsh-workflow/progress/*`), because a session log carrying an unknown
     // non-ignorable type is refused by the harness and two real sessions stopped opening.
     // The rename fixed the sessions and emptied the task list: nothing matched the new
     // names, so no `workflow-run` node was ever built and the chat showed no run block at
@@ -488,14 +488,14 @@
     // without drawing a run twice: ours matches the new names only, the stock one the old
     // ones only, and a session carries one spelling or the other.
     /** Registry key of the chat Definition this bundle owns (the stock one owns `workflow-run`). */
-    const PANEL_RUN_DEFINITION = 'grok-workflow-run'
+    const PANEL_RUN_DEFINITION = 'dsh-workflow-run'
     /** Chat node kind drawn by {@link WorkflowRunPanel} — the stock key, deliberately reused. */
     const PANEL_NODE_KIND = 'workflow-run'
     /** The four record types this Definition folds, in the spelling the recorder writes. */
-    const PANEL_RUN_START_EVENT = 'plugin:grok-workflow/progress/run-start'
-    const PANEL_AGENT_START_EVENT = 'plugin:grok-workflow/progress/agent-start'
-    const PANEL_AGENT_END_EVENT = 'plugin:grok-workflow/progress/agent-end'
-    const PANEL_RUN_END_EVENT = 'plugin:grok-workflow/progress/run-end'
+    const PANEL_RUN_START_EVENT = 'plugin:dsh-workflow/progress/run-start'
+    const PANEL_AGENT_START_EVENT = 'plugin:dsh-workflow/progress/agent-start'
+    const PANEL_AGENT_END_EVENT = 'plugin:dsh-workflow/progress/agent-end'
+    const PANEL_RUN_END_EVENT = 'plugin:dsh-workflow/progress/run-end'
 
     /**
      * The renderer key of one phase, preserving absent versus empty identity.
@@ -665,7 +665,7 @@
         const dispose = events.register(panelRunDefinition)
         return typeof dispose === 'function' ? dispose : undefined
       } catch (error) {
-        console.warn(`[grok-workflow] the workflow-run chat node producer could not be registered (${error && error.message ? error.message : error}); the chat draws no run block for this plugin's runs.`)
+        console.warn(`[dsh-workflow] the workflow-run chat node producer could not be registered (${error && error.message ? error.message : error}); the chat draws no run block for this plugin's runs.`)
         return undefined
       }
     }
@@ -708,7 +708,7 @@
       } catch (error) {
         // A composition that keeps the stock renderer must still get its settings page:
         // the panel is a fix for a link, not a precondition for the plugin.
-        console.warn(`[grok-workflow] the workflow-run task panel could not be registered (${error && error.message ? error.message : error}); the stock panel stays in place and finished rows keep their stock behaviour.`)
+        console.warn(`[dsh-workflow] the workflow-run task panel could not be registered (${error && error.message ? error.message : error}); the stock panel stays in place and finished rows keep their stock behaviour.`)
       }
       const stopProducer = registerRunDefinition(conversation)
       // Nothing landed: say so, rather than hand back a disposer for entries that do not

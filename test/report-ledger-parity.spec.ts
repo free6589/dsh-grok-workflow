@@ -119,7 +119,7 @@ function troubledReport(): WorkflowReport {
   const checkedA = rows[0]!.attempts[0]!.verification!
   const checkedB = rows[1]!.attempts[0]!.verification!
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'partial',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: rows.map(asPlanTask), error: '' },
@@ -188,7 +188,7 @@ function troubledReport(): WorkflowReport {
  * differently still compare their headings exactly.
  */
 const HEADINGS = [
-  'Grok workflow:',
+  'DSH Workflow:',
   'Objective:',
   'Plan:',
   'Wave reason:',
@@ -334,7 +334,7 @@ describe('a healthy report shows none of the trouble blocks in either view', () 
     const checkedA = rows[0]!.attempts[0]!.verification!
     const checkedB = rows[1]!.attempts[0]!.verification!
     return assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: rows.map(asPlanTask), error: '' },

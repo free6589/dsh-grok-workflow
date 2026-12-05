@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
  * `test/i18n-parity.spec.ts`.
  *
  * The second block drives the card the way a reader does: real hook cells, a click, a
- * re-render. The install verb rides the Host route `GET/POST /grok-workflow/update`
+ * re-render. The install verb rides the Host route `GET/POST /dsh-workflow/update`
  * (`src/update-surface.ts`), because a browser click cannot run `dsh plugin`; the
  * transport here is an injected fake, so nothing in this file touches a socket.
  */
@@ -23,7 +23,7 @@ const SOURCE = readFileSync(new URL('../src/client/index.js', import.meta.url), 
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
 
 /** The route the card talks to; the Host lane owns the other end of it. */
-const UPDATE_ROUTE = '/grok-workflow/update'
+const UPDATE_ROUTE = '/dsh-workflow/update'
 
 function loadBundle(): Record<string, any> {
   let registration: { id: string, factory: (require: (id: string) => unknown) => Record<string, any> } | undefined
@@ -35,7 +35,7 @@ function loadBundle(): Record<string, any> {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (...args: unknown[]) => ({ args }),
     useState: (value: unknown) => [value, () => {}],
@@ -66,7 +66,7 @@ const BUTTON_KEYS = [
 
 describe('settings-page upgrade entry', () => {
   it('exposes the installed and latest versions plus the plugin-add command', () => {
-    const update = bundle['GROK_WORKFLOW_UPDATE'] as { version: unknown, latest: unknown, command: unknown }
+    const update = bundle['DSH_WORKFLOW_UPDATE'] as { version: unknown, latest: unknown, command: unknown }
     expect(isVersion(update.version), String(update.version)).toBe(true)
     expect(isVersion(update.latest), String(update.latest)).toBe(true)
     expect(update.version).toBe(PKG.version)
@@ -74,35 +74,35 @@ describe('settings-page upgrade entry', () => {
     // The only supported channel: the README's `plugin add` line, never a
     // second installer.
     expect(update.command as string).toContain('dsh plugin')
-    expect(update.command as string).toContain('add github:free6589/dsh-grok-workflow#v')
+    expect(update.command as string).toContain('add github:free6589/dsh-workflow#v')
   })
 
   it('states whether an upgrade is needed instead of leaving two numbers to compare', () => {
-    const update = bundle['GROK_WORKFLOW_UPDATE'] as { version: string, latest: string, state: unknown }
+    const update = bundle['DSH_WORKFLOW_UPDATE'] as { version: string, latest: string, state: unknown }
     const upToDate = update.version === update.latest
     expect(update.state).toBe(upToDate ? 'latest' : 'newer')
   })
 
   it('carries the seven upgrade keys in both languages, with different prose', () => {
     for (const key of BASELINE_KEYS) {
-      const zh = bundle['GROK_WORKFLOW_DICT']['zh'][key] as unknown
-      const en = bundle['GROK_WORKFLOW_DICT']['en'][key] as unknown
+      const zh = bundle['DSH_WORKFLOW_DICT']['zh'][key] as unknown
+      const en = bundle['DSH_WORKFLOW_DICT']['en'][key] as unknown
       expect(typeof zh, `zh ${key}`).toBe('string')
       expect(typeof en, `en ${key}`).toBe('string')
       expect((zh as string).length, `zh ${key}`).toBeGreaterThan(0)
       expect((en as string).length, `en ${key}`).toBeGreaterThan(0)
       expect(zh, key).not.toBe(en)
     }
-    expect(bundle['GROK_WORKFLOW_DICT']['en']['update.body']).toContain('{current}')
-    expect(bundle['GROK_WORKFLOW_DICT']['en']['update.body']).toContain('{target}')
-    expect(bundle['GROK_WORKFLOW_DICT']['zh']['update.body']).toContain('{current}')
-    expect(bundle['GROK_WORKFLOW_DICT']['zh']['update.body']).toContain('{target}')
+    expect(bundle['DSH_WORKFLOW_DICT']['en']['update.body']).toContain('{current}')
+    expect(bundle['DSH_WORKFLOW_DICT']['en']['update.body']).toContain('{target}')
+    expect(bundle['DSH_WORKFLOW_DICT']['zh']['update.body']).toContain('{current}')
+    expect(bundle['DSH_WORKFLOW_DICT']['zh']['update.body']).toContain('{target}')
   })
 
   it('renders the upgrade card outside the save form (read-only, additive)', () => {
-    const { UpdateCard } = bundle['GROK_WORKFLOW_INTERNALS'] as { UpdateCard: (props: unknown) => unknown }
+    const { UpdateCard } = bundle['DSH_WORKFLOW_INTERNALS'] as { UpdateCard: (props: unknown) => unknown }
     expect(typeof UpdateCard).toBe('function')
-    const zhT = bundle['GROK_WORKFLOW_INTERNALS'].translator('zh') as (key: string, params?: Record<string, unknown>) => string
+    const zhT = bundle['DSH_WORKFLOW_INTERNALS'].translator('zh') as (key: string, params?: Record<string, unknown>) => string
     const rendered = JSON.stringify((UpdateCard as (props: unknown) => unknown)({ t: zhT }))
     expect(rendered).toContain('data-gw-update')
     expect(rendered).toContain('data-gw-update-command')
@@ -117,7 +117,7 @@ describe('settings-page upgrade entry', () => {
   })
 
   it('the card copy never renders a dictionary key id', () => {
-    const internals = bundle['GROK_WORKFLOW_INTERNALS'] as {
+    const internals = bundle['DSH_WORKFLOW_INTERNALS'] as {
       translator(locale: string): (key: string, params?: Record<string, unknown>) => string
       UpdateCard(props: unknown): unknown
     }
@@ -193,15 +193,15 @@ const clickable = ((): Record<string, any> => {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   return registration!.factory((id) => {
     if (id === 'react') return clickReact
     throw new Error(`the bundle must not require ${id} at load time`)
   })
 })()
 
-const internals = clickable['GROK_WORKFLOW_INTERNALS'] as Record<string, any>
-const dicts = clickable['GROK_WORKFLOW_DICT'] as { zh: Record<string, string>, en: Record<string, string> }
+const internals = clickable['DSH_WORKFLOW_INTERNALS'] as Record<string, any>
+const dicts = clickable['DSH_WORKFLOW_DICT'] as { zh: Record<string, string>, en: Record<string, string> }
 const en = internals.translator('en') as (key: string, params?: Record<string, unknown>) => string
 const zh = internals.translator('zh') as (key: string, params?: Record<string, unknown>) => string
 
@@ -299,7 +299,7 @@ const NEWER = {
   action: 'status',
   update: {
     current: '0.13.31', latest: '0.13.32', latestSource: 'remote', canInstall: true,
-    command: 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.32',
+    command: 'dsh plugin --profile web add github:free6589/dsh-workflow#v0.13.32',
   },
 }
 
@@ -309,7 +309,7 @@ const NEWER = {
  * Same shape as the static `UPDATE_COMMAND`, different version: it is what the card must
  * print, interpolate and copy once this answer has landed.
  */
-const NEWEST_COMMAND = 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.32'
+const NEWEST_COMMAND = 'dsh plugin --profile web add github:free6589/dsh-workflow#v0.13.32'
 
 /** A status answer from a Host with no plugin manager: nothing can be installed here. */
 const UNAVAILABLE = {
@@ -317,7 +317,7 @@ const UNAVAILABLE = {
   action: 'status',
   update: {
     current: '0.13.31', latest: '0.13.32', latestSource: 'remote', canInstall: false,
-    reason: 'update/unavailable', command: 'dsh plugin add github:free6589/dsh-grok-workflow#v0.13.32',
+    reason: 'update/unavailable', command: 'dsh plugin add github:free6589/dsh-workflow#v0.13.32',
   },
 }
 
@@ -325,7 +325,7 @@ const UNAVAILABLE = {
 const INSTALLED = {
   ok: true,
   action: 'install',
-  installed: { from: '0.13.31', to: '0.13.32', spec: 'github:free6589/dsh-grok-workflow#v0.13.32', saveExact: true },
+  installed: { from: '0.13.31', to: '0.13.32', spec: 'github:free6589/dsh-workflow#v0.13.32', saveExact: true },
 }
 
 /** Run `body` with a clipboard the test can read, then put `navigator` back. */
@@ -499,7 +499,7 @@ describe('settings-page upgrade card: the button and its four phases', () => {
     // The status answer named 0.13.32; the click was refused, and the refusal names the
     // line that is still valid (the newest release this Host could confirm). The answer
     // to the click is the newer fact, so it wins on screen and on the clipboard.
-    const refusedLine = 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.33'
+    const refusedLine = 'dsh plugin --profile web add github:free6589/dsh-workflow#v0.13.33'
     const net = queueFetch([
       { body: NEWER },
       {
@@ -507,7 +507,7 @@ describe('settings-page upgrade card: the button and its four phases', () => {
         body: {
           ok: false,
           code: 'update/unknown-tag',
-          error: 'v0.13.32 is not a published release of free6589/dsh-grok-workflow',
+          error: 'v0.13.32 is not a published release of free6589/dsh-workflow',
           command: refusedLine,
           rolledBack: false,
         },
@@ -691,7 +691,7 @@ describe('the update route, as the card calls it', () => {
         ok: false,
         code: 'update/unknown-tag',
         error: 'no such tag',
-        command: 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.33',
+        command: 'dsh plugin --profile web add github:free6589/dsh-workflow#v0.13.33',
         rolledBack: true,
         restored: '0.13.31',
       }),
@@ -700,7 +700,7 @@ describe('the update route, as the card calls it', () => {
       code: 'update/unknown-tag',
       rolledBack: true,
       restored: '0.13.31',
-      command: 'dsh plugin --profile web add github:free6589/dsh-grok-workflow#v0.13.33',
+      command: 'dsh plugin --profile web add github:free6589/dsh-workflow#v0.13.33',
     })
     await expect(install('v0.13.32', undefined)).resolves.toMatchObject({ ok: false, code: 'update/transport' })
   })

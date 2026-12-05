@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.2.6 — release notes
+# DSH Workflow for DSH 0.2.6 — release notes
 
 **Status: draft.** The `v0.2.6` tag and its GitHub Release are created by the release operator
 **after** the final acceptance pass, following [the release guide](../RELEASING.md). The text the
@@ -8,11 +8,11 @@ release workflow publishes is the bilingual `## [0.2.6] - 2026-11-02` section of
 ## What this release is
 
 `0.2.6` is the **settings page visual polish** release: three live-screenshot passes over the
-Settings → Plugins → `Grok workflow` page — info hierarchy and breathing (R1), alignment and
+Settings → Plugins → `DSH Workflow` page — info hierarchy and breathing (R1), alignment and
 rhythm (R2), and detail finalization (R3). No config keys, bounds, validation or wiring
 changed — styles, grouping order and copy only. Fully backward compatible with `0.2.5`.
 
-`0.2.6` 是**设置页视觉打磨**版本：对设置 → 插件 → `Grok workflow` 页面做了三轮真机截图验证的
+`0.2.6` 是**设置页视觉打磨**版本：对设置 → 插件 → `DSH Workflow` 页面做了三轮真机截图验证的
 视觉打磨——信息层级与呼吸感（R1）、对齐与节奏（R2）、细节定稿（R3）。未动任何配置键、上限、
 校验与接线，只改样式、分组顺序与文案。与 `0.2.5` 完全向后兼容。
 

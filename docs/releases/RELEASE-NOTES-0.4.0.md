@@ -1,4 +1,4 @@
-# Grok Workflow for DSH 0.4.0 — release notes
+# DSH Workflow for DSH 0.4.0 — release notes
 
 **Status: prepared** — `0.4.0` is a minor release (backward compatible with `0.3.0`):
 history-aware follow-up triage, an opt-in hybrid classifier, and team-tier instant

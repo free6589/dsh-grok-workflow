@@ -11,7 +11,7 @@
  * - offline, no-plugin-manager and timed-out discovery each keep their own stated
  *   answer, with the copy-paste command still present;
  * - the cache reuses one successful read for `RELEASE_CACHE_TTL_MS`, never caches a
- *   failed read, and `GROK_WORKFLOW_UPDATE_CACHE=off` restores one lookup per request;
+ *   failed read, and `DSH_WORKFLOW_UPDATE_CACHE=off` restores one lookup per request;
  * - `RELEASE_TAG_PATTERN` stays exactly the release shape — no widening.
  *
  * Transport and doubles are the same as `test/update-surface.spec.ts`: a `Readable`
@@ -186,7 +186,7 @@ describe('the install source stays one exact tag shape', () => {
     expect(RELEASE_TAG_PATTERN.source).toBe(
       /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.source,
     )
-    expect(releaseSpec('0.13.32')).toBe('github:free6589/dsh-grok-workflow#v0.13.32')
+    expect(releaseSpec('0.13.32')).toBe('github:free6589/dsh-workflow#v0.13.32')
     expect(() => releaseSpec('0.13.32-rc1')).toThrow()
     expect(() => releaseSpec('main')).toThrow()
   })
@@ -206,14 +206,14 @@ describe('a failed install answers with the copy-paste command', () => {
     const command = result.json?.command
     expect(typeof command).toBe('string')
     expect(String(command)).toContain('dsh plugin --profile <profile> add')
-    expect(String(command)).toContain('github:free6589/dsh-grok-workflow#v0.13.32')
+    expect(String(command)).toContain('github:free6589/dsh-workflow#v0.13.32')
     // The error stays redacted, and the profile really was touched exactly once.
     expect(String(result.json?.error)).not.toContain(token)
     expect(state.installs).toHaveLength(1)
   })
 
   it('pins the command when the install lands on another version and is rolled back', async () => {
-    const source = 'github:free6589/dsh-grok-workflow#0123456789abcdef'
+    const source = 'github:free6589/dsh-workflow#0123456789abcdef'
     const { manager, state } = fakeManager({
       rows: [{ name: UPDATE_BUNDLE_NAME, version: '0.13.31', source }],
       onInstall: ({ options, state: s, index }) => {

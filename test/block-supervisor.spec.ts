@@ -37,19 +37,19 @@ import { runWorkflowScript } from './helpers.js'
 /* ------------------------------------------------------------------ ledger -- */
 
 let ledgerDir = ''
-const previousLedgerDir = process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
+const previousLedgerDir = process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
 /** Real approval roots this file made, removed in one pass at the end. */
 const scratchRoots: string[] = []
 
 beforeAll(() => {
   mkdirSync(join(process.cwd(), '.tmp'), { recursive: true })
   ledgerDir = mkdtempSync(join(process.cwd(), '.tmp', 'block-supervisor-'))
-  process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = ledgerDir
+  process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = ledgerDir
 })
 
 afterAll(() => {
-  if (previousLedgerDir === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-  else process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
+  if (previousLedgerDir === undefined) delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+  else process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
   for (const dir of scratchRoots) {
     try { rmSync(dir, { recursive: true, force: true }) } catch { /* already gone */ }
   }

@@ -66,12 +66,12 @@ describe('intake size boundary', () => {
 
 describe('command-argument intake (the stall shape)', () => {
   it('measures the whole argument, not the leading toggle word', () => {
-    const arg = `on /grok${'y'.repeat(120)} 团队任务`
+    const arg = `on /workflow${'y'.repeat(120)} 团队任务`
     const refusal = refuseDiscardedCommandPrompt(` ${arg}`)
     expect(refusal.code).toBe('command-prompt')
     expect(refusal.chars).toBe(arg.trim().length)
     expect(refusal.text).toContain(String(arg.trim().length))
-    expect(refusal.text).toContain('Usage: /grok [on|off]')
+    expect(refusal.text).toContain('Usage: /workflow [on|off]')
     expectBilingual(refusal.text)
   })
 
@@ -88,11 +88,11 @@ describe('command-argument intake (the stall shape)', () => {
 describe('template assembly', () => {
   it('renders heading + body pairs and reports the assembled size', () => {
     const assembled = assembleTaskPrompt([
-      { heading: '【背景】', body: '仓库 /home/fish/projects_mine/dsh-grok-workflow。' },
+      { heading: '【背景】', body: '仓库 /home/fish/projects_mine/dsh-workflow。' },
       { heading: '【要求】', body: 'npm run ci 通过。' },
     ])
     expect(assembled.text).toBe(
-      '【背景】\n仓库 /home/fish/projects_mine/dsh-grok-workflow。\n\n【要求】\nnpm run ci 通过。',
+      '【背景】\n仓库 /home/fish/projects_mine/dsh-workflow。\n\n【要求】\nnpm run ci 通过。',
     )
     expect(assembled.chars).toBe(assembled.text.length)
     expect(assembled.fits).toBe(true)

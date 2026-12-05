@@ -19,8 +19,8 @@ interface ProgressMember { seq: number, label: string, phase?: string, childId: 
 interface ProgressRun { runId: string, name: string, anchorSeq: number, members: ProgressMember[], details: unknown[], stopReason?: string }
 type Translator = (key: string, params?: Record<string, unknown>) => string
 interface Bundle {
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
-  GROK_WORKFLOW_PROGRESS: { component: (props: Record<string, unknown>) => unknown }
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
+  DSH_WORKFLOW_PROGRESS: { component: (props: Record<string, unknown>) => unknown }
 }
 
 let rendering: { index: number, cells: unknown[] } | undefined
@@ -30,7 +30,7 @@ function loadBundle(): Bundle {
   const previous = record.window
   record.window = { __ModuleLoader__: { load: (spec) => { registration = spec } } }
   try { new Function(SOURCE)() } finally { record.window = previous }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -53,7 +53,7 @@ function loadBundle(): Bundle {
 }
 
 const bundle = loadBundle()
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 function member(seq: number, label: string, phase: string, outcome?: string): ProgressMember {
   return { seq, label, phase, childId: `child-${seq}`, order: seq - 1, startedAt: BASE + seq * 60_000, endedAt: BASE + seq * 60_000 + 20_000, ...outcome === undefined ? {} : { outcome } }
@@ -88,12 +88,12 @@ function textOf(node: unknown): string { return texts(node).join(' ').trim() }
 function mount(run: ProgressRun) {
   const cells: unknown[] = []
   const snapshot = { runs: [run], activeRun: run }
-  const props = { t: zh, progressT: zh, useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot) }
+  const props = { t: zh, progressT: zh, useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot) }
   return () => {
     const before = rendering
     const local = { index: 0, cells }
     rendering = local
-    try { return bundle.GROK_WORKFLOW_PROGRESS.component(props) } finally { rendering = before }
+    try { return bundle.DSH_WORKFLOW_PROGRESS.component(props) } finally { rendering = before }
   }
 }
 function bodyOf(page: unknown, id: string): Element {

@@ -190,7 +190,7 @@
     }
 
     /** Exact Host route that publishes the removed keys this load still carries (D-155). */
-    const CONFIG_NOTICES_ROUTE_PATH = '/grok-workflow/config-notices'
+    const CONFIG_NOTICES_ROUTE_PATH = '/dsh-workflow/config-notices'
 
     /**
      * The removed keys the Host says this load is still carrying, as the page last read them.

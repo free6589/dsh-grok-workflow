@@ -149,7 +149,7 @@ export interface UnloadDrainPolicy {
  * Two obligations that t41 showed were missing (t45, P0):
  *
  * 1. **Be observable.** Before anything is aborted this writes one
- *    `plugin:grok-workflow/dispose` record per affected session (time, uptime,
+ *    `plugin:dsh-workflow/dispose` record per affected session (time, uptime,
  *    shutdown signals, trigger class, redacted call site, run count and per-run
  *    elapsed) and one diagnostics line, so "who unloaded the plugin" is answerable
  *    from the log.
@@ -214,7 +214,7 @@ export interface RunWorkflowOptions {
     /**
      * The conversation this run may be steered from (L2), or absent for no channel.
      *
-     * A mid-run demand (`grok_steer`) is resolved by session id, so the caller — the
+     * A mid-run demand (`dsh_steer`) is resolved by session id, so the caller — the
      * one place that knows which conversation the tool call happened in — names it
      * here. The run then owns the whole channel: it mints the token (the request
      * payload budgets the boundary calls from it), registers the queue just before

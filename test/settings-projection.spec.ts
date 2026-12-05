@@ -21,9 +21,9 @@ describe('the settings fixture matches the runtime projection', () => {
     // is read at load time only, so none of the three reaches the form.
     expect(projected).toHaveLength(16)
     expect(projected).toEqual([
-      'childTimeoutMs', 'grokDefault', 'guardianModel', 'iterateIntervalMin', 'iterateTemplate', 'loopEnabled', 'loopFailStreak',
+      'childTimeoutMs', 'guardianModel', 'iterateIntervalMin', 'iterateTemplate', 'loopEnabled', 'loopFailStreak',
       'loopIntervalMin', 'loopMaxRounds', 'maxConcurrency', 'maxTasks', 'replan', 'roles',
-      'switchOnRateLimit', 'synthesis', 'timeoutMs',
+      'switchOnRateLimit', 'synthesis', 'timeoutMs', 'workflowDefault',
     ])
     for (const structural of ['toolName', 'configVersion', 'blockIntake']) {
       expect(projected).not.toContain(structural)

@@ -43,7 +43,7 @@
  *
  * - **Off is inert.** No `agent/pre-step` listener is registered when the load-time
  *   switch is off, so the chain a profile with `forceTeamRouting: false` carries is
- *   exactly the pre-feature chain. A switch turned off later (`/grok off`, or a live read
+ *   exactly the pre-feature chain. A switch turned off later (`/workflow off`, or a live read
  *   of the same key) leaves the decision untouched — the identical object the loop
  *   proposed, not a copy that happens to match.
  * - **A child's turn is not a user's turn.** A delegated session's "user" message is the
@@ -119,19 +119,19 @@ export declare function messageText(message: UserMessage): string;
  */
 export declare function withTeamInstruction(message: UserMessage, lang: ForceTeamLang): UserMessage;
 /**
- * Whether this session is in grok mode, read the way the routing surface reads it.
+ * Whether this session is in workflow mode, read the way the routing surface reads it.
  *
  * A session that wrote a toggle record answers with it; a session that never did
- * answers with the deployment default, which is the same reading `/grok status` and
+ * answers with the deployment default, which is the same reading `/workflow status` and
  * the settings page report (D-154: the *routing* surface reports the effective value,
  * and this listener decides routing). The block admission keeps its stricter
  * record-only rule — that one is "did this session opt in to taking work", which is a
  * different question (`src/user-source.ts`).
  * @param session - the session whose toggle is read.
- * @param deploymentDefault - `grokDefault === 'on'`.
- * @returns true only when the session is in grok mode.
+ * @param deploymentDefault - `workflowDefault === 'on'`.
+ * @returns true only when the session is in workflow mode.
  */
-export declare function grokModeOn(session: Session | undefined, deploymentDefault: boolean): boolean;
+export declare function workflowModeOn(session: Session | undefined, deploymentDefault: boolean): boolean;
 /**
  * Whether this session is a delegated child rather than a conversation with a user.
  *

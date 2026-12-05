@@ -146,7 +146,7 @@ describe('caller task validation', () => {
 describe('configuration limits', () => {
   it('applies safe defaults', () => {
     expect(resolveConfig()).toMatchObject({
-      toolName: 'grok_workflow',
+      toolName: 'dsh_workflow',
       maxConcurrency: 10,
       maxRetries: 1,
       maxTasks: 10,

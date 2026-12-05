@@ -28,7 +28,7 @@ class FakeCtx {
   readonly infos: string[] = []
   readonly toolsByName = new Map<string, { name: string, execute: (args: unknown, exec: unknown) => Promise<unknown> }>()
   get tool(): { name: string, execute: (args: unknown, exec: unknown) => Promise<unknown> } | undefined {
-    return this.toolsByName.get('grok_workflow')
+    return this.toolsByName.get('dsh_workflow')
   }
   readonly tools = {
     register: (tool: { name: string, execute: (args: unknown, exec: unknown) => Promise<unknown> }) => {
@@ -51,10 +51,10 @@ class FakeCtx {
 beforeEach(() => { takeRemovedKeys() })
 
 describe('D-155: every removed key loads, contributes nothing, and is named', () => {
-  it('loads all 25, records each one once, and carries no value into the result', () => {
+  it('loads all 26, records each one once, and carries no value into the result', () => {
     // The two keys M3.3 deleted are the ones a real profile still carries, so they are
     // asserted with a realistic value rather than the shared `1`.
-    const samples: Record<string, unknown> = { mode: 'triage', legacyGate: true }
+    const samples: Record<string, unknown> = { mode: 'triage', grokDefault: 'on', legacyGate: true }
     for (const key of REMOVED_CONFIG_KEYS) {
       expect(() => resolveConfig({ [key]: samples[key] ?? 1 } as never), key).not.toThrow()
       // "Ignored" has to mean the whole document resolves exactly like a patch that never
@@ -69,6 +69,13 @@ describe('D-155: every removed key loads, contributes nothing, and is named', ()
     expect(takeRemovedKeys()).toEqual([])
   })
 
+  it('treats grokDefault as removed rather than an alias for workflowDefault', () => {
+    const resolved = resolveConfig({ grokDefault: 'on' } as never)
+    expect(resolved.workflowDefault).toBe('off')
+    expect(takeRemovedKeys()).toEqual(['grokDefault'])
+    expect(removedKeyWarning('grokDefault')).toContain('"grokDefault"')
+  })
+
   it('warns through the load path, with the key named, once — not once per message', async () => {
     // The host path, end to end: `apply()` reads the config at load, and the tool reads it
     // again on every call. A patch that keeps a leftover line must produce one log line for
@@ -77,7 +84,7 @@ describe('D-155: every removed key loads, contributes nothing, and is named', ()
     const ctx = new FakeCtx()
     expect(() => apply(ctx as never, { mode: 'triage' } as never)).not.toThrow()
     const tool = ctx.tool
-    expect(tool?.name).toBe('grok_workflow')
+    expect(tool?.name).toBe('dsh_workflow')
     const lines = () => ctx.warnings.filter((line) => line.includes('was removed in an earlier release'))
     expect(lines()).toHaveLength(1)
     expect(lines()[0]).toContain('"mode"')

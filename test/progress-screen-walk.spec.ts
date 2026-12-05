@@ -85,8 +85,8 @@ function loadBundle(): any {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 const BASE = new Date(2026, 10, 25, 8, 2).getTime()
 
@@ -141,7 +141,7 @@ function pageOf(run: any): unknown {
   const snapshot = { runs: [run], activeRun: run }
   return progress.component({
     t: zh, progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
   })
 }
 
@@ -156,7 +156,7 @@ function mount(run: any): () => unknown {
     try {
       return progress.component({
         t: zh, progressT: zh,
-        useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+        useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       })
     } finally {
       g.__walkCells = before

@@ -8,7 +8,7 @@
  * install one exact Git spec. One install channel, no second installer, no
  * package-managed copy of the plugin beside the profile's row.
  *
- * The spec is built here, never accepted from the browser. `github:free6589/dsh-grok-workflow#v<x.y.z>`
+ * The spec is built here, never accepted from the browser. `github:free6589/dsh-workflow#v<x.y.z>`
  * comes from {@link releaseSpec} over a tag that matched {@link RELEASE_TAG_PATTERN}
  * *and* that this repository's own tag list reported, so the worst a crafted request
  * can do is ask to install a release that exists. A package name, a registry spec, a
@@ -27,7 +27,7 @@
  * because a settings page that polls the status route would otherwise hit the
  * GitHub API on every refresh. The cache holds the last *successful* read only —
  * an offline or timed-out lookup is never cached, so recovery is immediate — and
- * `GROK_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
+ * `DSH_WORKFLOW_UPDATE_CACHE=off|false|0` turns it off entirely, restoring one
  * lookup per request. That switch is read once, when the route mounts; it is
  * startup configuration, not a dial a running Host turns.
  *
@@ -52,7 +52,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ConnectionTrustFence } from './connection-trust.js';
 import type { WorkflowLogger } from './run.js';
 /** Exact Host route of the upgrade button. */
-export declare const UPDATE_ROUTE_PATH = "/grok-workflow/update";
+export declare const UPDATE_ROUTE_PATH = "/dsh-workflow/update";
 /**
  * Methods this route answers.
  *
@@ -62,9 +62,9 @@ export declare const UPDATE_ROUTE_PATH = "/grok-workflow/update";
  */
 export declare const UPDATE_ROUTE_METHODS: readonly string[];
 /** The one repository an installation may name. */
-export declare const UPDATE_REPO = "free6589/dsh-grok-workflow";
+export declare const UPDATE_REPO = "free6589/dsh-workflow";
 /** The package name the profile row must carry; also the name an install must leave installed. */
-export declare const UPDATE_BUNDLE_NAME = "dsh-grok-workflow";
+export declare const UPDATE_BUNDLE_NAME = "dsh-workflow";
 /**
  * The only tag shape this route installs: `v` and three dot-separated integers with
  * no leading zeros.
@@ -86,7 +86,7 @@ export declare const RELEASE_TAG_PATTERN: RegExp;
  * longer risks offering a release that has since been deleted. A failed lookup is
  * never cached, so the next request retries the network immediately.
  *
- * Set `GROK_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
+ * Set `DSH_WORKFLOW_UPDATE_CACHE` to `off`, `false` or `0` to disable the cache
  * and restore exactly one lookup per request; any other value (including unset)
  * keeps it on. The variable is read once, when the route builds its cache, so it
  * is startup configuration: changing it while a Host runs does not reach a cache
@@ -96,7 +96,7 @@ export declare const RELEASE_TAG_PATTERN: RegExp;
  */
 export declare const RELEASE_CACHE_TTL_MS = 60000;
 /** Environment switch that turns the default discovery's cache off. */
-export declare const UPDATE_CACHE_ENV = "GROK_WORKFLOW_UPDATE_CACHE";
+export declare const UPDATE_CACHE_ENV = "DSH_WORKFLOW_UPDATE_CACHE";
 /** Stable failure codes this route answers with. */
 export type UpdateErrorCode = 'update/method' | 'update/body' | 'update/action' | 'update/spec' | 'update/tag' | 'update/unknown-tag' | 'update/not-newer' | 'update/current' | 'update/discover' | 'update/unavailable' | 'update/install' | 'update/readback' | 'update/internal';
 /** One stated refusal; the HTTP status is derived from the code, never guessed. */

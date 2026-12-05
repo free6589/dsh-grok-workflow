@@ -83,7 +83,7 @@ class FakeEngine {
       this.childCalls.push({ label: options.label, prompt })
       // Roles are read back from the user-visible label: since the task-grouped
       // progress panel (PR #24) the script emits `规划助手` / `执行` / `检查`
-      // instead of `grok-planner` / `grok-worker-*`, and this double was written
+      // instead of `workflow-planner` / `workflow-worker-*`, and this double was written
       // against the machine names. `parseMemberLabel` is the plugin's own inverse
       // of `memberLabel`, so the two cannot drift apart again.
       const member = parseMemberLabel(options.label)
@@ -168,7 +168,7 @@ class FakeContext {
     return tool
   }
   get status(): ExecutableTool {
-    const tool = this.registeredTools.find(entry => entry.name === 'grok_workflow_status')
+    const tool = this.registeredTools.find(entry => entry.name === 'dsh_workflow_status')
     if (tool === undefined) throw new Error('workflow status tool was not registered')
     return tool
   }
@@ -187,10 +187,10 @@ function newContext(overrides: Record<string, unknown> = {}): FakeContext {
   contexts.push(ctx)
   // These tests are about the objective limit, not about tiering, and the answer
   // strategy stays at its default (`in-turn`).
-  // `grokDefault: 'on'` on purpose: grok mode is a per-session toggle whose
+  // `workflowDefault: 'on'` on purpose: workflow mode is a per-session toggle whose
   // default is `off`, and an off session passes every batch through as normal
   // chat (`mode-off`). These tests are about *admitted* batches, so they opt in.
-  apply(ctx as never, { grokDefault: 'on', ...overrides })
+  apply(ctx as never, { workflowDefault: 'on', ...overrides })
   return ctx
 }
 
@@ -200,7 +200,7 @@ function exec(): Record<string, unknown> {
     signal: new AbortController().signal,
     callId: 'call-limit',
     rootCallId: 'call-limit',
-    name: 'grok_workflow',
+    name: 'dsh_workflow',
     token: {},
   }
 }

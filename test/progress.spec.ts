@@ -40,7 +40,7 @@ import { foldLikeTheGui } from './gui-fold.js'
 function writesOf(session: SessionType): { type: string, data: Record<string, unknown> }[] {
   return session.ownEvents()
     .map(event => ({ type: event.type, data: event.data as Record<string, unknown> }))
-    .filter(write => write.type.startsWith('plugin:grok-workflow/progress/'))
+    .filter(write => write.type.startsWith('plugin:dsh-workflow/progress/'))
 }
 
 const loggerWith = (warnings: string[]): { warn: (message: string) => void } => ({

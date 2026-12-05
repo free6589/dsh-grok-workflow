@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Session, appendPluginRecord } from '@deepseek-ai/dsh-session'
 import { PROGRESS_RUN_START } from '../src/records.js'
-import { grokStatusText } from '../src/command.js'
+import { workflowStatusText } from '../src/command.js'
 import { checkpointFile, readLatestCheckpointSync } from '../src/checkpoint/wiring.js'
 import { writeCheckpoint } from '../src/checkpoint/writer.js'
 
@@ -26,9 +26,9 @@ async function checkpoint(dir: string, runId: string, taskId: string, sessionId:
   return path
 }
 
-describe('/grok status and concurrent runs', () => {
+describe('/workflow status and concurrent runs', () => {
   it('does not combine the latest journal run with another run\'s newer checkpoint write', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'grok-status-concurrent-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-status-concurrent-'))
     scratch.push(dir)
     const session = Session.create('sess-status-concurrent' as never)
 
@@ -44,21 +44,21 @@ describe('/grok status and concurrent runs', () => {
 
     expect(readLatestCheckpointSync({ dir, sessionId: session.id, runId: 'run-new' })?.checkpoint.run.runId).toBe('run-new')
 
-    const text = grokStatusText(session, dir)
+    const text = workflowStatusText(session, dir)
     expect(text).toContain('Last run: 新 run (run-new)')
     expect(text).toContain('new-task')
     expect(text).not.toContain('old-task')
   })
 })
 
-describe('/grok status on a page with no session yet', () => {
+describe('/workflow status on a page with no session yet', () => {
   it('answers without borrowing another session\'s run or its path', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'grok-status-nosession-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-status-nosession-'))
     scratch.push(dir)
     const other = Session.create('sess-status-other' as never)
     await checkpoint(dir, 'run-other', 'other-task', other.id)
 
-    const text = grokStatusText(undefined, dir)
+    const text = workflowStatusText(undefined, dir)
     expect(text).toContain('no session yet')
     expect(text).not.toContain('run-other')
     expect(text).not.toContain('other-task')
@@ -66,15 +66,15 @@ describe('/grok status on a page with no session yet', () => {
   })
 })
 
-describe('/grok status never prints this machine\'s layout', () => {
+describe('/workflow status never prints this machine\'s layout', () => {
   it('names the checkpoint file without the absolute directory', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'grok-status-redact-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-status-redact-'))
     scratch.push(dir)
     const session = Session.create('sess-status-redact' as never)
     appendPluginRecord(session, PROGRESS_RUN_START, { runId: 'run-redact', name: 'redact run' } as never)
     const path = await checkpoint(dir, 'run-redact', 'task-a', session.id)
 
-    const text = grokStatusText(session, dir)
+    const text = workflowStatusText(session, dir)
     expect(text).toContain('Resumable checkpoint:')
     expect(text).toContain(basename(path))
     // Under home the answer says `~/…`, elsewhere `…/name`; either way the

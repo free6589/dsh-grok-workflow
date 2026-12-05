@@ -10,7 +10,7 @@
  * can never trigger an auto-restore.
  *
  * This module owns the *restore* document contract
- * (`grok-workflow.resume-checkpoint`), whose task states are restore-domain
+ * (`dsh-workflow.resume-checkpoint`), whose task states are restore-domain
  * states: completed / interrupted / failed / gated / evidence-incomplete /
  * success. The raw run journal is owned by `src/checkpoint/`; mapping journal
  * states into this contract happens at integration time, outside this module.
@@ -22,7 +22,7 @@
  * status, duplicate task id, duplicate seq, wrong run) is `conflict`.
  */
 /** Envelope discriminator of the restore document. */
-export declare const RESUME_CHECKPOINT_KIND = "grok-workflow.resume-checkpoint";
+export declare const RESUME_CHECKPOINT_KIND = "dsh-workflow.resume-checkpoint";
 /** Format version this validator accepts; any other value refuses restore. */
 export declare const RESUME_CHECKPOINT_VERSION = 1;
 /**

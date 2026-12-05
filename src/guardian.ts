@@ -878,7 +878,7 @@ export function createRunGuardian(options: GuardianOptions): RunGuardian {
   // a self-subscribing guardian; kept, not deleted, so the module stays the one
   // place that documents its own containment contract and a future rewiring
   // cannot forget the try/catch-and-warn rule.
-  const eventSource = (globalThis as { __grokGuardianEventSource?: never }).__grokGuardianEventSource as
+  const eventSource = (globalThis as { __dshWorkflowGuardianEventSource?: never }).__dshWorkflowGuardianEventSource as
     | { on?: unknown }
     | undefined
   void eventSource

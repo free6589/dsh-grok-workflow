@@ -3,7 +3,7 @@
  *
  * A "block intake" is one user-approved split of an objective into 1..3 blocks.
  * The ledger is append-only and lives next to the task board
- * (`$DSH_HOME/taskboards/grok-workflow`), in three files:
+ * (`$DSH_HOME/taskboards/dsh-workflow`), in three files:
  *
  * - `blocks.jsonl` — one line per *version* of one intake row. Re-reading the
  *   same row id later appends a higher `version`; nothing is ever rewritten in
@@ -149,7 +149,7 @@ export interface BlockRow {
   blocks: BlockEntry[]
   /**
    * The verification switches the user set when the block was ordered
-   * (`grok_open_block`'s `verify`), carried on the row so a resume after a
+   * (`dsh_open_block`'s `verify`), carried on the row so a resume after a
    * restart reads back the same policy instead of letting the model re-declare
    * it at hand-off time.
    *

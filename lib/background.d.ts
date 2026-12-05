@@ -1,5 +1,5 @@
 /**
- * Background run registry (requirement §8: `grok_workflow` only runs in the background).
+ * Background run registry (requirement §8: `dsh_workflow` only runs in the background).
  *
  * The tool used to own the whole run: `execute()` awaited `runWorkflow`, so the
  * conversation was busy for the entire run (a measured 12½ minutes) and the user

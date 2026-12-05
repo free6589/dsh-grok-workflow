@@ -69,7 +69,7 @@ export declare const LOOP_TASK_TITLE = "Loop heartbeat";
  * Cleanup does not use it — that is {@link isLoopSlot}'s job — because the prompt is
  * editable text.
  */
-export declare const LOOP_PROMPT_PREFIX = "[grok-workflow loop]";
+export declare const LOOP_PROMPT_PREFIX = "[dsh-workflow loop]";
 /**
  * True when this text is a heartbeat this plugin wrote.
  *
@@ -95,9 +95,9 @@ export declare const MAX_LOOP_INTERVAL_MINUTES: number;
 /** Longest prompt this service accepts; the Schedule task stores it verbatim. */
 export declare const MAX_LOOP_PROMPT_CHARS = 4000;
 /** Route the browser switch posts to. One exact path, one POST body. */
-export declare const LOOP_ROUTE_PATH = "/grok-workflow/loop";
+export declare const LOOP_ROUTE_PATH = "/dsh-workflow/loop";
 /**
- * Stored task name of the self-iteration heartbeat (`/grok-workflow/iterate`).
+ * Stored task name of the self-iteration heartbeat (`/dsh-workflow/iterate`).
  *
  * Deliberately different from {@link LOOP_TASK_TITLE}: the two switches must never
  * adopt or delete each other's row, and the name is the storage identity. This is
@@ -107,9 +107,9 @@ export declare const LOOP_ROUTE_PATH = "/grok-workflow/loop";
  */
 export declare const ITERATE_TASK_TITLE = "RSI heartbeat";
 /** Route the self-iteration switch posts to. */
-export declare const ITERATE_ROUTE_PATH = "/grok-workflow/iterate";
+export declare const ITERATE_ROUTE_PATH = "/dsh-workflow/iterate";
 /** Model-facing tool name. Registered only when the Host composes Schedule. */
-export declare const LOOP_TOOL_NAME = "grok_loop";
+export declare const LOOP_TOOL_NAME = "dsh_loop";
 /** Failure kinds this service states. Stable strings, so a UI can branch on them. */
 export type LoopErrorCode = 
 /** A defined acting Agent tried to open a loop; only the user may. */

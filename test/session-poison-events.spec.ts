@@ -4,7 +4,7 @@
  * Context: two real sessions stopped opening because progress travelled as raw
  * `tool-workflow/*` session events (`ignorable != true` + unknown type = the
  * harness refuses the whole log). The fix moved all ten facts to the plugin
- * record channel (`plugin:grok-workflow/progress/*` via `appendPluginRecord`,
+ * record channel (`plugin:dsh-workflow/progress/*` via `appendPluginRecord`,
  * every event `ignorable: true`). Old sessions still carry the retired names,
  * so the fold normalizes them on read — but nothing may *write* them again.
  *
@@ -83,7 +83,7 @@ function recordFullRun(session: SessionType): string[] {
 describe('session-poison-events: progress writes never poison the log', () => {
   it('all twelve lifecycle names live under the plugin record namespace', () => {
     for (const type of NINE) {
-      expect(type.startsWith('plugin:grok-workflow/progress/')).toBe(true)
+      expect(type.startsWith('plugin:dsh-workflow/progress/')).toBe(true)
     }
     // The routing whitelist carries the same twelve, entry for entry: an event
     // named only here is routed away before the fold ever sees it.

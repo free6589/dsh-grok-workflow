@@ -1,7 +1,7 @@
 import z from '@deepseek-ai/schemastery'
 import { MAX_LOOP_PROMPT_CHARS } from './loop.js'
 import { CHILD_TIMEOUT_MAX_MS } from './timeout.js'
-import type { GrokWorkflowConfig, ModelRoute, ResolvedConfig, RoleName, SynthesisPolicy } from './types.js'
+import type { WorkflowConfig, ModelRoute, ResolvedConfig, RoleName, SynthesisPolicy } from './types.js'
 
 /** Hard limits; user configuration can only tighten these. */
 export const HARD_LIMITS = {
@@ -226,7 +226,7 @@ export const DEFAULT_LOOP_ENABLED = false
 /**
  * Whether the block intake (接单台子) is mounted at all.
  *
- * On by default (M3.3): the six `grok_*block*` tools and one `agent/pre-step`
+ * On by default (M3.3): the six `dsh_*block*` tools and one `agent/pre-step`
  * observer are part of a default load. Off means *inert*: `src/index.ts` registers
  * none of the six tools and installs no observer, so a profile that turns the
  * feature off keeps the intake-free surface. The switch never changes a routing
@@ -409,7 +409,7 @@ export const DEFAULT_MAX_ACTIVE_RUNS = 2
 export const DEFAULT_MAX_ACTIVE_RUNS_TOTAL = 8
 
 /** Version of the configuration surface this build understands. */
-export const CONFIG_VERSION = 1
+export const CONFIG_VERSION = 2
 
 /**
  * Every top-level key the configuration accepts, in schema order.
@@ -423,7 +423,7 @@ export const CONFIG_VERSION = 1
  */
 export const CONFIG_KEYS = [
   'toolName',
-  'grokDefault',
+  'workflowDefault',
   'roles',
   'guardianModel',
   'synthesis',
@@ -499,6 +499,7 @@ export const REMOVED_CONFIG_KEYS = [
   'recordLimit',
   'showProgress',
   'mode',
+  'grokDefault',
   'legacyGate',
 ] as const
 
@@ -646,11 +647,11 @@ function clampedLimit(field: LimitField, min: number) {
  * serves a hand-written config, a profile patch and a live settings form alike.
  */
 export const Config = z.object({
-  toolName: z.string().default('grok_workflow'),
-  // Config-level default for the per-session grok-mode toggle (src/mode.ts):
+  toolName: z.string().default('dsh_workflow'),
+  // Config-level default for the per-session workflow-mode toggle (src/mode.ts):
   // `off` means a batch passes through to the model as normal chat until the
-  // session turns grok mode on (the runtime toggle overrides this default).
-  grokDefault: z.union([z.const('on'), z.const('off')]).default('off').volatile(),
+  // session turns workflow mode on (the runtime toggle overrides this default).
+  workflowDefault: z.union([z.const('on'), z.const('off')]).default('off').volatile(),
   // concurrency (default 10, hard maximum 100), task cap (default 10, hard
   // maximum 100) and run deadline (default 0 = unlimited, no hard upper limit).
   // Every other former numeric limit is a fixed internal constant (see
@@ -1035,7 +1036,7 @@ function timeoutInteger(name: string, value: unknown): number {
  * @param raw - raw user configuration (plain snapshot shape).
  * @returns The repaired config plus human-readable warnings (empty when nothing matched).
  */
-export function repairSynthesisInconsistency(raw: GrokWorkflowConfig): { repaired: GrokWorkflowConfig; warnings: string[] } {
+export function repairSynthesisInconsistency(raw: WorkflowConfig): { repaired: WorkflowConfig; warnings: string[] } {
   const synthesis = (raw as { synthesis?: unknown }).synthesis
   const chain = raw.roles?.synthesizer
   const length = Array.isArray(chain) ? chain.length : 0
@@ -1093,8 +1094,8 @@ export function repairSynthesisInconsistency(raw: GrokWorkflowConfig): { repaire
  * @param raw - raw user configuration (plain snapshot shape).
  * @returns The clamped config plus human-readable warnings (empty when nothing matched).
  */
-export function repairLimitOverruns(raw: GrokWorkflowConfig): { repaired: GrokWorkflowConfig; warnings: string[] } {
-  const out: GrokWorkflowConfig = { ...raw }
+export function repairLimitOverruns(raw: WorkflowConfig): { repaired: WorkflowConfig; warnings: string[] } {
+  const out: WorkflowConfig = { ...raw }
   const warnings: string[] = []
   // The live caps, read off the same table the schema clamp reads: a key added
   // to `LIMIT_CAPS` is repaired here the moment it exists (B02).
@@ -1112,10 +1113,10 @@ export function repairLimitOverruns(raw: GrokWorkflowConfig): { repaired: GrokWo
 }
 
 /** Resolve defaults and enforce the hard limits for direct construction paths. */
-export function resolveConfig(config: GrokWorkflowConfig = {}): ResolvedConfig {
+export function resolveConfig(config: WorkflowConfig = {}): ResolvedConfig {
   assertKnownKeys(config as Record<string, unknown>)
   const configVersion = integer('configVersion', config.configVersion ?? CONFIG_VERSION, 1, CONFIG_VERSION)
-  const toolName = config.toolName ?? 'grok_workflow'
+  const toolName = config.toolName ?? 'dsh_workflow'
   if (!TOOL_NAME.test(toolName)) {
     throw new Error(`toolName must match ${TOOL_NAME.source}`)
   }
@@ -1175,18 +1176,18 @@ export function resolveConfig(config: GrokWorkflowConfig = {}): ResolvedConfig {
       guardianModel = provider === '' ? { model } : { provider, model }
     }
   }
-  // Round 26: `grokDefault` was the one enum this reader never checked. The `Config`
+  // Round 26: `workflowDefault` was the one enum this reader never checked. The `Config`
   // schema refuses a bad value, but `resolveConfig` is also reached directly (a
   // hand-built config object, an embedder, a test double), and there a typo used to
-  // survive as itself: `grokDefault: 'onn'` loaded, printed `grokDefault=onn` in the
+  // survive as itself: `workflowDefault: 'onn'` loaded, printed `workflowDefault=onn` in the
   // one-line signature and then behaved as off wherever the toggle is read (`=== 'on'`),
   // which is the silent-off failure this reader exists to prevent. Fail closed, like
   // every other switch.
-  const grokDefaultRaw: unknown = (config as { grokDefault?: unknown }).grokDefault
-  if (grokDefaultRaw !== undefined && grokDefaultRaw !== 'on' && grokDefaultRaw !== 'off') {
-    throw new Error(`grokDefault must be "on" or "off", got "${String(grokDefaultRaw)}"`)
+  const workflowDefaultRaw: unknown = (config as { workflowDefault?: unknown }).workflowDefault
+  if (workflowDefaultRaw !== undefined && workflowDefaultRaw !== 'on' && workflowDefaultRaw !== 'off') {
+    throw new Error(`workflowDefault must be "on" or "off", got "${String(workflowDefaultRaw)}"`)
   }
-  const grokDefault = grokDefaultRaw === undefined ? 'off' : grokDefaultRaw
+  const workflowDefault = workflowDefaultRaw === undefined ? 'off' : workflowDefaultRaw
   // The final-answer policy (T4: `layered` default, markdown direct output). A
   // removed `deterministic` value in an old patch is an unknown value now (R-06).
   const synthesisRaw: unknown = (config as { synthesis?: unknown }).synthesis
@@ -1255,7 +1256,7 @@ export function resolveConfig(config: GrokWorkflowConfig = {}): ResolvedConfig {
     // an unconfigured run's resolved shape stays byte-identical to the pre-guardian one.
     ...guardianModel === undefined ? {} : { guardianModel },
     synthesis,
-    grokDefault,
+    workflowDefault,
     maxConcurrency: integer('maxConcurrency', config.maxConcurrency ?? DEFAULT_MAX_CONCURRENCY, 1, HARD_LIMITS.maxConcurrency),
     maxRetries,
     maxTasks: integer('maxTasks', config.maxTasks ?? DEFAULT_MAX_TASKS, 1, HARD_LIMITS.maxTasks),
@@ -1298,7 +1299,7 @@ function isHolder(value: unknown): value is ConfigHolder<unknown> {
  * @param raw - configuration as the runtime provided it.
  * @returns Plain configuration.
  */
-export function snapshotConfig(raw: GrokWorkflowConfig | Record<string, unknown> | undefined): GrokWorkflowConfig {
+export function snapshotConfig(raw: WorkflowConfig | Record<string, unknown> | undefined): WorkflowConfig {
   if (raw === undefined || raw === null) return {}
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(raw)) {
@@ -1318,7 +1319,7 @@ export function snapshotConfig(raw: GrokWorkflowConfig | Record<string, unknown>
     }
     out[key] = value
   }
-  return out as GrokWorkflowConfig
+  return out as WorkflowConfig
 }
 
 /** Re-readable configuration, so an edit applies to the next admission. */
@@ -1365,7 +1366,7 @@ export function describeResolvedConfig(config: ResolvedConfig): string {
     `maxConcurrency=${config.maxConcurrency}`,
     `maxRetries=${FIXED_MAX_RETRIES}`,
     `maxActiveRuns=${FIXED_MAX_ACTIVE_RUNS}/${FIXED_MAX_ACTIVE_RUNS_TOTAL}`,
-    `grokDefault=${config.grokDefault}`,
+    `workflowDefault=${config.workflowDefault}`,
     `synthesis=${config.synthesis}${config.synthesisRepaired === true ? ' (repaired)' : ''}`,
     `blockIntake=${config.blockIntake === true ? 'on' : 'off'}`,
     `forceTeamRouting=${config.forceTeamRouting === true ? 'on' : 'off'}`,
@@ -1374,7 +1375,7 @@ export function describeResolvedConfig(config: ResolvedConfig): string {
 }
 
 export function createConfigReader(
-  raw: GrokWorkflowConfig | Record<string, unknown> | undefined,
+  raw: WorkflowConfig | Record<string, unknown> | undefined,
 ): ConfigReader {
   return {
     read(): ResolvedConfig {

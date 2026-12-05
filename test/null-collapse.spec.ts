@@ -483,7 +483,7 @@ describe('reclassifyNullCollapses', () => {
   function reportFixture(): WorkflowReport {
     const composite = `worker failed on every route: [format-error] ${COLLAPSE}`
     return {
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'failed',
       objective: 'Ship it',
       plan: { source: 'caller', tasks: [], failure: null },
@@ -675,7 +675,7 @@ describe("the memory archive names the cause, not just the empty transcript", ()
     const { join } = await import('node:path')
     const { createMemoryArchiver } = await import('../src/memory/recorder.js')
     const { readArchive } = await import('../src/memory/archive.js')
-    const dir = await mkdtemp(join(tmpdir(), 'grok-null-collapse-'))
+    const dir = await mkdtemp(join(tmpdir(), 'workflow-null-collapse-'))
     // A context with no reachable session store: the child left no text, which is
     // exactly the case whose summary used to blame the transcript.
     const ctx = { sessions: undefined, get: () => undefined }

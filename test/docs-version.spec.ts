@@ -11,10 +11,11 @@ import { describe, expect, it } from 'vitest'
  * noticed, because no test ever compared the prose with `package.json`.
  *
  * These assertions make the README claims a checked contract:
- * - the declared package version in both languages equals `package.json`;
- * - every `plugin add ...#vX.Y.Z` example pins the current release;
- * - the published tag list is strictly ascending, duplicate-free, and ends at
- *   the current release.
+ * - both READMEs clearly say the package's current manifest version;
+ * - the historical v0.13.73 artifact is not presented as the renamed package;
+ * - the renamed package's install instructions use the moving main branch until
+ *   a new DSH Workflow release exists;
+ * - the historical release inventory remains ordered and duplicate-free.
  */
 
 const repoFile = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')
@@ -53,34 +54,37 @@ const compareVersions = (a: string, b: string): number => {
 }
 
 describe('README version claims match package.json', () => {
-  it('states the current package version in English', () => {
-    expect(declaredVersion(readmeEn, /The package version in this repository is `([^`]+)`/)).toBe(version)
+  it('states the package manifest version in English without claiming it is a renamed release', () => {
+    expect(declaredVersion(readmeEn, /The package manifest currently remains at `([^`]+)`/)).toBe(version)
+    expect(readmeEn).toContain('predates this rename')
+    expect(readmeEn).toContain('Do not use that tag to install DSH Workflow.')
   })
 
-  it('states the current package version in Simplified Chinese', () => {
-    expect(declaredVersion(readmeZh, /本仓库声明的包版本是 `([^`]+)`/)).toBe(version)
+  it('states the package manifest version in Simplified Chinese without claiming it is a renamed release', () => {
+    expect(declaredVersion(readmeZh, /当前 package\.json 仍声明版本 `([^`]+)`/)).toBe(version)
+    expect(readmeZh).toContain('发布于本次改名前')
+    expect(readmeZh).toContain('不要用这个标签安装 DSH Workflow。')
   })
 
-  it('pins every install example to the current release tag', () => {
+  it('installs the renamed package from main until a new branded release exists', () => {
     for (const readme of [readmeEn, readmeZh]) {
-      const pins = [...readme.matchAll(/dsh-grok-workflow#(v\d+\.\d+\.\d+)/g)].map((m) => m[1] as string)
-      expect(pins.length).toBeGreaterThanOrEqual(2)
-      expect(new Set(pins)).toEqual(new Set([tag]))
+      expect(readme).toContain('dsh-workflow#main')
+      const releasePins = [...readme.matchAll(/dsh-workflow#(v\d+\.\d+\.\d+)/g)]
+      expect(releasePins).toHaveLength(0)
     }
   })
 
-  it('names only the current release when a tag is spelled out in prose', () => {
-    for (const readme of [readmeEn, readmeZh]) {
-      const bare = [...readme.matchAll(/`#(v\d+\.\d+\.\d+)`/g)].map((m) => m[1] as string)
-      expect(bare.length).toBeGreaterThanOrEqual(1)
-      expect(new Set(bare)).toEqual(new Set([tag]))
-    }
+  it('marks the previous package tag as historical, not as a DSH Workflow install target', () => {
+    expect(readmeEn).toContain('dsh-grok-workflow-0.13.73.tgz')
+    expect(readmeEn).toContain('Do not use that tag to install DSH Workflow')
+    expect(readmeZh).toContain('dsh-grok-workflow-0.13.73.tgz')
+    expect(readmeZh).toContain('不要用这个标签安装 DSH Workflow')
   })
 
   it('lists published tags in ascending order ending at the current release', () => {
     for (const tags of [
-      publishedTags(readmeEn, 'Published:', 'The unpinned command'),
-      publishedTags(readmeZh, '已发布：', '未固定版本的命令'),
+      publishedTags(readmeEn, 'Historical releases (published under the former package name):', 'The unpinned command'),
+      publishedTags(readmeZh, '历史发布版本（当时使用旧包名）：', '未固定版本的命令'),
     ]) {
       expect(tags.length).toBeGreaterThan(10)
       expect(new Set(tags).size).toBe(tags.length)
@@ -101,7 +105,7 @@ describe('README version claims match package.json', () => {
 
   it('gives every published tag its own changelog section, newest first', () => {
     const sections = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1] as string)
-    const published = publishedTags(readmeEn, 'Published:', 'The unpinned command').map(numeric)
+    const published = publishedTags(readmeEn, 'Historical releases (published under the former package name):', 'The unpinned command').map(numeric)
     expect(published.length).toBeGreaterThan(10)
     for (const tag of published) expect(sections, `no changelog section for v${tag}`).toContain(tag)
     expect(sections).toEqual([...sections].sort((a, b) => compareVersions(b, a)))

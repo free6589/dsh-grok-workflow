@@ -99,7 +99,7 @@ function taskReport(id: string, status: 'verified' | 'failed', error?: string): 
 
 function reportOf(status: WorkflowReport['status'], tasks: TaskReport[]): WorkflowReport {
   return {
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status,
     objective: 'ship the thing',
     plan: { source: 'planner', tasks: [] },
@@ -140,13 +140,13 @@ let scratch: string
 /**
  * A directory whose files are meant to outlive the test.
  *
- * With `GROK_WORKFLOW_CHECKPOINT_DIR` pinned (the smoke lane in
+ * With `DSH_WORKFLOW_CHECKPOINT_DIR` pinned (the smoke lane in
  * `docs/knowledge/evidence/checkpoint-engine-wire-2026-11-12/SMOKE.md`) these
  * become the witness files the note quotes; in an ordinary suite run the same
  * paths land in the per-file scratch directory and are removed with it.
  */
 function witnessDir(name: string): string {
-  const pinned = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
+  const pinned = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
   if (pinned !== undefined && pinned.trim() !== '') return join(pinned, name)
   return join(scratch, name)
 }
@@ -884,7 +884,7 @@ describe('resume decision', () => {
 
 class HangingRun {
   readonly id = 'run-wire-1'
-  readonly meta = { name: 'grok-workflow', description: 'wiring' }
+  readonly meta = { name: 'dsh-workflow', description: 'wiring' }
   readonly dispose = vi.fn(async () => {})
   readonly cancel = vi.fn((_reason?: string) => { this.settle() })
   readonly result: Promise<{ value: unknown, stopReason: string, agentsStarted: number }>
@@ -902,8 +902,8 @@ class HangingRun {
 describe('run lifecycle and disposal', () => {
   it('writes one cancelled checkpoint when the plugin is unloaded mid-run', async () => {
     const dir = await mkdtemp(join(scratch, 'lifecycle-'))
-    const previous = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-    process.env.GROK_WORKFLOW_CHECKPOINT_DIR = dir
+    const previous = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+    process.env.DSH_WORKFLOW_CHECKPOINT_DIR = dir
     const events = new FakeEvents()
     const recorder = new Recorder()
     const run = new HangingRun()
@@ -949,8 +949,8 @@ describe('run lifecycle and disposal', () => {
       expect(registeredCheckpointRecorders(state)).toBe(0)
       expect(events.listeners).toBe(0)
     } finally {
-      if (previous === undefined) delete process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-      else process.env.GROK_WORKFLOW_CHECKPOINT_DIR = previous
+      if (previous === undefined) delete process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+      else process.env.DSH_WORKFLOW_CHECKPOINT_DIR = previous
       await rm(dir, { recursive: true, force: true })
     }
   })
@@ -982,8 +982,8 @@ describe('run lifecycle and disposal', () => {
   })
 
   it('resolves the default directory from the environment', async () => {
-    const previous = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-    process.env.GROK_WORKFLOW_CHECKPOINT_DIR = '/tmp/wiring-explicit'
+    const previous = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+    process.env.DSH_WORKFLOW_CHECKPOINT_DIR = '/tmp/wiring-explicit'
     try {
       expect(checkpointDir()).toBe('/tmp/wiring-explicit')
       expect(checkpointDir({ dir: '/tmp/wiring-arg' })).toBe('/tmp/wiring-arg')
@@ -991,8 +991,8 @@ describe('run lifecycle and disposal', () => {
       // Two ids a sanitizer alone would merge must not share a file.
       expect(checkpointFile('run x/y')).not.toBe(checkpointFile('run x_y'))
     } finally {
-      if (previous === undefined) delete process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-      else process.env.GROK_WORKFLOW_CHECKPOINT_DIR = previous
+      if (previous === undefined) delete process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+      else process.env.DSH_WORKFLOW_CHECKPOINT_DIR = previous
     }
   })
 
@@ -1001,8 +1001,8 @@ describe('run lifecycle and disposal', () => {
     // so the scan answers "start fresh" and a fresh run leaves its own
     // cancelled file (cut before any report: nothing to re-drive).
     const emptyDir = await mkdtemp(join(scratch, 'resume-run-fresh-'))
-    const previous = process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-    process.env.GROK_WORKFLOW_CHECKPOINT_DIR = emptyDir
+    const previous = process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+    process.env.DSH_WORKFLOW_CHECKPOINT_DIR = emptyDir
     const events = new FakeEvents()
     const recorder = new Recorder()
     const fresh = new HangingRun()
@@ -1031,7 +1031,7 @@ describe('run lifecycle and disposal', () => {
       minContext: { objective: 'finish the parser', digest: 'SEED-DIGEST-9f3c' },
     })
     try {
-      process.env.GROK_WORKFLOW_CHECKPOINT_DIR = emptyDir
+      process.env.DSH_WORKFLOW_CHECKPOINT_DIR = emptyDir
       // The empty dir has no file for this session: the scan says "start
       // fresh" and the engine receives no seeded carry-over.
       expect(await findResumableCheckpoint({ dir: emptyDir, sessionId: 'sess-resume-fresh' })).toBeUndefined()
@@ -1055,8 +1055,8 @@ describe('run lifecycle and disposal', () => {
       seeded = await findResumableCheckpoint({ dir: seedDir, sessionId: 'sess-resume-mine' })
       expect(await findResumableCheckpoint({ dir: seedDir, sessionId: 'sess-resume-fresh' })).toBeUndefined()
     } finally {
-      if (previous === undefined) delete process.env.GROK_WORKFLOW_CHECKPOINT_DIR
-      else process.env.GROK_WORKFLOW_CHECKPOINT_DIR = previous
+      if (previous === undefined) delete process.env.DSH_WORKFLOW_CHECKPOINT_DIR
+      else process.env.DSH_WORKFLOW_CHECKPOINT_DIR = previous
       await rm(emptyDir, { recursive: true, force: true })
       await rm(seedDir, { recursive: true, force: true })
     }

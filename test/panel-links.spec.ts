@@ -55,7 +55,7 @@ interface PanelBundle {
 
 interface Bundle {
   apply(ctx: unknown): void
-  GROK_WORKFLOW_PANEL: PanelBundle
+  DSH_WORKFLOW_PANEL: PanelBundle
 }
 
 /**
@@ -74,7 +74,7 @@ function loadBundle(): Bundle {
   } finally {
     globalRecord.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => ({
       type,
@@ -95,7 +95,7 @@ function loadBundle(): Bundle {
 }
 
 const bundle = loadBundle()
-const panel = bundle.GROK_WORKFLOW_PANEL
+const panel = bundle.DSH_WORKFLOW_PANEL
 const zh = panel.translator('zh')
 const en = panel.translator('en')
 
@@ -228,7 +228,7 @@ describe('chat task list: a finished subtask stays clickable', () => {
     const { element } = render(runData('running', 'running'))
     const style = walk(element).find(node => node.props['data-gw-workflow-panel-focus'] === true)
     expect(style?.type).toBe('style')
-    expect(style?.children.join('')).toContain('[data-grok-workflow-panel] button:focus-visible')
+    expect(style?.children.join('')).toContain('[data-dsh-workflow-panel] button:focus-visible')
     expect(style?.children.join('')).toContain('outline-offset: 2px')
   })
 
@@ -485,7 +485,7 @@ describe('chat task list: slot registration', () => {
     // stock `dsh-client-ui-workflow-run` boot failed on a real Web GUI).
     expect(captured[0]!.options['priority']).toBe(-1)
     // A locale face is present, so the entry names its namespace and gets a live `t`.
-    expect(captured[0]!.options['locale']).toBe('grok-workflow-panel')
+    expect(captured[0]!.options['locale']).toBe('dsh-workflow-panel')
     expect(captured[0]!.component).toBe(panel.component)
     const face = (captured[0]!.options['inject'] as () => Record<string, unknown>)()
     ;(face['openSession'] as (target: unknown) => void)({ parentSessionId: PARENT, childSessionId: PLANNER, mode: 'one-shot' })
@@ -519,7 +519,7 @@ describe('chat task list: slot registration', () => {
  * The soak-A defect: the chat task list showed **no run block at all**.
  *
  * D-180 moved the progress facts from `tool-workflow/*` session events to
- * `plugin:grok-workflow/progress/*` plugin records, so sessions would open again. The
+ * `plugin:dsh-workflow/progress/*` plugin records, so sessions would open again. The
  * stock chat-node producer still matched only the four old names, so nothing folded the
  * new records into a `workflow-run` node: the renderer below was registered and never
  * called, and the chat drew nothing for the whole run.
@@ -576,7 +576,7 @@ describe('chat task list: the node producer folds this plugin\'s records', () =>
     }
     // Nothing else: the stock names belong to the stock Definition, and claiming one here
     // would draw a second node for a session that carries both spellings.
-    for (const name of ['tool-workflow/run-start', 'tool-workflow/agent-start', 'assistant/message', 'plugin:grok-workflow/progress/summary-final']) {
+    for (const name of ['tool-workflow/run-start', 'tool-workflow/agent-start', 'assistant/message', 'plugin:dsh-workflow/progress/summary-final']) {
       expect(definition.match(record(name, { runId: 'run-1' })), name).toBeNull()
     }
     // A record with no run id cannot key a Context, so it is not claimed either.
@@ -752,7 +752,7 @@ describe('chat task list: the shell hands the panel its producer', () => {
     const scopeDisposers: Array<{ deps: string[], dispose: () => void }> = []
     const face = {
       subscribe: () => () => {},
-      getSnapshot: () => ({ status: 'ready', view: { namespaces: [{ ns: 'grok-workflow', value: { roles: {} } }] } }),
+      getSnapshot: () => ({ status: 'ready', view: { namespaces: [{ ns: 'dsh-workflow', value: { roles: {} } }] } }),
       ensure: async () => undefined,
     }
     const workspace = { openSession: () => {} }
@@ -824,7 +824,7 @@ describe('chat task list: the shell hands the panel its producer', () => {
   /**
    * This bundle's producer registrations of one Definition kind.
    *
-   * The registry is shared: the progress tab registers its own `grok-progress-run`
+   * The registry is shared: the progress tab registers its own `dsh-workflow-progress-run`
    * Definition through the same `events.register`, so a bare count would read the tab's
    * contribution as the panel's.
    */

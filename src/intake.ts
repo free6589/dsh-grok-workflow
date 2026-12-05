@@ -9,9 +9,9 @@
  *   over the workflow objective budget, and that refusal was English-only text.
  *   The refusal itself was never silent, but a reader of a Chinese prompt was
  *   told nothing about the limit, the count, or what to do next.
- * - **the `/grok` command** (`src/command.ts`) parses the whole first line as a
- *   command, so a message that opens with `/grok` — the shape every stored team
- *   task prompt uses, because it is meant for a grok-enabled session — never
+ * - **the `/workflow` command** (`src/command.ts`) parses the whole first line as a
+ *   command, so a message that opens with `/workflow` — the shape every stored team
+ *   task prompt uses, because it is meant for a workflow-enabled session — never
  *   reaches the gate at all. The grammar used to answer any argument other than
  *   `on`/`off` with one terse usage line, and the whole prompt was gone: the
  *   measured case dropped 2 041 characters with nothing left in the transcript
@@ -39,7 +39,7 @@ import { TASK_LIMITS } from './input.js'
 export const INTAKE_LIMITS = {
   /** One pasted prompt: the largest objective the workflow can be handed. */
   promptChars: TASK_LIMITS.objectiveChars,
-  /** A `/grok` argument at least this long (or multi-line) is a prompt, not a typo. */
+  /** A `/workflow` argument at least this long (or multi-line) is a prompt, not a typo. */
   commandPromptChars: 200,
 } as const
 
@@ -125,12 +125,12 @@ export function refuseOversizePrompt(chars: number, limit = INTAKE_LIMITS.prompt
 /**
  * Refusal for a text that was swallowed by a slash-command line.
  *
- * `/grok` takes no prompt: a message that opens with it is parsed as a command,
+ * `/workflow` takes no prompt: a message that opens with it is parsed as a command,
  * so the argument is the whole rest of the message and the command's grammar
  * decides its fate. This refusal states the measured size, that the text was
  * discarded rather than shortened, and the one action that delivers it.
  *
- * @param arg - the argument the command was given, i.e. everything after `/grok`.
+ * @param arg - the argument the command was given, i.e. everything after `/workflow`.
  */
 export function refuseDiscardedCommandPrompt(arg: string): IntakeRefusal {
   const chars = arg.trim().length
@@ -139,10 +139,10 @@ export function refuseDiscardedCommandPrompt(arg: string): IntakeRefusal {
     chars,
     limit: INTAKE_LIMITS.promptChars,
     text: bilingual(
-      `Usage: /grok [on|off]. This text was not sent as a prompt: /grok takes only the arguments "on" or "off", so the ${chars} characters after it were discarded and nothing ran.`,
-      `用法：/grok [on|off]。这段文字没有作为提示词发出：/grok 只接受 on 或 off，其后的 ${chars} 个字符已被丢弃，没有任何步骤执行。`,
-      'remove the leading /grok and send the text again as its own message',
-      '去掉开头的 /grok，把这段文字另作一条消息重新发送',
+      `Usage: /workflow [on|off]. This text was not sent as a prompt: /workflow takes only the arguments "on" or "off", so the ${chars} characters after it were discarded and nothing ran.`,
+      `用法：/workflow [on|off]。这段文字没有作为提示词发出：/workflow 只接受 on 或 off，其后的 ${chars} 个字符已被丢弃，没有任何步骤执行。`,
+      'remove the leading /workflow and send the text again as its own message',
+      '去掉开头的 /workflow，把这段文字另作一条消息重新发送',
     ),
   }
 }

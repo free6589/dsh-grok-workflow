@@ -2,10 +2,10 @@
  * The host-side entrance a mid-run demand was missing: a message that arrives in a
  * session while that session's workflow is working joins the run's live queue.
  *
- * `D-161` left the pipe connected but nobody able to use it: `grok_workflow` is one
+ * `D-161` left the pipe connected but nobody able to use it: `dsh_workflow` is one
  * synchronous tool call, the turn that makes it is busy, and a subagent is refused by
  * the tool's own `origin === 'subagent'` guard. So the question "who can queue a demand
- * mid-run" had no living answer, and `grok_steer` could only ever report that nothing
+ * mid-run" had no living answer, and `dsh_steer` could only ever report that nothing
  * was running.
  *
  * The Host answers it, not the caller's turn: every message that enters a live inbox is

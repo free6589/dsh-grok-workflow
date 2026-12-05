@@ -40,10 +40,11 @@ if (mode === 'hold-lock') {
   await handle.writeFile(`${process.pid}\n`, 'utf8')
   await handle.close()
   note('lock-held')
-  // Block until the parent kills this process: the lock is now abandoned.
-  // A bare unresolved promise would not hold the event loop open, so keep a
-  // real timer (never fires within the test) as the reason to stay alive.
+  // Keep this process alive while holding the lock, but do not fall through
+  // into the ordinary writer loop below: that would race the recovery test and
+  // recreate a lock immediately after the test reaps this legacy file.
   setInterval(() => undefined, 60_000)
+  await new Promise(() => {})
 }
 
 const board = await openTaskboard(dir)

@@ -1,6 +1,6 @@
 import type { NormalizedTask, TaskInput } from './types.js';
-/** Invalid user input for a grok_workflow call. */
-export declare class GrokWorkflowInputError extends Error {
+/** Invalid user input for a dsh_workflow call. */
+export declare class WorkflowInputError extends Error {
     constructor(message: string);
 }
 /**

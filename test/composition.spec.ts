@@ -109,7 +109,7 @@ function harness(options: HarnessOptions = {}): ComposedHarness {
     // The real entry point: it registers the narrow heartbeat listener and, with
     // the intake on by default, the intake's own observer. Neither decides a user
     // batch, which is what the cases below measure.
-    apply(shim as never, { grokDefault: 'on' })
+    apply(shim as never, { workflowDefault: 'on' })
   }
 
   if (options.withPlugin !== false && options.pluginPlacement === 'first') installPlugin()
@@ -314,7 +314,7 @@ describe('composed pre-step waterfall', () => {
 
   it('passes this plugin relay message, context-only batches and subagent steps through', async () => {
     const composed = harness()
-    const relay = await composed.dispatch(payload(userAgent(), [message('workflow report', 'grok-workflow')]))
+    const relay = await composed.dispatch(payload(userAgent(), [message('workflow report', 'dsh-workflow')]))
     expect(relay.kind).toBe('enter')
     const context = await composed.dispatch(payload(userAgent(), [message('runtime context', 'runtime-context')]))
     expect(context.kind).toBe('enter')

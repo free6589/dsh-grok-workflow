@@ -56,7 +56,7 @@ scripts/watch-issues.sh
 ```
 
 The default state directory is
-`${XDG_STATE_HOME:-$HOME/.local/state}/dsh-grok-workflow/issue-watch`.
+`${XDG_STATE_HOME:-$HOME/.local/state}/dsh-workflow/issue-watch`.
 It is created with mode `0700`; do not commit it.
 
 ## Wake target
@@ -64,7 +64,7 @@ It is created with mode `0700`; do not commit it.
 By default the watcher runs:
 
 ```sh
-dsh --profile grok-workflow-dev --json
+dsh --profile dsh-workflow-dev --json
 ```
 
 It feeds the event prompt on stdin. If the repository's `.dsh-home` contains
@@ -83,7 +83,7 @@ scripts/watch-issues.sh
 The session must already exist. A dedicated issue-triage session is safer than
 resuming a live interactive session.
 
-The profile must use the headless app (the default `grok-workflow-dev` profile does). The prompt is supplied on stdin; `headless` is a profile name in DSH, not a subcommand of an arbitrary profile.
+The profile must use the headless app (the default `dsh-workflow-dev` profile does). The prompt is supplied on stdin; `headless` is a profile name in DSH, not a subcommand of an arbitrary profile.
 
 ```sh
 WATCH_WAKE_MODE=command \
@@ -98,7 +98,7 @@ scripts/watch-issues.sh
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `WATCH_REPO` | `free6589/dsh-grok-workflow` | `owner/repo` to poll |
+| `WATCH_REPO` | `free6589/dsh-workflow` | `owner/repo` to poll |
 | `WATCH_POLL_SECONDS` | `60` | Poll interval; minimum 1 |
 | `WATCH_MAX_ISSUES` | `100` | Open issues fetched per poll |
 | `WATCH_STATE_DIR` | XDG state path | State, queue, logs, archived prompts |
@@ -106,7 +106,7 @@ scripts/watch-issues.sh
 | `WATCH_WAKE_COMMAND` | empty | Command for `command` mode; receives stdin |
 | `WATCH_WAKE_TIMEOUT` | `3600` | Seconds before a wake is terminated |
 | `DSH_BIN` | `dsh` | DSH executable |
-| `DSH_PROFILE` | `grok-workflow-dev` | DSH headless profile to boot |
+| `DSH_PROFILE` | `dsh-workflow-dev` | DSH headless profile to boot |
 | `DSH_PATCH` | detected `gw-model.patch.yml` | Optional DSH patch overlay |
 | `DSH_SESSION_ID` | empty | Existing DSH session to resume |
 | `DSH_ENV_FILE` | `$HOME/.dsh/bifrost.env` | Optional `KEY=VALUE` credentials file for the wake child (parsed, not sourced); only allowlisted provider keys are exported |
@@ -123,13 +123,13 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/path/to/dsh-grok-workflow
-Environment=DSH_HOME=/path/to/dsh-grok-workflow/.dsh-home
-Environment=DSH_PROFILE=grok-workflow-dev
-Environment=WATCH_STATE_DIR=/path/to/state/dsh-grok-workflow/issue-watch
+WorkingDirectory=/path/to/dsh-workflow
+Environment=DSH_HOME=/path/to/dsh-workflow/.dsh-home
+Environment=DSH_PROFILE=dsh-workflow-dev
+Environment=WATCH_STATE_DIR=/path/to/state/dsh-workflow/issue-watch
 Environment=WATCH_POLL_SECONDS=60
 EnvironmentFile=-/path/to/bifrost.env
-ExecStart=/path/to/dsh-grok-workflow/scripts/watch-issues.sh
+ExecStart=/path/to/dsh-workflow/scripts/watch-issues.sh
 Restart=on-failure
 RestartSec=10
 

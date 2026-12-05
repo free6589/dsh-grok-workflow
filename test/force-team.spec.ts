@@ -28,7 +28,7 @@ import { DEFAULT_FORCE_TEAM_ROUTING, resolveConfig } from '../src/config.js'
  *   byte-identical prefix; the message keeps its id, its source and its position, so
  *   nothing is re-written and nothing extra is written to the session.
  * - **The switch and the mode toggle both hold.** `forceTeamRouting: false` and a
- *   session that is not in grok mode are inert, and inert means the decision the loop
+ *   session that is not in workflow mode are inert, and inert means the decision the loop
  *   proposed comes back unchanged (the same array), not a copy that happens to match.
  * - **No turn is ever refused.** The refusal half this route used to carry was deleted
  *   (D-169) after real-machine rounds showed it ended turns with no answer at all. The
@@ -52,13 +52,13 @@ function userMessage(text: string, kind = 'user'): UserMessage {
   return createUserMessage({ content: [{ type: 'text', text }], source: { kind } as never }) as UserMessage
 }
 
-/** Turn the session's grok mode on, the way `/grok on` does. */
-function grokOn(session: Session, turn = 1): void {
-  expect(setMode(session, { v: 1, enabled: true, turn, setBy: 'command:/grok', workflowMode: 'full' }).ok).toBe(true)
+/** Turn the session's workflow mode on, the way `/workflow on` does. */
+function workflowOn(session: Session, turn = 1): void {
+  expect(setMode(session, { v: 1, enabled: true, turn, setBy: 'command:/workflow', workflowMode: 'full' }).ok).toBe(true)
 }
 
-function grokOff(session: Session, turn = 1): void {
-  expect(setMode(session, { v: 1, enabled: false, turn, setBy: 'command:/grok off' }).ok).toBe(true)
+function workflowOff(session: Session, turn = 1): void {
+  expect(setMode(session, { v: 1, enabled: false, turn, setBy: 'command:/workflow off' }).ok).toBe(true)
 }
 
 interface Harness {
@@ -79,7 +79,7 @@ type Decision =
 
 interface InstallOptions {
   forceTeamRouting?: boolean
-  grokDefault?: 'on' | 'off'
+  workflowDefault?: 'on' | 'off'
 }
 
 /** Install the real listener over a capture-only context. */
@@ -87,8 +87,8 @@ function harness(options: InstallOptions = {}): Harness {
   const handlers: Array<(payload: Payload, next: () => Promise<Decision>) => Promise<Decision>> = []
   const warnings: string[] = []
   const config = resolveConfig(options.forceTeamRouting === undefined
-    ? { grokDefault: options.grokDefault ?? 'off' }
-    : { forceTeamRouting: options.forceTeamRouting, grokDefault: options.grokDefault ?? 'off' } as never)
+    ? { workflowDefault: options.workflowDefault ?? 'off' }
+    : { forceTeamRouting: options.forceTeamRouting, workflowDefault: options.workflowDefault ?? 'off' } as never)
   installForceTeam({
     ctx: { on: (event: string, handler: unknown) => {
       expect(event).toBe('agent/pre-step')
@@ -204,7 +204,7 @@ describe('the instruction is one fixed command block per language', () => {
 describe('a keyword turn hands the model the same text plus the instruction', () => {
   it('appends a block and keeps the user text a byte-identical prefix', async () => {
     const session = headed('sess-inject-zh')
-    grokOn(session)
+    workflowOn(session)
     const original = '帮我开团做这件事：把三个子项目各自摸一遍再汇总。'
     const message = userMessage(original)
     const { dispatch } = harness()
@@ -224,7 +224,7 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
 
   it('answers in the turn language, and leaves other messages of the batch alone', async () => {
     const session = headed('sess-inject-en')
-    grokOn(session)
+    workflowOn(session)
     const matched = userMessage('split the work on these three files')
     const other = userMessage('然后按顺序汇报')
     const { dispatch } = harness()
@@ -233,9 +233,9 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
     expect(entered[1], 'a message without a keyword is handed over untouched').toBe(other)
   })
 
-  it('injects nothing when this session is not in grok mode', async () => {
+  it('injects nothing when this session is not in workflow mode', async () => {
     const session = headed('sess-inject-off')
-    grokOff(session)
+    workflowOff(session)
     const message = userMessage('开团做这件事')
     const messages = [message]
     const { dispatch } = harness()
@@ -249,18 +249,18 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
   it('treats a session with no mode record through the deployment default', async () => {
     const session = headed('sess-inject-default')
     const message = userMessage('组队做这件事')
-    const offDefault = harness({ grokDefault: 'off' })
+    const offDefault = harness({ workflowDefault: 'off' })
     const messages = [message]
     expect(((await offDefault.dispatch({ agent: { session }, messages })) as { messages: UserMessage[] }).messages).toBe(messages)
 
-    const onDefault = harness({ grokDefault: 'on' })
+    const onDefault = harness({ workflowDefault: 'on' })
     const entered = ((await onDefault.dispatch({ agent: { session }, messages })) as { messages: UserMessage[] }).messages
     expect(texts(entered[0]!)).toEqual(['组队做这件事', TEAM_INSTRUCTION_ZH])
   })
 
   it('injects nothing when forceTeamRouting is off', async () => {
     const session = headed('sess-inject-switch')
-    grokOn(session)
+    workflowOn(session)
     const message = userMessage('开团做这件事')
     const messages = [message]
     const { dispatch } = harness({ forceTeamRouting: false })
@@ -283,7 +283,7 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
 
   it('never injects into a message the user did not write', async () => {
     const session = headed('sess-inject-schedule')
-    grokOn(session)
+    workflowOn(session)
     const beat = userMessage('开团这一轮的例行工作', 'schedule')
     const messages = [beat]
     const { dispatch } = harness()
@@ -296,14 +296,14 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
     // teams under a team.
     const session = headed('sess-inject-child')
     Object.assign(session, { header: { origin: 'subagent', delegationDepth: 1 } })
-    grokOn(session)
+    workflowOn(session)
     const messages = [userMessage('开团把这三件事做完')]
-    const { dispatch } = harness({ grokDefault: 'on' })
+    const { dispatch } = harness({ workflowDefault: 'on' })
     expect(((await dispatch({ agent: { session }, messages, turn: 5, step: 1 })) as { messages: UserMessage[] }).messages).toBe(messages)
     // And a deeper child gets its continuation steps through as well.
     const deep = headed('sess-inject-depth')
     Object.assign(deep, { header: { origin: 'cli', delegationDepth: 2 } })
-    grokOn(deep)
+    workflowOn(deep)
     expect((await dispatch({ agent: { session: deep }, messages, turn: 5, step: 1 })).kind).toBe('enter')
     expect((await dispatch({ agent: { session: deep }, messages: [], turn: 5, step: 2 })).kind).toBe('enter')
   })
@@ -312,7 +312,7 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
     // The listener runs on every pre-step, so a malformed element has to read as "not
     // a user message" instead of taking the turn down.
     const session = headed('sess-inject-malformed')
-    grokOn(session)
+    workflowOn(session)
     const messages = [null, { content: 'not blocks' }, 'text'] as never
     const { dispatch } = harness()
     const decision = await dispatch({ agent: { session }, messages })
@@ -322,7 +322,7 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
 
   it('does nothing when a downstream listener already refused the step', async () => {
     const session = headed('sess-inject-refused')
-    grokOn(session)
+    workflowOn(session)
     const { dispatch } = harness()
     const decision = await dispatch({ agent: { session }, messages: [userMessage('开团')] }, async () => ({ kind: 'reject' }))
     expect(decision).toEqual({ kind: 'reject' })
@@ -345,7 +345,7 @@ describe('a keyword turn hands the model the same text plus the instruction', ()
 describe('no turn is ever refused, whatever the model does with the instruction', () => {
   it('runs a keyword turn to its third step with no team tool at all', async () => {
     const session = headed('sess-no-refusal-steps')
-    grokOn(session)
+    workflowOn(session)
     const { dispatch } = harness()
     const keywordMessage = userMessage('开团把这件事做完')
     const before = session.ownEvents().length
@@ -359,7 +359,7 @@ describe('no turn is ever refused, whatever the model does with the instruction'
 
     const written = session.ownEvents().slice(before) as unknown as
       Array<{ type: string, data?: { source?: { kind?: string } } }>
-    const refusalRows = written.filter(row => row.data?.source?.kind === 'grok-workflow-force-team')
+    const refusalRows = written.filter(row => row.data?.source?.kind === 'dsh-workflow-force-team')
     expect(refusalRows, 'no refusal row is ever appended').toEqual([])
     // The user's own row keeps its words: nothing here rewrites the transcript.
     const userRows = written.filter(row => row.type === 'user/message') as unknown as
@@ -371,7 +371,7 @@ describe('no turn is ever refused, whatever the model does with the instruction'
 
   it('never answers with anything but an `enter`', async () => {
     const session = headed('sess-no-refusal-kinds')
-    grokOn(session)
+    workflowOn(session)
     const { dispatch } = harness()
     session.append('turn/start', { turn: 5 })
     const keyword = userMessage('开团把这件事做完')
@@ -389,7 +389,7 @@ describe('no turn is ever refused, whatever the model does with the instruction'
 
   it('hands back the same decision object when a continuation step has nothing to instruct', async () => {
     const session = headed('sess-no-refusal-identity')
-    grokOn(session)
+    workflowOn(session)
     const { dispatch } = harness()
     await dispatch({ agent: { session }, messages: [userMessage('组队做这件事')], turn: 5, step: 1 })
     session.append('turn/start', { turn: 5 })

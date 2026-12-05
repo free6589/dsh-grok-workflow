@@ -7,10 +7,10 @@ umask 077
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-readonly REPO="${WATCH_REPO:-free6589/dsh-grok-workflow}"
+readonly REPO="${WATCH_REPO:-free6589/dsh-workflow}"
 readonly POLL_SECONDS="${WATCH_POLL_SECONDS:-60}"
 readonly MAX_ISSUES="${WATCH_MAX_ISSUES:-100}"
-readonly STATE_DIR="${WATCH_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dsh-grok-workflow/issue-watch}"
+readonly STATE_DIR="${WATCH_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dsh-workflow/issue-watch}"
 readonly STATE_FILE="$STATE_DIR/state.json"
 readonly EVENTS_FILE="$STATE_DIR/pending/events.ndjson"
 readonly PROMPT_DIR="$STATE_DIR/pending/prompts"
@@ -22,7 +22,7 @@ QUEUED_PROMPT=""
 readonly WAKE_MODE="${WATCH_WAKE_MODE:-dsh}" # dsh | command | noop
 readonly WAKE_COMMAND="${WATCH_WAKE_COMMAND:-}"
 readonly DSH_BIN="${DSH_BIN:-dsh}"
-readonly DSH_PROFILE="${DSH_PROFILE:-grok-workflow-dev}"
+readonly DSH_PROFILE="${DSH_PROFILE:-dsh-workflow-dev}"
 readonly DSH_SESSION_ID="${DSH_SESSION_ID:-}"
 PATCH_FILE="${DSH_PATCH:-}"
 readonly DSH_ENV_FILE="${DSH_ENV_FILE:-$HOME/.dsh/bifrost.env}"
@@ -68,7 +68,7 @@ Environment:
   WATCH_WAKE_MODE=dsh                dsh | command | noop
   WATCH_WAKE_COMMAND='...'           Command used with WATCH_WAKE_MODE=command
   DSH_BIN=dsh                        DSH executable
-  DSH_PROFILE=grok-workflow-dev      DSH profile to wake
+  DSH_PROFILE=dsh-workflow-dev      DSH profile to wake
   DSH_SESSION_ID=...                 Optional existing DSH session to resume
   DSH_ENV_FILE=...                   Optional KEY=VALUE credentials file; parsed, not sourced
                                      (only allowlisted provider keys are exported)

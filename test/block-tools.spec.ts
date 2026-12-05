@@ -11,8 +11,8 @@
  * way a start is refused), claim, hand in, read back, steer.
  *
  * Admission is live (M3.2): every tool reads the session's own mode record and refuses
- * a session that never turned grok mode on with `mode-off`. So the harness session here
- * opts in the same way `/grok on` does — one `setMode` write, not a weakened predicate —
+ * a session that never turned workflow mode on with `mode-off`. So the harness session here
+ * opts in the same way `/workflow on` does — one `setMode` write, not a weakened predicate —
  * and the last case pins the refusal for a session that has no record.
  */
 
@@ -36,8 +36,8 @@ import { delay } from './helpers.js'
 /* ------------------------------------------------------------------ ledger -- */
 
 let ledgerDir = ''
-const previousLedgerDir = process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-const previousStopFile = process.env['GROK_WORKFLOW_STOP_FILE']
+const previousLedgerDir = process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+const previousStopFile = process.env['DSH_WORKFLOW_STOP_FILE']
 /**
  * Real session directories this suite made.
  *
@@ -57,17 +57,17 @@ function tempDir(label: string): string {
 beforeAll(() => {
   mkdirSync(join(process.cwd(), '.tmp'), { recursive: true })
   ledgerDir = mkdtempSync(join(process.cwd(), '.tmp', 'block-tools-'))
-  process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = ledgerDir
+  process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = ledgerDir
   // The loop's operator-stop marker would turn a heartbeat into a stop; nothing here
   // is about that switch.
-  process.env['GROK_WORKFLOW_STOP_FILE'] = join(ledgerDir, 'STOP-does-not-exist')
+  process.env['DSH_WORKFLOW_STOP_FILE'] = join(ledgerDir, 'STOP-does-not-exist')
 })
 
 afterAll(() => {
-  if (previousLedgerDir === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-  else process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
-  if (previousStopFile === undefined) delete process.env['GROK_WORKFLOW_STOP_FILE']
-  else process.env['GROK_WORKFLOW_STOP_FILE'] = previousStopFile
+  if (previousLedgerDir === undefined) delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+  else process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
+  if (previousStopFile === undefined) delete process.env['DSH_WORKFLOW_STOP_FILE']
+  else process.env['DSH_WORKFLOW_STOP_FILE'] = previousStopFile
   try { rmSync(ledgerDir, { recursive: true, force: true }) } catch { /* already gone */ }
   for (const dir of tempDirs.splice(0)) {
     try { rmSync(dir, { recursive: true, force: true }) } catch { /* already gone */ }
@@ -165,17 +165,17 @@ async function mount(): Promise<Mounted> {
     name: 'stub-workflow-engine',
     apply(inner: Context) { inner.provide('workflowEngine', engine) },
   } as never, {} as never)
-  apply(ctx as never, { blockIntake: true, grokDefault: 'off' } as never)
+  apply(ctx as never, { blockIntake: true, workflowDefault: 'off' } as never)
   mountedContexts.push(ctx)
   return { ctx, engine }
 }
 
 /**
- * A session with a head, so it is a real conversation — and with grok mode on.
+ * A session with a head, so it is a real conversation — and with workflow mode on.
  *
  * The intake refuses a session that never turned the mode on (`mode-off`), and these
  * cases are about the tools, not about admission: so the harness session writes the
- * same durable record `/grok on` writes. `grokDefault: 'off'` in the mount is the
+ * same durable record `/workflow on` writes. `workflowDefault: 'off'` in the mount is the
  * deployment default and is deliberately not an admission — the session's own record is.
  *
  * `dir` is opt-in. With it the session carries a real {@link SessionHeader} whose `cwd`
@@ -196,8 +196,8 @@ function headed(id: string, dir?: string): Session {
   live.append('step/start', { turn: 1, step: 1 })
   live.append('system/message', { turn: 1, step: 1, message: createSystemMessage('test head') }, { surfaceOp: 'append' })
   live.append('step/end', { turn: 1, step: 1 })
-  const optedIn = setMode(live, { v: 1, enabled: true, turn: 1, setBy: 'command:/grok', workflowMode: 'full' })
-  if (!optedIn.ok) throw new Error(`the harness session could not opt into grok mode: ${optedIn.reason ?? 'unknown'}`)
+  const optedIn = setMode(live, { v: 1, enabled: true, turn: 1, setBy: 'command:/workflow', workflowMode: 'full' })
+  if (!optedIn.ok) throw new Error(`the harness session could not opt into workflow mode: ${optedIn.reason ?? 'unknown'}`)
   return live
 }
 
@@ -388,7 +388,7 @@ const NOTES_HANDOFF = [
 
 /* -------------------------------------------------------------------- tests -- */
 
-describe('grok_open_block: preview writes nothing and start records the approved split', () => {
+describe('dsh_open_block: preview writes nothing and start records the approved split', () => {
   it('previews a split without touching the ledger', async () => {
     const mounted = await mount()
     const live = headed('sess-preview')
@@ -630,7 +630,7 @@ describe('grok_open_block: preview writes nothing and start records the approved
   })
 })
 
-describe('grok_accept_block: a claim keeps the block open and names its plan', () => {
+describe('dsh_accept_block: a claim keeps the block open and names its plan', () => {
   it('returns the plan id, the split, the scope and the progress', async () => {
     const mounted = await mount()
     const live = headed('sess-accept')
@@ -663,7 +663,7 @@ describe('grok_accept_block: a claim keeps the block open and names its plan', (
   })
 })
 
-describe('grok_close_block: bookkeeping first, the judge second', () => {
+describe('dsh_close_block: bookkeeping first, the judge second', () => {
   it('vetoes a three-line handoff without spending a model call', async () => {
     const mounted = await mount()
     const live = headed('sess-close-veto')
@@ -1153,7 +1153,7 @@ describe('the approval directory: preview, then the row, then the close', () => 
   })
 })
 
-describe('grok_block_status: reads the block back', () => {
+describe('dsh_block_status: reads the block back', () => {
   it('lists this session\'s blocks and reads one in full', async () => {
     const mounted = await mount()
     const live = headed('sess-status')
@@ -1182,7 +1182,7 @@ describe('grok_block_status: reads the block back', () => {
   })
 })
 
-describe('grok_steer and grok_stop: only a workflow block has a channel', () => {
+describe('dsh_steer and dsh_stop: only a workflow block has a channel', () => {
   it('refuses a dispatcher block and names the way to reach it', async () => {
     const mounted = await mount()
     const live = headed('sess-steer')
@@ -1252,8 +1252,8 @@ describe('grok_steer and grok_stop: only a workflow block has a channel', () => 
   })
 })
 
-describe('admission: a session that never turned grok mode on cannot use the intake', () => {
-  /** A real conversation that never wrote a mode record — the pre-`/grok on` session. */
+describe('admission: a session that never turned workflow mode on cannot use the intake', () => {
+  /** A real conversation that never wrote a mode record — the pre-`/workflow on` session. */
   function headedWithoutMode(id: string): Session {
     const live = Session.create(id as never)
     live.append('step/start', { turn: 1, step: 1 })
@@ -1265,7 +1265,7 @@ describe('admission: a session that never turned grok mode on cannot use the int
   it('refuses with mode-off before it reads the ledger, and the same call passes once the session opts in', async () => {
     const mounted = await mount()
     const stranger = headedWithoutMode('sess-no-mode')
-    // `grokDefault: 'off'` is the deployment default; admission reads the session's own
+    // `workflowDefault: 'off'` is the deployment default; admission reads the session's own
     // record, so neither a default nor a stale tool call can open work in this session.
     await expect(call(mounted, BLOCK_TOOL_NAMES.open, {
       mode: 'preview',
@@ -1277,7 +1277,7 @@ describe('admission: a session that never turned grok mode on cannot use the int
     // Refused at the door: nothing landed in the ledger for either call.
     expect(ledgerLines()).toHaveLength(0)
 
-    // The very same call, one `/grok on` record later, gets past admission.
+    // The very same call, one `/workflow on` record later, gets past admission.
     const optedIn = headed('sess-mode-on')
     const previewed = await preview(mounted, optedIn)
     expect(String(previewed['preview_id'])).toMatch(/^bp-/)

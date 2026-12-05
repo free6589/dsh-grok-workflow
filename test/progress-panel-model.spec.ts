@@ -115,9 +115,9 @@ interface ParsedPanel {
 }
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, Dict>
-  GROK_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_DICT: Record<string, Dict>
+  DSH_WORKFLOW_INTERNALS: { translator: (locale: string) => Translator }
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     css: string
     fold: (records: ReadonlyArray<Record<string, unknown>>) => ProgressRun[]
@@ -135,7 +135,7 @@ let rendering: Cells | undefined
 /**
  * Load the bundle the way the host does, with a stub React whose `useState` really stores.
  *
- * The progress tab reads no host service: its run facts arrive through `useGrokProgress`, so
+ * The progress tab reads no host service: its run facts arrive through `useworkflowProgress`, so
  * the stub only has to be shaped like the hooks the page touches. `useEffect` never runs here,
  * which is the same statement as "a host without layout measures nothing": the page must
  * render its default boxes rather than wait for a measurement that will never come.
@@ -150,7 +150,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -234,9 +234,9 @@ function attr(element: Element, name: string): string | undefined {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
-const en = bundle.GROK_WORKFLOW_INTERNALS.translator('en')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
+const en = bundle.DSH_WORKFLOW_INTERNALS.translator('en')
 
 /**
  * Local wall-clock base of every fixture, built from local components so no assertion depends
@@ -552,7 +552,7 @@ function pageOf(run: ProgressRun | undefined, extra: Record<string, unknown> = {
   return renderer({
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   })
 }
@@ -1106,7 +1106,7 @@ describe('the dock keeps one button', () => {
     const done = pageOf(finishedRun(), { fillDraft: fill })()
     expect(hooksOf(done, 'data-gw-progress-dock-fill')).toHaveLength(0)
     expect(texts(done)).not.toContain('收下这版')
-    expect(Object.keys(bundle.GROK_WORKFLOW_DICT.zh ?? {})).not.toContain('progress.dock.accept')
+    expect(Object.keys(bundle.DSH_WORKFLOW_DICT.zh ?? {})).not.toContain('progress.dock.accept')
     // A run that is still working asks for no click either.
     expect(hooksOf(pageOf(twoTaskRun(), { fillDraft: fill })(), 'data-gw-progress-dock-fill')).toHaveLength(0)
     // The one button stops at the input box, and a shell that cannot write it offers none.

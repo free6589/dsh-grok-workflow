@@ -91,8 +91,8 @@ class FakeContext {
   readonly infos: string[] = []
   readonly listeners = new Map<string, (payload: unknown, next: () => Promise<unknown>) => Promise<unknown>>()
   readonly toolsByName = new Map<string, ExecutableTool>()
-  get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
-  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
+  get tool(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow_status') }
   readonly engine = new FakeEngine()
 
   readonly tools = {
@@ -187,7 +187,7 @@ function exec(signal: AbortSignal = new AbortController().signal, delegationDept
     signal,
     callId: 'call',
     rootCallId: 'call',
-    name: 'grok_workflow',
+    name: 'dsh_workflow',
     token: {},
   }
 }
@@ -451,7 +451,7 @@ describe('reliability: live configuration and diagnostics', () => {
       get: (name: string) => name === 'settings'
         ? {
             configure: () => () => {},
-            describe: () => ([{ ns: 'grok-workflow', autoGenerate: true, applies: 'live', schema }]),
+            describe: () => ([{ ns: 'dsh-workflow', autoGenerate: true, applies: 'live', schema }]),
           }
         : undefined,
     } as never
@@ -461,7 +461,7 @@ describe('reliability: live configuration and diagnostics', () => {
     const described = describeSurface(withSettings)
     expect(described.level).toBe('info')
     expect(described.text).toContain('page auto-generated')
-    expect(described.text).toContain('grok-workflow')
+    expect(described.text).toContain('dsh-workflow')
     expect(described.text).toContain(`16 of ${CONFIG_KEYS.length} field(s) on the page`)
     expect(described.text).toContain('schema matches')
   })

@@ -4,12 +4,12 @@
   "normalisation": "JSON.stringify with every \"id\" key replaced by \"<id>\"",
   "cases": [
     {
-      "name": "an ordinary user message with grok mode off is still an ordinary turn",
+      "name": "an ordinary user message with workflow mode off is still an ordinary turn",
       "mints": false,
       "bytes": "{\"kind\":\"enter\",\"messages\":[{\"content\":[{\"type\":\"text\",\"text\":\"把接单台子的账本读出来，然后写一句结论\"}],\"source\":{\"kind\":\"user\"},\"role\":\"user\",\"id\":\"<id>\"}]}"
     },
     {
-      "name": "a session whose /grok toggle is off keeps its pass-through turn",
+      "name": "a session whose /workflow toggle is off keeps its pass-through turn",
       "mints": false,
       "bytes": "{\"kind\":\"enter\",\"messages\":[{\"content\":[{\"type\":\"text\",\"text\":\"把接单台子的账本读出来，然后写一句结论\"}],\"source\":{\"kind\":\"user\"},\"role\":\"user\",\"id\":\"<id>\"}]}"
     },
@@ -21,7 +21,7 @@
     {
       "name": "a Host heartbeat stays a continuation, not a request",
       "mints": false,
-      "bytes": "{\"kind\":\"enter\",\"messages\":[{\"content\":[{\"type\":\"text\",\"text\":\"[grok-workflow loop] round 2 of 10\"}],\"source\":{\"kind\":\"schedule\"},\"role\":\"user\",\"id\":\"<id>\"}]}"
+      "bytes": "{\"kind\":\"enter\",\"messages\":[{\"content\":[{\"type\":\"text\",\"text\":\"[dsh-workflow loop] round 2 of 10\"}],\"source\":{\"kind\":\"schedule\"},\"role\":\"user\",\"id\":\"<id>\"}]}"
     },
     {
       "name": "a repeat dispatch of the same batch keeps the batch it was given",

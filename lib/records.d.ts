@@ -19,7 +19,7 @@ import type { FinalStatus, RouteTrailEntry, RoleName, SynthesisMode } from './ty
  * they say why the run stopped and what verified work survives — so they are kept
  * here: one ignorable record, redacted and bounded, readable from the session log.
  */
-export declare const TERMINAL_RECORD = "plugin:grok-workflow/terminal";
+export declare const TERMINAL_RECORD = "plugin:dsh-workflow/terminal";
 /** Payload stored for one turn terminal that had no open step to attach to. */
 export interface TerminalRecord {
     /** Record schema version owned by this plugin. */
@@ -28,7 +28,7 @@ export interface TerminalRecord {
     text: string;
 }
 /** Record type owned by this plugin: the model-route ledger of one run. */
-export declare const ROUTING_RECORD = "plugin:grok-workflow/routing";
+export declare const ROUTING_RECORD = "plugin:dsh-workflow/routing";
 /**
  * Payload stored for one run's routing ledger.
  *
@@ -59,7 +59,7 @@ export interface RoutingRecord {
     }[];
 }
 /** Record type owned by this plugin: one observation of the plugin being unloaded. */
-export declare const DISPOSE_RECORD = "plugin:grok-workflow/dispose";
+export declare const DISPOSE_RECORD = "plugin:dsh-workflow/dispose";
 /** Identity and timing of one run that was live when the plugin went away. */
 export interface DisposeRunInfo {
     /** Engine run id; correlates the record with a report and the GUI node. */
@@ -180,11 +180,11 @@ export declare function callSiteFrames(stack: string | undefined, limit?: number
 declare module '@deepseek-ai/dsh-session' {
     interface PluginRecordMap {
         /** The model-route ledger written after a workflow run. */
-        'plugin:grok-workflow/routing': RoutingRecord;
+        'plugin:dsh-workflow/routing': RoutingRecord;
         /** One observation of this plugin being unloaded (t45, P0-1). */
-        'plugin:grok-workflow/dispose': DisposeRecord;
+        'plugin:dsh-workflow/dispose': DisposeRecord;
         /** A turn terminal the transcript could not carry (no open step). */
-        'plugin:grok-workflow/terminal': TerminalRecord;
+        'plugin:dsh-workflow/terminal': TerminalRecord;
     }
 }
 /**
@@ -221,10 +221,10 @@ export declare function recordRouting(session: Session | undefined, entry: {
  * session events between the user message and the report, and the only visible
  * effect was child sessions appearing.
  */
-export declare const PROGRESS_RUN_START = "plugin:grok-workflow/progress/run-start";
-export declare const PROGRESS_AGENT_START = "plugin:grok-workflow/progress/agent-start";
-export declare const PROGRESS_AGENT_END = "plugin:grok-workflow/progress/agent-end";
-export declare const PROGRESS_RUN_END = "plugin:grok-workflow/progress/run-end";
+export declare const PROGRESS_RUN_START = "plugin:dsh-workflow/progress/run-start";
+export declare const PROGRESS_AGENT_START = "plugin:dsh-workflow/progress/agent-start";
+export declare const PROGRESS_AGENT_END = "plugin:dsh-workflow/progress/agent-end";
+export declare const PROGRESS_RUN_END = "plugin:dsh-workflow/progress/run-end";
 /**
  * The plan a run will execute, announced once per run.
  *
@@ -242,7 +242,7 @@ export declare const PROGRESS_RUN_END = "plugin:grok-workflow/progress/run-end";
  * event. Both carry the run id, and a reader keys the ladder by it, so a second
  * announcement for the same run replaces the first instead of adding a second ladder.
  */
-export declare const PROGRESS_PLAN_ANNOUNCE = "plugin:grok-workflow/progress/plan-announce";
+export declare const PROGRESS_PLAN_ANNOUNCE = "plugin:dsh-workflow/progress/plan-announce";
 /** Tasks one announcement may carry; a longer plan is cut at this bound. */
 export declare const PLAN_ANNOUNCE_TASKS_LIMIT = 100;
 /** Code points one announced group header may occupy; longer headers are cut. */
@@ -265,7 +265,7 @@ export declare const PLAN_ANNOUNCE_MARKER = "__plan_announce__";
  * final one" has to arrive as its own fact — which the gate only learns once it
  * has passed a draft.
  */
-export declare const PROGRESS_SUMMARY_FINAL = "plugin:grok-workflow/progress/summary-final";
+export declare const PROGRESS_SUMMARY_FINAL = "plugin:dsh-workflow/progress/summary-final";
 /**
  * The optional event that says the gate rejected every draft, and why.
  *
@@ -277,7 +277,7 @@ export declare const PROGRESS_SUMMARY_FINAL = "plugin:grok-workflow/progress/sum
  * a rejected run exactly as it did — as a run that handed in nothing — instead of
  * misreading a count as a winning draft number.
  */
-export declare const PROGRESS_SUMMARY_REJECTED = "plugin:grok-workflow/progress/summary-rejected";
+export declare const PROGRESS_SUMMARY_REJECTED = "plugin:dsh-workflow/progress/summary-rejected";
 /**
  * The Guardian monitor announcement for one run.
  *
@@ -285,21 +285,21 @@ export declare const PROGRESS_SUMMARY_REJECTED = "plugin:grok-workflow/progress/
  * panel folds into the run's Guardian lane, never a `tool-workflow/*` session
  * event (see the channel note on the progress constants).
  */
-export declare const PROGRESS_GUARDIAN_START = "plugin:grok-workflow/progress/guardian-start";
+export declare const PROGRESS_GUARDIAN_START = "plugin:dsh-workflow/progress/guardian-start";
 /**
  * One Guardian liveness intervention for one run (not a task-quality verdict).
  *
  * Same channel as the progress events: ignorable plugin record, old
  * `tool-workflow/guardian-finding` name retired for the reason above.
  */
-export declare const PROGRESS_GUARDIAN_FINDING = "plugin:grok-workflow/progress/guardian-finding";
+export declare const PROGRESS_GUARDIAN_FINDING = "plugin:dsh-workflow/progress/guardian-finding";
 /**
  * The Guardian monitor settlement for one run.
  *
  * Same channel as the progress events: ignorable plugin record, old
  * `tool-workflow/guardian-end` name retired for the reason above.
  */
-export declare const PROGRESS_GUARDIAN_END = "plugin:grok-workflow/progress/guardian-end";
+export declare const PROGRESS_GUARDIAN_END = "plugin:dsh-workflow/progress/guardian-end";
 /**
  * One recorded house-rule violation: a foreign child did work while the switch was on.
  *
@@ -311,7 +311,7 @@ export declare const PROGRESS_GUARDIAN_END = "plugin:grok-workflow/progress/guar
  * it bypassed the rule. Absent for a session whose switch is off, and for a child that
  * joined a running workflow — that work did go through the plugin.
  */
-export declare const PROGRESS_VIOLATION = "plugin:grok-workflow/progress/violation";
+export declare const PROGRESS_VIOLATION = "plugin:dsh-workflow/progress/violation";
 /** Payload of a Guardian monitor announcement for one run. */
 export interface ProgressGuardianStart {
     runId: string;
@@ -357,7 +357,7 @@ export interface ProgressViolation {
  * small, it survives a fork like every other record, and the picture is never readable by
  * anyone the conversation was not already readable by.
  */
-export declare const PROGRESS_AGENT_IMAGE = "plugin:grok-workflow/progress/agent-image";
+export declare const PROGRESS_AGENT_IMAGE = "plugin:dsh-workflow/progress/agent-image";
 /** One durable image reference, in the shape the attachment service reads back. */
 export interface ProgressImageRef {
     attachmentId: string;
@@ -412,36 +412,36 @@ export declare function boundPlanAnnounceTasks(tasks: readonly ProgressPlanAnnou
 declare module '@deepseek-ai/dsh-session' {
     interface PluginRecordMap {
         /** Progress: the run announcement that creates the GUI node. */
-        'plugin:grok-workflow/progress/run-start': ProgressRunStart;
+        'plugin:dsh-workflow/progress/run-start': ProgressRunStart;
         /** Progress: one member row added to the run's node. */
-        'plugin:grok-workflow/progress/agent-start': ProgressAgentStart;
+        'plugin:dsh-workflow/progress/agent-start': ProgressAgentStart;
         /** Progress: one member row settled (matched by `seq`). */
-        'plugin:grok-workflow/progress/agent-end': ProgressAgentEnd;
+        'plugin:dsh-workflow/progress/agent-end': ProgressAgentEnd;
         /** Progress: the node closed with its terminal status. */
-        'plugin:grok-workflow/progress/run-end': ProgressRunEnd;
+        'plugin:dsh-workflow/progress/run-end': ProgressRunEnd;
         /** Progress: which summary draft the run shipped (the one that passed the gate). */
-        'plugin:grok-workflow/progress/summary-final': ProgressSummaryFinal;
+        'plugin:dsh-workflow/progress/summary-final': ProgressSummaryFinal;
         /** Progress: the gate rejected every draft, with the last failing stage and its reason. */
-        'plugin:grok-workflow/progress/summary-rejected': ProgressSummaryRejected;
+        'plugin:dsh-workflow/progress/summary-rejected': ProgressSummaryRejected;
         /** Progress: the Guardian monitor announced for one run. */
-        'plugin:grok-workflow/progress/guardian-start': ProgressGuardianStart;
+        'plugin:dsh-workflow/progress/guardian-start': ProgressGuardianStart;
         /** Progress: one Guardian liveness intervention for one run. */
-        'plugin:grok-workflow/progress/guardian-finding': ProgressGuardianFinding;
+        'plugin:dsh-workflow/progress/guardian-finding': ProgressGuardianFinding;
         /** Progress: the Guardian monitor settled for one run. */
-        'plugin:grok-workflow/progress/guardian-end': ProgressGuardianEnd;
+        'plugin:dsh-workflow/progress/guardian-end': ProgressGuardianEnd;
         /** Progress: the plan the run will execute, announced once before its first call. */
-        'plugin:grok-workflow/progress/plan-announce': ProgressPlanAnnounce;
+        'plugin:dsh-workflow/progress/plan-announce': ProgressPlanAnnounce;
         /** Progress: the pictures one member row produced (a foreign child's own result). */
-        'plugin:grok-workflow/progress/agent-image': ProgressAgentImage;
+        'plugin:dsh-workflow/progress/agent-image': ProgressAgentImage;
         /** Progress: a foreign child worked while the house rule was on (no run to join). */
-        'plugin:grok-workflow/progress/violation': ProgressViolation;
+        'plugin:dsh-workflow/progress/violation': ProgressViolation;
     }
 }
 /**
  * Fold one recorded progress type to its current name.
  *
  * @param type - the type a session event carries.
- * @returns the `plugin:grok-workflow/progress/*` replacement for a retired
+ * @returns the `plugin:dsh-workflow/progress/*` replacement for a retired
  * `tool-workflow/*` name, or the input unchanged for anything else.
  */
 export declare function normalizeProgressRecord(type: string): string;
@@ -685,8 +685,8 @@ export declare function recordTerminal(session: Session | undefined, text: strin
  *   renders it as an ordinary assistant row.
  *
  * So the notice is written as an assistant row attributed to the plugin
- * (`provider: 'grok-workflow'`, `model: 'workflow-notice'`) and carries a
- * `[grok-workflow]` prefix, so a reader can tell it apart from anything the model
+ * (`provider: 'dsh-workflow'`, `model: 'workflow-notice'`) and carries a
+ * `[dsh-workflow]` prefix, so a reader can tell it apart from anything the model
  * generated. It also enters the surface, which is deliberate: the next turn then
  * knows the mandatory workflow is off instead of silently assuming it ran.
  *
