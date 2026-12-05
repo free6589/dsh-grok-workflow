@@ -5,7 +5,7 @@
  * yes in their own words, one block is claimed by a dispatcher, the dispatcher reports a
  * four-line handoff, and an independent judge decides. Every tool here is one step of
  * that loop, and none of them is a place where the plugin makes a judgement of its own
- * except `grok_close_block`, which defers to `src/supervisor/`.
+ * except `dsh_close_block`, which defers to `src/supervisor/`.
  *
  * Two rules run through all of them:
  *
@@ -21,12 +21,12 @@ import type { ActiveState } from '../run.js';
 import type { ResolvedConfig } from '../types.js';
 /** Tool names, exported so the flag test and the docs can name them once. */
 export declare const BLOCK_TOOL_NAMES: {
-    readonly open: "grok_open_block";
-    readonly accept: "grok_accept_block";
-    readonly close: "grok_close_block";
-    readonly status: "grok_block_status";
-    readonly steer: "grok_steer";
-    readonly stop: "grok_stop";
+    readonly open: "dsh_open_block";
+    readonly accept: "dsh_accept_block";
+    readonly close: "dsh_close_block";
+    readonly status: "dsh_block_status";
+    readonly steer: "dsh_steer";
+    readonly stop: "dsh_stop";
 };
 /** A refusal a caller can act on: the code, the ledger's own words, and the next step. */
 export declare class BlockToolError extends Error {
@@ -41,7 +41,7 @@ export interface BlockToolDeps {
         info?(message: string): void;
     };
     readConfig: () => ResolvedConfig;
-    /** Live runs, so `grok_stop` can cancel the one a block is executing in. */
+    /** Live runs, so `dsh_stop` can cancel the one a block is executing in. */
     state?: ActiveState;
     /** Clock override, for tests. */
     now?: () => number;

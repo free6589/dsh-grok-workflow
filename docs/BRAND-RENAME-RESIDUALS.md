@@ -1,1 +1,57 @@
-# Final old-brand residual scan\n\n- lib/block/tools.d.ts\n- lib/guardian.js\n- lib/script-parts/params.js\n- lib/steering.d.ts\n- lib/steering.js\n- src/guardian.ts\n- src/script-parts/params.ts\n- src/steering.ts\n- test/replan.spec.ts\n
+# Final DSH Workflow brand residual audit
+
+The scan visited every Git-tracked path using git ls-files -z.
+
+- Tracked paths visited: **698**
+- Source/test files changed in this finalization pass: **4**
+- Non-historical project-owned residual lines: **1**
+- Historical documentation/reference lines retained: **25**
+- Binary/non-UTF-8 paths inspected but not text-scanned: **5**
+
+## Current project-owned residuals
+
+- .github/scripts/finalize-brand.py:38     r"dsh-grok-workflow|grok-workflow|grok_workflow|grokDefault|Grok Workflow|GROK_WORKFLOW|/grok\b|\bgrok\b",
+
+## Historical references retained unchanged
+
+These are dated release artifacts, old package archive names, or historical soak evidence. They are not current install identifiers and were not rewritten.
+- docs/DESIGN-progress-tab.md:675 file:…/dsh-grok-workflow-0.13.38.tgz`（版本读回 `0.13.38`，`sha256(lib/client.js)` = `abaac0e9…` 与工作树逐字相同）、
+- docs/DESIGN-progress-tab.md:1663   装进去的是 `file:….tmp/soak-fork/pack4/dsh-grok-workflow-0.13.53.tgz`（**1 033 214** 字节 / `sha256 b5b7d208…3c46` / 164 文件），
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:17 Copy custom settings from the old row before deleting it. Retain the old grokDefault value as workflowDefault (on/off). Keep other settings unchanged unless listed below.
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:23 | Package dsh-grok-workflow | dsh-workflow |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:24 | Bundle id grok-workflow | dsh-workflow |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:25 | Bundle name dsh-grok-workflow | DSH Workflow |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:26 | Main tool grok_workflow | dsh_workflow |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:29 | Setting grokDefault | workflowDefault |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:30 | /grok on | /workflow on |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:31 | /grok off | /workflow off |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:32 | /grok status | /workflow status |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:33 | GROK_WORKFLOW_* environment variables | DSH_WORKFLOW_* (same suffix/value) |
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:35 If toolName was customized to something other than grok_workflow, retain that custom value unless you also intend to rename it. The replan companion is renamed to workflow_replan_intents because DSH reserves the dsh_replan_intents name; the
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:42 mv "$DSH_HOME/checkpoints/grok-workflow" "$DSH_HOME/checkpoints/dsh-workflow"
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:43 mv "$DSH_HOME/taskboards/grok-workflow" "$DSH_HOME/taskboards/dsh-workflow"
+- docs/MIGRATING-TO-DSH-WORKFLOW.md:46 If a destination already exists, do not overwrite it; compare and merge records first. Checkpoint and task-board files also contain versioned schema identifiers. After backing up the moved folders, replace the old grok-workflow identifier s
+- docs/RELEASING.md:79 [Grok Workflow for DSH v0.2.3](https://github.com/free6589/dsh-workflow/releases/tag/v0.2.3),
+- docs/RELEASING.md:80 asset `dsh-grok-workflow-0.2.3.tgz` (175,113 bytes, sha256 `65fd720c…`), Release workflow run
+- docs/RELEASING.md:94 [Grok Workflow for DSH v0.2.3](https://github.com/free6589/dsh-workflow/releases/tag/v0.2.3)，
+- docs/RELEASING.md:95 资产 `dsh-grok-workflow-0.2.3.tgz`（175,113 字节，sha256 `65fd720c…`），Release 工作流
+- docs/RELEASING.md:119 Artifact: `npm pack` produces **43 files, ~150 kB**, `dsh-grok-workflow-0.2.2.tgz` (same file set as
+- docs/RELEASING.md:133 产物：`npm pack` 生成 **43 个文件、约 150 kB**，文件名 `dsh-grok-workflow-0.2.2.tgz`（文件集合
+- docs/RELEASING.md:210 | Artifact | `dsh-grok-workflow-0.7.0.tgz`, **317,470 B**, sha256 `de443167…` |
+- docs/releases/RELEASE-NOTES-0.2.1.md:60 | `dsh-grok-workflow-0.2.1.tgz` | `b1401eeb9ba0f425ab646af7f9dc12be` (npm shasum `12ba3363ac515a02dc4125787c1c04508ef2edd8`) |
+- docs/releases/RELEASE-NOTES-0.3.0.md:14 | Asset | `dsh-grok-workflow-0.3.0.tgz`, 56 files, **246,493 B** (sha256 `3a8bf81b…`) |
+
+## Explicit exceptions
+
+- Grok Build is a third-party product name, not this repository brand.
+- @deepseek-ai/dsh-workflow is the official upstream DSH dependency and is unchanged.
+- The 2026-11-26 PNG screenshots are retained byte-for-byte under docs/images/archive/; README no longer presents them as current UI screenshots.
+- Migration documentation intentionally names old settings, commands and paths so existing users can migrate them.
+
+## Binary paths inspected
+
+- docs/images/archive/demo-completed-2026-11-26.png
+- docs/images/archive/demo-running-2026-11-26.png
+- test/fixtures/browser-firefox-safari/firefox-done.png
+- test/fixtures/browser-firefox-safari/firefox-running.png
+- test/fixtures/browser-firefox-safari/firefox-waiting.png

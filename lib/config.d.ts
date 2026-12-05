@@ -313,7 +313,7 @@ export declare const DEFAULT_MAX_ACTIVE_RUNS = 2;
  */
 export declare const DEFAULT_MAX_ACTIVE_RUNS_TOTAL = 8;
 /** Version of the configuration surface this build understands. */
-export declare const CONFIG_VERSION = 1;
+export declare const CONFIG_VERSION = 2;
 /**
  * Every top-level key the configuration accepts, in schema order.
  * Twenty keys in the accepted surface; sixteen of them reach the settings

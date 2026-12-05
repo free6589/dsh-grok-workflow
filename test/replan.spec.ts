@@ -639,7 +639,7 @@ describe('wiring: the run owns the live channel', () => {
     expect(replan).toEqual({ enabled: true, token: expect.any(String), tool: STEERING_TOOL_NAME })
 
     // The queue the pull tool reads is the one this run quotes: this is the whole
-    // wiring — a demand pressed into `grok_steer` lands here, and the boundary
+    // wiring — a demand pressed into `dsh_steer` lands here, and the boundary
     // child's one call takes it away.
     const queue = steeringForSession('sess-wire')
     expect(queue?.token).toBe(replan!.token)
@@ -675,7 +675,7 @@ describe('wiring: the run owns the live channel', () => {
     const pending = begin(engine, warnings, { config: { replan: false } })
     const request = await waitForStart(engine)
     expect('replan' in (request.args as Record<string, unknown>)).toBe(false)
-    // No channel, so `grok_steer` says "no live run" instead of queueing into a
+    // No channel, so `dsh_steer` says "no live run" instead of queueing into a
     // run that will never visit a boundary.
     expect(steeringForSession('sess-wire')).toBeUndefined()
     engine.runs[0]!.settle('cancelled')
