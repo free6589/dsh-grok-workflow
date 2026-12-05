@@ -5556,13 +5556,17 @@ describe('client Session Header menu: shared workflow switches', () => {
     globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
     const { registrations, notices, stop } = captureMenu()
     const view = mountSwitch(bundle.GROK_WORKFLOW_LOOP.component as (props: Record<string, unknown>) => unknown, {
-      sessionId: SESSION, t: translator('zh'),
+      sessionId: SESSION, t: translator('zh'), loopSend: fixture.fetchImpl,
     }, 'loop')
     try {
       const { tree } = await view.mount()
       expect(toggleOf(tree).props['aria-checked']).toBe(false)
       const actions = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
-      await actions[0]!.run?.()
+      expect(actions).toHaveLength(3)
+      expect(actions[0]!.id).toBe('workflow-switch.loop')
+      expect(actions[0]!.disabled).toBe(false)
+      expect(actions[0]!.run).toBeTypeOf('function')
+      await actions[0]!.run!()
       await view.settle()
       expect(fixture.posted).toContainEqual({ action: 'open', sessionId: SESSION })
       expect(toggleOf(view.render()).props['aria-checked']).toBe(true)
@@ -5591,11 +5595,13 @@ describe('client Session Header menu: shared workflow switches', () => {
     globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
     const { registrations, stop } = captureMenu()
     const view = mountSwitch(bundle.GROK_WORKFLOW_LOOP.component as (props: Record<string, unknown>) => unknown, {
-      sessionId: SESSION, t: translator('zh'),
+      sessionId: SESSION, t: translator('zh'), loopSend: fixture.fetchImpl,
     }, 'loop')
     try {
       const { tree } = await view.mount()
+      expect(toggleOf(tree).props['aria-checked']).toBe(false)
       const enabled = await view.click(tree)
+      expect(fixture.posted).toContainEqual({ action: 'open', sessionId: SESSION })
       expect(toggleOf(enabled).props['aria-checked']).toBe(true)
       expect(menu.revisionSource.getSnapshot()).toMatchObject({
         sessionId: SESSION, key: 'loop', source: 'composer', revision: 1,
