@@ -13,6 +13,33 @@ excluded={
  "docs/MIGRATING-TO-DSH-WORKFLOW.md",
 }
 historical_paths={"CHANGELOG.md","docs/RELEASING.md","docs/DESIGN-progress-tab.md"}
+# Normalize the accidental transitional "workflow workflow" phrase across
+# tracked UTF-8 content. This is the public status heading and product card title.
+for name in tracked:
+    if name in excluded:
+        continue
+    path = root / name
+    try:
+        data = path.read_bytes()
+        if b"\0" in data:
+            continue
+        content = data.decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        continue
+    updated = re.sub(r"workflow workflow", "DSH Workflow", content, flags=re.I)
+    if updated != content:
+        path.write_text(updated, encoding="utf-8")
+
+migration_path = root / "docs/MIGRATING-TO-DSH-WORKFLOW.md"
+migration_text = migration_path.read_text(encoding="utf-8")
+history_note = """
+## Historical session report headings
+
+Before this migration, the report status line was Grok workflow: STATUS. New reports use DSH Workflow: STATUS, and the new carryover parser recognizes the new heading. Existing DSH session logs are not rewritten; older status lines remain visible as historical transcript text but are not automatically recognized as carryover summaries. Back up session history before upgrading. Do not run a blind replacement over session JSONL; when continuity matters, manually include the relevant old summary in the next task prompt.
+"""
+if "## Historical session report headings" not in migration_text:
+    migration_path.write_text(migration_text.rstrip() + "\n\n" + history_note.strip() + "\n", encoding="utf-8")
+
 old=re.compile(r"dsh-grok-workflow|grok-workflow|grok_workflow|grokDefault|Grok Workflow|GROK_WORKFLOW|/grok\b|\bgrok\b",re.I)
 active=[]; history=[]; migration=[]; binaries=[]; duplicate=[]
 for name in tracked:
