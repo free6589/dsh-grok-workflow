@@ -40,6 +40,7 @@ for name in tracked:
         continue
 
     text = re.sub(r"Grok Build", lambda m: protect(m.group()), original, flags=re.I)
+    text = text.replace("DSH Grok Workflow", "DSH Workflow").replace("dsh Grok Workflow", "DSH Workflow")
     text = re.sub(r"Grok Workflow for DSH v\d+\.\d+\.\d+", lambda m: protect(m.group()), text, flags=re.I)
     text = re.sub(r"dsh-grok-workflow-\d+\.\d+\.\d+\.tgz", lambda m: protect(m.group()), text, flags=re.I)
 
@@ -86,6 +87,10 @@ config_path = root / "src/config.ts"
 config = config_path.read_text()
 config = config.replace("export const CONFIG_VERSION = 1", "export const CONFIG_VERSION = 2")
 config_path.write_text(config)
+
+bundle_path = root / "cordis.patch.yml"
+bundle = bundle_path.read_text(encoding="utf-8").replace("name: dsh-workflow", "name: DSH Workflow")
+bundle_path.write_text(bundle, encoding="utf-8")
 
 audit = [
     "# DSH Workflow brand migration audit", "",
@@ -168,6 +173,32 @@ The current documented DSH built-in command list includes /goal, /plan, /feedbac
 Run the profile-specific dsh --dump-config command. Confirm there is exactly one dsh-workflow bundle row, the model tool list contains dsh_workflow, and /workflow status responds. A real end-to-end run must be tested in a copied, isolated profile with a configured model route.
 """
 (root / "docs/MIGRATING-TO-DSH-WORKFLOW.md").write_text(migration, encoding="utf-8")
+
+# Final scan: exclude only the migration artifacts and explicit immutable external history.
+residuals = []
+for name in tracked:
+    if name in (".github/scripts/rename-brand.py", ".github/workflows/brand-rename-once.yml", "docs/BRAND-RENAME-AUDIT.md", "docs/MIGRATING-TO-DSH-WORKFLOW.md"):
+        continue
+    path = root / name
+    try:
+        data = path.read_bytes()
+        if b"\\0" in data:
+            continue
+        probe = data.decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        continue
+    probe = re.sub(r"Grok Build", "", probe, flags=re.I)
+    probe = re.sub(r"Grok Workflow for DSH v\\d+\\.\\d+\\.\\d+", "", probe, flags=re.I)
+    probe = re.sub(r"dsh-grok-workflow-\\d+\\.\\d+\\.\\d+\\.tgz", "", probe, flags=re.I)
+    if re.search(r"dsh-grok-workflow|grok-workflow|grok_workflow|grokDefault|Grok Workflow|GROK_WORKFLOW|/grok\\b|\\bgrok\\b", probe, flags=re.I):
+        residuals.append(name)
+(root / "docs/BRAND-RENAME-RESIDUALS.md").write_text(
+    "# Final old-brand residual scan\\n\\n" +
+    ("No non-exempt old project-brand identifiers were found.\\n" if not residuals else "\\n".join("- " + x for x in residuals) + "\\n"),
+    encoding="utf-8",
+)
+if residuals:
+    raise SystemExit("Final brand scan found non-exempt residuals in: " + ", ".join(residuals))
 
 print(json.dumps({
     "tracked_paths_visited": len(tracked),
