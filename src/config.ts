@@ -499,6 +499,7 @@ export const REMOVED_CONFIG_KEYS = [
   'recordLimit',
   'showProgress',
   'mode',
+  'grokDefault',
   'legacyGate',
 ] as const
 
