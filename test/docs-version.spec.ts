@@ -61,7 +61,7 @@ describe('README version claims match package.json', () => {
   })
 
   it('states the package manifest version in Simplified Chinese without claiming it is a renamed release', () => {
-    expect(declaredVersion(readmeZh, /当前 package\.json 仍声明版本 `([^`]+)`/)).toBe(version)
+    expect(declaredVersion(readmeZh, /新品牌首版的 package\\.json 已声明版本 `([^`]+)`/)).toBe(version)
     expect(readmeZh).toContain('发布于本次改名前')
     expect(readmeZh).toContain('不要用这个标签安装 DSH Workflow。')
   })
