@@ -84,7 +84,7 @@ dsh --profile dsh-workflow-dev
 dsh --profile dsh-workflow-dev --dump-config | grep -A4 'dsh-workflow'
 ~~~
 
-应能看到 `id: dsh-workflow` 和 `name: dsh-workflow`。DSH 还需要成功组合 `workflowEngine` 服务；进入真实会话后，确认模型可用工具列表中出现 `dsh_workflow`。
+应能看到 `id: dsh-workflow` 和 `name: DSH Workflow`。DSH 还需要成功组合 `workflowEngine` 服务；进入真实会话后，确认模型可用工具列表中出现 `dsh_workflow`。
 
 ### DSH Web 用户
 
