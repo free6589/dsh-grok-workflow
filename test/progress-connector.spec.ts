@@ -123,7 +123,7 @@ function renderRun(run: ProgressRun): unknown {
   return progress.component({
     t,
     progressT: t,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
   })
 }
 

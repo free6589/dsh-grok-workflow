@@ -194,7 +194,7 @@ function pageOf(runs: ProgressRun[], active: ProgressRun | undefined, extra: Rec
   return progress.component({
     t: zh,
     progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   })
 }
@@ -206,7 +206,7 @@ function mountOf(runs: ProgressRun[], active: ProgressRun | undefined, extra: Re
   const props = {
     t: zh,
     progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   }
   return () => {

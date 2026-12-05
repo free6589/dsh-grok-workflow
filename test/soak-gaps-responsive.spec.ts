@@ -201,7 +201,7 @@ function mount(run: ProgressRun) {
   const props = {
     t: zh,
     progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
   }
   return () => {
     const before = rendering

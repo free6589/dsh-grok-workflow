@@ -135,7 +135,7 @@ let rendering: Cells | undefined
 /**
  * Load the bundle the way the host does, with a stub React whose `useState` really stores.
  *
- * The progress tab reads no host service: its run facts arrive through `useworkflowProgress`, so
+ * The progress tab reads no host service: its run facts arrive through `useWorkflowProgress`, so
  * the stub only has to be shaped like the hooks the page touches. `useEffect` never runs here,
  * which is the same statement as "a host without layout measures nothing": the page must
  * render its default boxes rather than wait for a measurement that will never come.
@@ -552,7 +552,7 @@ function pageOf(run: ProgressRun | undefined, extra: Record<string, unknown> = {
   return renderer({
     t: zh,
     progressT: zh,
-    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useWorkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   })
 }

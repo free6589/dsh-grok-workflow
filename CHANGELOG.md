@@ -5,6 +5,16 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-05
+
+### Fixed / 修复
+
+- **进度页不再一片空白 / The progress tab no longer stays empty** — 之前「进度」页对这个会话永远显示「这次会话还没有工作流进度」，哪怕工作流其实跑得好好的。原因是插件向界面注册进度数据用的名字，和界面把数据交给组件时用的名字差了一个大写字母：系统给的是 `useWorkflowProgress`，插件读的是 `useworkflowProgress`，于是每次都读空、退回空状态。现在按系统的命名读，进度页会照常画出任务卡、执行与检查的每一步。 / The “进度” tab always showed “这次会话还没有工作流进度” even while a workflow was running, because the name the plugin registered its progress source under and the name the renderer hands that source to a component differed by one capital letter: the host delivers `useWorkflowProgress`, the tab read `useworkflowProgress`, so every render fell back to the empty snapshot. It now reads the name the renderer derives, and the tab draws the task cards and each execute/check step again.
+
+### Changed / 变更
+
+- **测试改用宿主真实的名字 / Tests now use the host's real prop name** — 之前所有夹具都手写了那个小写属性，等于自己模拟了一个宿主不会给的接口，所以 CI 一直是通过的。夹具已改成真实名字，并新增一条测试，把「注册名 → 宿主给的名字」这条规则钉死；以后任何一侧改名都会让测试变红。 / Every fixture passed the lower-case prop in by hand, which simulated an interface the host never provides — that is why CI stayed green. The fixtures use the real name now, and a new test pins the registration-to-prop rule so renaming either half fails.
+
 ## [1.0.1] - 2026-12-05
 
 ### Fixed / 修复
@@ -2742,4 +2752,3 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.0
 - Initial version of DSH Workflow for DSH, an external DSH bundle exposing the `dsh_workflow` tool.
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.1.0
-

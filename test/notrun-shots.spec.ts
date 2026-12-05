@@ -109,7 +109,7 @@ function readingOf(run: unknown, extra: Record<string, unknown> = {}) {
   const snapshot = { runs: [run], activeRun: run }
   const page = bundle.DSH_WORKFLOW_PROGRESS.component({
     t: zh, progressT: zh,
-    useworkflowProgress: (s: (v: unknown) => unknown) => s(snapshot),
+    useWorkflowProgress: (s: (v: unknown) => unknown) => s(snapshot),
     ...extra,
   })
   const els = walk(page)
@@ -217,7 +217,7 @@ describe('NOT_RUN 真快门：四态 PNG + 读数（先红后绿的绿）', () =
     const snapshot = { runs: [run], activeRun: run }
     const page = bundle.DSH_WORKFLOW_PROGRESS.component({
       t: zh, progressT: zh,
-      useworkflowProgress: (s: (v: unknown) => unknown) => s(snapshot),
+      useWorkflowProgress: (s: (v: unknown) => unknown) => s(snapshot),
     })
     const all = texts(page).join(' | ')
     expect(all).toContain('第 2 遍')
