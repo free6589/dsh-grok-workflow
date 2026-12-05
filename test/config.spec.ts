@@ -131,7 +131,7 @@ describe('configuration surface', () => {
       'iterateIntervalMin', 'iterateTemplate', 'blockIntake',
       'forceTeamRouting', 'configVersion',
     ])
-    expect(REMOVED_CONFIG_KEYS).toHaveLength(25)
+    expect(REMOVED_CONFIG_KEYS).toHaveLength(26)
     for (const key of REMOVED_CONFIG_KEYS) {
       // D-155: a leftover removed key does not take the row down. It loads, contributes
       // nothing, and is recorded so `apply()` can warn with its name in it.
