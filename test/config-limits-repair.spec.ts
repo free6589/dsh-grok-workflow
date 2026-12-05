@@ -199,13 +199,13 @@ describe('LIMIT_CAPS: one clamp table for every user-configurable numeric cap (B
     expect(takeLimitOverruns()).toEqual([])
   })
 
-  it('ignores every removed key and names it, all 25 (D-155)', () => {
-    // T4 slim-down plus M3.3: the 25 removed keys are no longer clamped, defaulted or
+  it('ignores every removed key and names it, all 26 (D-155)', () => {
+    // T4 slim-down plus M3.3: the 26 removed keys are no longer clamped, defaulted or
     // fatal — a patch that still carries one loads, the value does nothing, and the load
     // path is handed the key so it can say which line to delete.
     // (`timeoutMs` left this list when it became configurable again; `mode` and
     // `legacyGate` joined it when the front desk was deleted.)
-    expect(REMOVED_CONFIG_KEYS).toHaveLength(25)
+    expect(REMOVED_CONFIG_KEYS).toHaveLength(26)
     for (const key of REMOVED_CONFIG_KEYS) {
       // Ignoring means ignoring: the document resolves exactly like one without the key.
       // (`maxRetries` is the one removed name that is also a fixed field of the result, so
