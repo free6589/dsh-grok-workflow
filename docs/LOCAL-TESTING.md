@@ -39,6 +39,19 @@ Replace `/path/to/dsh-workflow` with the checkout path. The bundle is a
 local checkout, so this is a development-mode install. It is not an npm
 release.
 
+## Progress page: real Chromium visual check
+
+Run the browser screenshot check after building:
+
+~~~sh
+npm run build
+npm run test:visual
+~~~
+
+The check opens the actual progress-page component and its shipped stylesheet in headless Chromium. It renders 36 combinations: phone (390 px), tablet (820 px), desktop (1440 px); light and dark themes; waiting, running, completed, failed, a dense long-title workflow, and an expanded task-details view. It checks that the page and graph render, the state matches the fixture, the page does not overflow horizontally, and workflow cards do not overlap. Screenshots and a JSON manifest are written under `.tmp/progress-visual` by default. CI uploads the screenshots as the `progress-visual-screenshots` artifact for seven days.
+
+**Scope:** this is real browser layout and screenshot verification of the plugin's actual component and CSS inside an isolated host/theme harness. It does not start DSH, load a live profile, or prove that a particular DSH WebUI session has activated the plugin. A live DSH WebUI check remains a separate acceptance step and must be recorded as `NOT_RUN` unless it is actually performed.
+
 ## Configuration
 
 Configuration keys and their hard limits are listed in the
