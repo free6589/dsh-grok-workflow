@@ -14,7 +14,7 @@ Replace the old plugin row with this new identity. Do not leave both rows enable
     toolName: dsh_workflow
 ~~~
 
-Copy custom settings from the old row before deleting it. Retain the old grokDefault value as workflowDefault (on/off). Keep other settings unchanged unless listed below.
+Copy custom settings from the old row before deleting it. Retain the old grokDefault value as workflowDefault (on/off), then delete the old key. If grokDefault is accidentally left in the new row, the plugin treats it as a removed key, ignores its value, and logs a warning; it does not act as a compatibility alias, and workflowDefault falls back to off. Keep other settings unchanged unless listed below.
 
 ## Rename public entry points
 
