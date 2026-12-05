@@ -724,6 +724,21 @@ describe('the page, top to bottom', () => {
     }
   })
 
+  it('uses a restrained elevated visual hierarchy for the progress page', () => {
+    const css = progress.css
+    expect(css).toContain('border-radius: 16px')
+    expect(css).toContain('box-shadow: 0 8px 24px')
+    expect(css).toContain('padding: 16px 18px 14px')
+    expect(css).toContain('padding: 14px 10px')
+    expect(css).toContain('background: var(--dsw-alias-bg-elevated')
+    expect(css).toContain('transition: border-color 160ms ease')
+    expect(css).toContain('prefers-reduced-motion: reduce')
+    expect(css).toContain('@media (max-width: 720px)')
+    expect(css).toContain('@media (max-width: 480px)')
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(css).not.toMatch(/\brgba?\(/)
+  })
+
   it('gives every state exactly one colour token, and never a red one', () => {
     const states: Array<[string, string]> = [
       ['done', '--dsw-alias-state-success-primary'],
