@@ -305,6 +305,7 @@ export function evidenceHashOf(input: {
   acceptance: readonly string[]
   tasks: readonly BlockTaskRow[]
   handoff: string
+  override?: { who: string; why: string }
 }): string {
   return sha256Hex(canonicalJson({
     blockId: input.blockId,
@@ -315,6 +316,7 @@ export function evidenceHashOf(input: {
       writesPaths: task.writesPaths,
     })),
     handoff: input.handoff.replace(/\r\n/g, '\n').trim(),
+    ...(input.override === undefined ? {} : { override: input.override }),
   }))
 }
 

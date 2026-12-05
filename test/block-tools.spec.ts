@@ -997,6 +997,95 @@ describe('the approval directory: preview, then the row, then the close', () => 
     expect(verdictLines()).toHaveLength(1)
   })
 
+  it('requires a fresh typed user message before accepting a scope override', async () => {
+    const mounted = await mount()
+    const dir = tempDir('scope-override-auth')
+    mkdirSync(join(dir, 'approved'), { recursive: true })
+    mkdirSync(join(dir, 'outside'), { recursive: true })
+    writeFileSync(join(dir, 'outside', 'a.md'), '# outside scope\n')
+    const live = headed('sess-scope-override-auth', dir)
+    const quote = '我明确批准本次超出原批准范围的写入，原因是：紧急修复需要修改该文件。'
+    const previewed = await preview(mounted, live, {
+      blocks: [{
+        title: '写笔记',
+        objective: '把笔记写进批准目录',
+        deliverable: '一条笔记',
+        acceptance: ['账本里有一行', '结论写出来了'],
+        writesPaths: ['approved'],
+        execution: 'workflow',
+      }],
+    })
+    await delay(5)
+    say(live, quote) // Stale: this was sent before the block row was created.
+    await approveAfterPreview(live)
+    const started = await call(mounted, BLOCK_TOOL_NAMES.open, {
+      mode: 'start',
+      preview_id: previewed['preview_id'],
+      split_hash: previewed['split_hash'],
+      approval: { kind: 'user', quote: '确认' },
+    }, live)
+
+    const tasks = [{
+      title: '写笔记',
+      acceptanceCriteria: ['账本里有一行', '结论写出来了'],
+      writesPaths: ['outside/a.md'],
+    }]
+    const handoff = [
+      '做了什么：检查了账本并写好结论',
+      '证据：账本里有一行，结论也写出来了',
+      '没做：没有做其他目录的清理',
+      '下一步：等待复核',
+    ].join('\n')
+    const override = { who: 'user', why: '紧急修复需要修改该文件。', quote }
+
+    // Model-authored override fields alone are not authorization.
+    await expect(call(mounted, BLOCK_TOOL_NAMES.close, {
+      block_id: started['block_id'], handoff, tasks, override,
+    }, live)).rejects.toMatchObject({ code: 'scope-override-required' })
+    expect(verdictLines()).toHaveLength(0)
+    expect(mounted.engine.startCalls).toHaveLength(0)
+
+    // Without an override, the out-of-scope write is recorded as a deterministic veto.
+    const first = await call(mounted, BLOCK_TOOL_NAMES.close, {
+      block_id: started['block_id'], handoff, tasks,
+    }, live)
+    expect(first['outcome']).toBe('veto')
+    expect(first['block_status']).toBe('open')
+    expect(verdictLines()).toHaveLength(1)
+
+    // An explicit phrase quoted after a denial is not authorization.
+    await delay(5)
+    say(live, `我不批准：${quote}`)
+    await expect(call(mounted, BLOCK_TOOL_NAMES.close, {
+      block_id: started['block_id'], handoff, tasks, override,
+    }, live)).rejects.toMatchObject({ code: 'scope-override-required' })
+    expect(verdictLines()).toHaveLength(1)
+
+    // A bare approval phrase is not enough: the reason must be stated by the user.
+    await delay(5)
+    say(live, '我明确批准本次超出原批准范围的写入')
+    const phraseOnlyOverride = { who: 'user', why: '范围写入', quote: '我明确批准本次超出原批准范围的写入' }
+    await expect(call(mounted, BLOCK_TOOL_NAMES.close, {
+      block_id: started['block_id'], handoff, tasks, override: phraseOnlyOverride,
+    }, live)).rejects.toMatchObject({ code: 'scope-override-required' })
+    expect(verdictLines()).toHaveLength(1)
+
+    // A typed user message after the block update, with a reason, authorizes this scope exception.
+    await delay(5)
+    say(live, quote)
+    const second = await call(mounted, BLOCK_TOOL_NAMES.close, {
+      block_id: started['block_id'], handoff, tasks, override,
+    }, live)
+
+    expect(second['outcome']).toBe('pass')
+    expect(second['block_status']).toBe('accepted')
+    expect(verdictLines()).toHaveLength(2)
+    const verdictRows = verdictLines().map(line => JSON.parse(line) as { outcome: string; override?: { who: string; why: string } })
+    expect(verdictRows[0]?.outcome).toBe('veto')
+    expect(verdictRows[1]).toMatchObject({ outcome: 'pass', override: { who: 'user', why: '紧急修复需要修改该文件。' } })
+    expect(mounted.engine.startCalls.map(call => call.meta.name)).toEqual(['Block supervisor'])
+  })
+
   it('writes a scope veto that names the approval directory and both sides absolutely', async () => {
     const mounted = await mount()
     const dir = tempDir('root-scope-veto')

@@ -526,10 +526,14 @@ describe('the same evidence never earns a second verdict line', () => {
     expect(verdictLines()).toHaveLength(2)
   })
 
-  it('hashes the block, the criteria, the split and the handoff — nothing else', () => {
+  it('hashes the block, the criteria, the split, the handoff and a scope override', () => {
     const base = { blockId: 'row-1', acceptance: [...CRITERIA], tasks: goodTasks(), handoff: GOOD_HANDOFF }
     expect(evidenceHashOf(base)).toBe(evidenceHashOf({ ...base }))
     expect(evidenceHashOf(base)).not.toBe(evidenceHashOf({ ...base, handoff: `${GOOD_HANDOFF}\n多一行` }))
+    expect(evidenceHashOf(base)).not.toBe(evidenceHashOf({
+      ...base,
+      override: { who: 'user', why: '紧急修复需要修改该文件。' },
+    }))
   })
 })
 
