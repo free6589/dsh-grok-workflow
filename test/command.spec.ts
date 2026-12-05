@@ -28,8 +28,8 @@ import { isPromptShapedArgument } from '../src/intake.js'
 import { canAcceptBlock } from '../src/user-source.js'
 
 /** Documented settle texts (also asserted verbatim below). */
-const ON_TEXT = 'workflow workflow ON — the model may commission reviewed blocks of work in this session, as long as the block intake is switched on. Messages themselves are not turned into a workflow.'
-const OFF_TEXT = 'workflow workflow OFF — normal chat.'
+const ON_TEXT = 'DSH Workflow ON — the model may commission reviewed blocks of work in this session, as long as the block intake is switched on. Messages themselves are not turned into a workflow.'
+const OFF_TEXT = 'DSH Workflow OFF — normal chat.'
 
 /**
  * The stored team task prompt that stalled intake (measured, two independent
@@ -279,8 +279,8 @@ describe('workflow command handler (a write that does not land)', () => {
     const refusing = { ownEvents: () => [], append() { throw new Error('read-only session') } } as unknown as Session
     const result = invoke('on', new FakeAgent(refusing))
     expect(result.kind).toBe('error')
-    expect(result.text).not.toContain('workflow workflow ON')
-    expect(result.text).not.toContain('workflow workflow OFF')
+    expect(result.text).not.toContain('DSH Workflow ON')
+    expect(result.text).not.toContain('DSH Workflow OFF')
     expect(result.text).toContain('toggle not changed')
     expect(result.text).toContain('no toggle was recorded')
   })
@@ -298,7 +298,7 @@ describe('workflow command handler (a write that does not land)', () => {
     expect(result.kind).toBe('error')
     expect(result.text).toContain('the session still reads a different record')
     expect(result.text).toContain('the toggle is still on')
-    expect(result.text).not.toContain('workflow workflow OFF')
+    expect(result.text).not.toContain('DSH Workflow OFF')
     expect(result.text).not.toContain('normal chat')
   })
 
@@ -316,7 +316,7 @@ describe('workflow command handler (a write that does not land)', () => {
     const result = invoke('on', new FakeAgent(undefined as never))
     expect(result.kind).toBe('error')
     expect(result.text).toContain('toggle not changed')
-    expect(result.text).not.toContain('workflow workflow ON')
+    expect(result.text).not.toContain('DSH Workflow ON')
   })
 
   it('still settles success for a write the session really holds', () => {
@@ -435,7 +435,7 @@ describe('/workflow on a page that has no session yet', () => {
     expect(on.text).toContain('no session exists yet')
     expect(on.text).toContain('then /workflow on')
     expect(on.text).not.toContain('cannot persist plugin records')
-    expect(on.text).not.toContain('workflow workflow ON')
+    expect(on.text).not.toContain('DSH Workflow ON')
   })
 
   it('names the direction it was asked for', () => {
