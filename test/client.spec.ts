@@ -5587,6 +5587,7 @@ describe('client Session Header menu: shared workflow switches', () => {
 
   it('a composer click invalidates the menu, which then displays the same Host state', async () => {
     const previousFetch = globalThis.fetch
+    const revisionBefore = menu.revisionSource.getSnapshot().revision
     const fixture = scriptedFetch([
       { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // composer initial read
       { body: { ok: true, loop: { open: true, sessionId: SESSION } } }, // composer open
@@ -5606,7 +5607,7 @@ describe('client Session Header menu: shared workflow switches', () => {
       expect(fixture.posted).toContainEqual({ action: 'open', sessionId: SESSION })
       expect(toggleOf(enabled).props['aria-checked']).toBe(true)
       expect(menu.revisionSource.getSnapshot()).toMatchObject({
-        sessionId: SESSION, key: 'loop', source: 'composer', revision: 1,
+        sessionId: SESSION, key: 'loop', source: 'composer', revision: revisionBefore + 1,
       })
       const actions = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
       expect(actions[0]!.label).toContain('自动续跑')
