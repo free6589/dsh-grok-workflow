@@ -5,6 +5,10 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+### Fixed / 修复
+
+- **重新启用不再报装不上 / Re-enabling no longer reports a failed install** — 之前那一版把展示用的名字写进了装机要认的位置，系统按那个名字去找包所以找不到，点启用就会失败。现在装机认的位置改回机器能认的名字，展示用的名字不动，你在页面上看到的还是原来的中文/英文名。 / The previous release wrote the display title into the slot the installer resolves as a package name, so activation looked for a package under that title, found nothing, and refused to enable. The installer slot now uses the machine-readable package name again; the visible title is unchanged.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added / 新增
