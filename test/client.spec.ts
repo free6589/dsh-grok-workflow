@@ -5472,11 +5472,13 @@ describe('client Session Header menu: shared workflow switches', () => {
     observe: (target: { sessionId: string }) => unknown[]
     resolve: (target: { sessionId: string }, signal: AbortSignal) => Promise<readonly MenuActionUnderTest[]>
   }
-  const menu = loadSwitchExports()['GROK_WORKFLOW_SESSION_MENU'] as {
+  const switchExports = loadSwitchExports()
+  const menu = switchExports['GROK_WORKFLOW_SESSION_MENU'] as {
     id: string; target: string; order: number
     mount: (ctx: never, i18n: never) => (() => void) | undefined
     revisionSource: { getSnapshot: () => { revision: number; sessionId?: string; key?: string; source?: string } }
   }
+  const loop = switchExports['GROK_WORKFLOW_LOOP'] as LoopSwitchBundle
 
   function captureMenu() {
     const registrations: MenuRegistrationUnderTest[] = []
@@ -5555,7 +5557,7 @@ describe('client Session Header menu: shared workflow switches', () => {
     ])
     globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
     const { registrations, notices, stop } = captureMenu()
-    const view = mountSwitch(bundle.GROK_WORKFLOW_LOOP.component as (props: Record<string, unknown>) => unknown, {
+    const view = mountSwitch(loop.component, {
       sessionId: SESSION, t: translator('zh'), loopSend: fixture.fetchImpl,
     }, 'loop')
     try {
@@ -5594,7 +5596,7 @@ describe('client Session Header menu: shared workflow switches', () => {
     ])
     globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
     const { registrations, stop } = captureMenu()
-    const view = mountSwitch(bundle.GROK_WORKFLOW_LOOP.component as (props: Record<string, unknown>) => unknown, {
+    const view = mountSwitch(loop.component, {
       sessionId: SESSION, t: translator('zh'), loopSend: fixture.fetchImpl,
     }, 'loop')
     try {

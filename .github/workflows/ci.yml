@@ -28,5 +28,6 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: git diff --exit-code -- lib/
+      - run: npm run verify:lib
       - run: npm test
       - run: npm pack --dry-run
