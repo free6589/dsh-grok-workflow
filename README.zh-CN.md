@@ -167,7 +167,7 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 | `forceTeamRouting` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 | `configVersion` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 
-详细默认值：`toolName` = `dsh_workflow`；`workflowDefault` = `off`；`roles` = 空链；`guardianModel` = 空；`synthesis` = `layered`；`maxConcurrency` = 10（硬上限 100）；`maxTasks` = 10（硬上限 100）；`timeoutMs` = 0（不限时）；`childTimeoutMs` = 7200000（120 分钟）；`replan` = true；`switchOnRateLimit` = true；`loopEnabled` = false；`loopMaxRounds` = 10；`loopFailStreak` = 3；`loopIntervalMin` = 0；`iterateIntervalMin` = 0；`iterateTemplate` = 内置模板；`blockIntake` = true；`forceTeamRouting` = true；`configVersion` = 1。
+详细默认值：`toolName` = `dsh_workflow`；`workflowDefault` = `off`；`roles` = 空链；`guardianModel` = 空；`synthesis` = `layered`；`maxConcurrency` = 10（硬上限 100）；`maxTasks` = 10（硬上限 100）；`timeoutMs` = 0（不限时）；`childTimeoutMs` = 7200000（120 分钟）；`replan` = true；`switchOnRateLimit` = true；`loopEnabled` = false；`loopMaxRounds` = 10；`loopFailStreak` = 3；`loopIntervalMin` = 0；`iterateIntervalMin` = 0；`iterateTemplate` = 内置模板；`blockIntake` = true；`forceTeamRouting` = true；`configVersion` = 2。
 
 角色路由使用 `{ provider, model }`，还可以可选设置 `maxInFlight`（1–64）限制同一路由同时处理的调用数。每个角色最多可设置 50 条有序备用路由。
 
@@ -189,7 +189,7 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 
 旧 profile 中可能还留着下面这些配置。插件会忽略它们，并在载入日志和设置页中指出具体名称：
 
-`enforceGate`、`gateRequired`、`gateScope`、`gatePreset`、`answerStrategy`、`triageAsk`、`triageModel`、`triageClassifier`、`triageFollowupAsFast`、`instantReceipt`、`humanSummary`、`showDiagnostics`、`historyTurns`、`historyChars`、`maxQueuedMessages`、`maxRetries`、`maxActiveRuns`、`maxActiveRunsTotal`、`subagentProvider`、`switchOn`、`recordRuns`、`recordLimit`、`showProgress`、`mode`、`legacyGate`
+`enforceGate`、`gateRequired`、`gateScope`、`gatePreset`、`answerStrategy`、`triageAsk`、`triageModel`、`triageClassifier`、`triageFollowupAsFast`、`instantReceipt`、`humanSummary`、`showDiagnostics`、`historyTurns`、`historyChars`、`maxQueuedMessages`、`maxRetries`、`maxActiveRuns`、`maxActiveRunsTotal`、`subagentProvider`、`switchOn`、`recordRuns`、`recordLimit`、`showProgress`、`mode`、`grokDefault`、`legacyGate`
 
 </details>
 
