@@ -1,4 +1,4 @@
-// Browser half of dsh-workflow: the Settings → Plugins → "workflow workflow" page.
+// Browser half of dsh-workflow: the Settings → Plugins → "DSH Workflow" page.
 //
 // Why this file exists at all (measured, t32): the Host serves this plugin's
 // namespace (`settings/describe` → ns "dsh-workflow", autoGenerate: true, 16 volatile
@@ -236,10 +236,10 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------------------
 
     const EN = {
-      'card.title': 'workflow workflow',
+      'card.title': 'DSH Workflow',
       // Left-column entry in the Host's own Settings panel (same page as the card).
       'section.label': 'Workflow',
-      'card.summary': 'Defaults for the workflow workflow: what a session reports before /workflow, five role chains, the limits, and whether it repeats.',
+      'card.summary': 'Defaults for the DSH Workflow: what a session reports before /workflow, five role chains, the limits, and whether it repeats.',
 
       'page.intro': 'How workflow works for you.',
 
@@ -543,7 +543,7 @@ window.__ModuleLoader__.load({
     }
 
     const ZH = {
-      'card.title': 'workflow workflow',
+      'card.title': 'DSH Workflow',
       'section.label': 'Workflow',
       'card.summary': 'workflow 工作流的默认值：会话还没打 /workflow 时报什么、五条角色链、几个上限，还有要不要自动接着跑。',
 
@@ -8904,7 +8904,7 @@ window.__ModuleLoader__.load({
           }
           if (resolved.how === 'missing' && snapshot.status === 'ready' && announced !== 'missing') {
             announced = 'missing'
-            console.warn('[dsh-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The workflow workflow page cannot appear until it does.')
+            console.warn('[dsh-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The DSH Workflow page cannot appear until it does.')
           }
         }
         const off = typeof face.subscribe === 'function' ? face.subscribe(check) : undefined

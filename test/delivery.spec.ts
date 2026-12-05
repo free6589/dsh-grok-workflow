@@ -30,7 +30,7 @@ const OBJECTIVE = '查一下新加坡这周的天气并给出出行建议'
 
 /** Labels only the machine ledger produces. */
 const LEDGER_LABELS = [
-  'workflow workflow:',
+  'DSH Workflow:',
   'Objective:',
   'Confirmed evidence:',
   'Final answer:',
@@ -206,7 +206,7 @@ describe('机器台账：默认折叠，opt-in 才出现', () => {
     expect(on.diagnostics).toBe(true)
     expect(on.ledger).toBeDefined()
     expect(on.text).toContain('Confirmed evidence:')
-    expect(on.text).toContain('workflow workflow: COMPLETED')
+    expect(on.text).toContain('DSH Workflow: COMPLETED')
   })
 
   it('reads a live settings holder, and degrades to hidden when it throws', () => {

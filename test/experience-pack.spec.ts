@@ -369,7 +369,7 @@ describe('4 — /workflow status answers from the session journal and the checkp
   it('reports an empty session honestly instead of guessing', () => {
     const result = workflowCommand().handler({ agent: { session: realSession('status-empty') }, rawInput: 'status' })
     expect(result.kind).toBe('success')
-    expect(result.text).toContain('workflow workflow status:')
+    expect(result.text).toContain('DSH Workflow status:')
     expect(result.text).toContain('- Toggle: never set in this session')
     expect(result.text).toContain('Last run: none recorded in this session')
   })
@@ -507,7 +507,7 @@ describe('the fixtures this file rests on', () => {
 
   it('names the routed roles the report renders', () => {
     const roles: RoleName[] = ['planner', 'worker', 'verifier', 'supervisor', 'synthesizer']
-    expect(renderReport(completedReport())).toContain('workflow workflow: COMPLETED')
+    expect(renderReport(completedReport())).toContain('DSH Workflow: COMPLETED')
     expect(roles.length).toBe(5)
   })
 })

@@ -83,7 +83,7 @@ if [ "$EXPECT" = "refusal" ]; then
     sed -n '1,60p' "$LOG" >&2
     fail "the refusal was not visible to the user (log: $LOG)" 2
   fi
-  if grep -qE 'workflow workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG"; then
+  if grep -qE 'DSH Workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG"; then
     fail "the refused message still ran a workflow (log: $LOG)" 2
   fi
   if grep -qE '^(Confirmed|Tasks|Failures):' "$LOG"; then
@@ -103,4 +103,4 @@ fi
 if [ "$status" -ne 0 ]; then fail "dsh exited $status but did deliver a report (log: $LOG)" 2; fi
 
 printf 'PASS: the report reached the user in one turn\n'
-grep -E 'workflow workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG" | head -1
+grep -E 'DSH Workflow: (COMPLETED|PARTIAL|FAILED)' "$LOG" | head -1

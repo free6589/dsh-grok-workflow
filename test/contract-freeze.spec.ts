@@ -235,8 +235,8 @@ describe('contract-freeze: carryover 现状快照（只断言当前行为）', (
     expect(INHERITANCE_HEADER.startsWith(INHERITANCE_PREFIX)).toBe(true)
   })
 
-  it('parseReportRound 读得到 workflow workflow 签名行，读不到返回 null', () => {
-    const round = parseReportRound('workflow workflow: COMPLETED\nObjective: do things\n')
+  it('parseReportRound 读得到 DSH Workflow 签名行，读不到返回 null', () => {
+    const round = parseReportRound('DSH Workflow: COMPLETED\nObjective: do things\n')
     expect(round?.status).toBe('completed')
     expect(round?.objective).toBe('do things')
     expect(parseReportRound('no signature here')).toBeNull()

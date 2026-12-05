@@ -14,7 +14,7 @@
  * trail that is never asked for is display-only and can never delete the record.
  *
  * The output deliberately avoids the exact line shapes `src/carryover.ts`
- * parses out of the report (`workflow workflow: STATUS`, `Objective:`,
+ * parses out of the report (`DSH Workflow: STATUS`, `Objective:`,
  * `Confirmed evidence:`, `Incomplete:`, `Uncertainties:`, `Final answer:`, and
  * the `- id: status (N attempts) — title` task rows), so an audit section
  * appended to a rendered report cannot corrupt the cross-round digest.

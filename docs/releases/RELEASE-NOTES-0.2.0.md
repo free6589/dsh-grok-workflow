@@ -74,7 +74,7 @@ of `docs/`), so the development knowledge base is no longer shipped.
 - Clean copy: `npm ci` then `npm run ci` — same result, no reliance on an existing tree.
 - Isolated profile: `dsh plugin add` of the packed tarball into a fresh `DSH_HOME` profile, then
   a real one-shot turn (`hi`) that produced a validated workflow report
-  (`workflow workflow: COMPLETED`).
+  (`DSH Workflow: COMPLETED`).
 - Settings identity: `node scripts/smoke-settings-identity.mjs` feeds the built plugin the
   descriptor produced by the DSH installation's own `dsh-settings` projection — the plugin
   recognises the page (`identified by value`) instead of reporting it unreadable.

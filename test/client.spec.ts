@@ -809,7 +809,7 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     expect(live()[0]!.options['name']).toBe('plugins.item')
     expect(live()[0]!.options['locale']).toBe('dsh-workflow')
     expect(typeof live()[0]!.options['label']).toBe('function')
-    expect((live()[0]!.options['label'] as () => string)()).toBe('workflow workflow')
+    expect((live()[0]!.options['label'] as () => string)()).toBe('DSH Workflow')
   })
 
   it('also mounts the same page as a Settings left-column section named Workflow', () => {
@@ -838,7 +838,7 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     // The card title happens to be identical in both languages; the card *summary* is the
     // observable copy, so the assertion runs on the component with the seat it would get.
     const component = live()[0]!.component as (props: Record<string, unknown>) => string
-    expect(label()).toBe('workflow workflow')
+    expect(label()).toBe('DSH Workflow')
     expect(component({ view: 'summary', t: translator('en') })).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
     expect(component({ view: 'summary', t: translator('zh') })).toBe(bundle.DSH_WORKFLOW_DICT['zh']!['card.summary'])
   })
@@ -1607,7 +1607,7 @@ describe('client settings page: reading, failure and retry', () => {
       expect(rendered, key).not.toContain(key)
     }
     // The page still says something: the guard falls back to this bundle's own table.
-    expect(rendered).toContain('workflow workflow')
+    expect(rendered).toContain('DSH Workflow')
   })
 
   it('colours the live status line through --dsw-alias tokens', () => {

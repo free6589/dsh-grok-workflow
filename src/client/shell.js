@@ -107,7 +107,7 @@
           }
           if (resolved.how === 'missing' && snapshot.status === 'ready' && announced !== 'missing') {
             announced = 'missing'
-            console.warn('[dsh-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The workflow workflow page cannot appear until it does.')
+            console.warn('[dsh-workflow] no settings namespace projects this plugin\'s fields: the row is disabled, renamed with an unreadable projection, or did not activate (see docs/LOCAL-TESTING.md#enable). The DSH Workflow page cannot appear until it does.')
           }
         }
         const off = typeof face.subscribe === 'function' ? face.subscribe(check) : undefined

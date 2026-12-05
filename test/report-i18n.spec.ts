@@ -2,7 +2,7 @@
  * 交付报告跟着界面语言走 / the settled report and its receipts speak the interface language.
  *
  * The progress page was already Chinese, and so was the settings card. What a
- * Chinese operator still got was an English *result*: `workflow workflow: COMPLETED`,
+ * Chinese operator still got was an English *result*: `DSH Workflow: COMPLETED`,
  * `Objective:`, `Confirmed evidence:`, `Incomplete:`, the whole audit trail, and
  * the `Workflow run wfg-3 is still running` receipt — every one of them a template
  * string written for one language. That mix is the defect this file pins shut.
@@ -12,7 +12,7 @@
  * 1. **The English variant is byte-identical to what shipped before.** `lang`
  *    defaults to `en`, and `src/carryover.ts` compiles earlier rounds out of the
  *    transcript by those exact English signatures. A drifted space in
- *    `workflow workflow: ` would silently stop carry-over from finding prior rounds,
+ *    `DSH Workflow: ` would silently stop carry-over from finding prior rounds,
  *    which no type check and no render test would catch — so the literals are
  *    pinned verbatim here, not just "contains".
  * 2. **The Chinese variant is Chinese in its scaffolding, verbatim in its data.**
@@ -179,7 +179,7 @@ describe('the report language: English stays the default and stays byte-identica
   it('writes exactly the English literals carry-over parses', () => {
     const text = renderReport(report, { showDiagnostics: true })
     // `src/carryover.ts` reads a round back by these exact prefixes.
-    expect(text.startsWith('workflow workflow: PARTIAL\n')).toBe(true)
+    expect(text.startsWith('DSH Workflow: PARTIAL\n')).toBe(true)
     expect(text).toContain(`Objective: ${OBJECTIVE}`)
     expect(text).toContain('Confirmed evidence:')
     expect(text).toContain('- a: a 能用 → 已核对 a 能用')
@@ -262,7 +262,7 @@ describe('the report language: Chinese is Chinese scaffolding over verbatim data
   it('leaves no English scaffolding behind', () => {
     // The lines that used to be English on every Chinese page.
     for (const english of [
-      'workflow workflow:',
+      'DSH Workflow:',
       'Objective:',
       'Confirmed evidence:',
       'Incomplete:',
@@ -355,7 +355,7 @@ describe('the report language: a failure report is translated the same way', () 
   const failed = failureReport(OBJECTIVE, CONFIG, 'Timeout', 'the deadline fired')
 
   it('renders the failure in both languages', () => {
-    expect(renderReport(failed, { lang: 'en' })).toContain('workflow workflow: FAILED')
+    expect(renderReport(failed, { lang: 'en' })).toContain('DSH Workflow: FAILED')
     expect(renderReport(failed, { lang: 'zh' })).toContain('workflow 工作流：未通过')
     expect(renderReport(failed, { lang: 'zh' })).toContain('未完成：')
     expect(renderReport(failed, { lang: 'zh' })).toContain('the deadline fired')
@@ -434,7 +434,7 @@ describe('the tool surface: the receipt and the report follow the interface lang
     const [, status] = hostWith('en') as [ExecutableTool, ExecutableTool]
     const text = renderSettled(status, report)
     expect(text).toContain('Workflow run wfg-i18n (partial, 1s):')
-    expect(text).toContain('workflow workflow: PARTIAL')
+    expect(text).toContain('DSH Workflow: PARTIAL')
     expect(text).not.toContain('workflow 工作流')
   })
 
@@ -444,7 +444,7 @@ describe('the tool surface: the receipt and the report follow the interface lang
     expect(text).toContain('工作流 wfg-i18n（部分完成，用时 1s）：')
     expect(text).toContain('workflow 工作流：部分完成')
     expect(text).not.toContain('Workflow run')
-    expect(text).not.toContain('workflow workflow:')
+    expect(text).not.toContain('DSH Workflow:')
   })
 
   it('falls back to Chinese when the host exposes no locale preference', () => {

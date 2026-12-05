@@ -17,7 +17,7 @@
  *   in both languages, because a translated command is a wrong command.
  * - **The English variant is byte-identical to what the report printed before.**
  *   `src/carryover.ts` parses a rendered report back out of the transcript by its
- *   English signatures (`workflow workflow: STATUS`, `Objective:`, `Confirmed
+ *   English signatures (`DSH Workflow: STATUS`, `Objective:`, `Confirmed
  *   evidence:`, …), and `renderReport` therefore defaults to `en`. The Chinese
  *   variant is display text on the tool surface: it is what a caller reads, it is
  *   never appended to a session as a `dsh-workflow` report message, so
@@ -54,7 +54,7 @@ type TaskStatus = 'verified' | 'failed' | 'blocked'
 export interface ReportCopy {
   /* ------------------------------------------------------------- the report -- */
 
-  /** `workflow workflow: COMPLETED` */
+  /** `DSH Workflow: COMPLETED` */
   header(status: FinalStatus): string
   /** `Objective: …` */
   objective(text: string): string
@@ -298,7 +298,7 @@ export interface ReportCopy {
 
 /** English: byte-identical to what the report printed before this module existed. */
 const EN: ReportCopy = {
-  header: status => `workflow workflow: ${status.toUpperCase()}`,
+  header: status => `DSH Workflow: ${status.toUpperCase()}`,
   objective: text => `Objective: ${text}`,
   plan: (source, tasks, verified) => `Plan: ${source}; ${tasks} task(s); ${verified} verified`,
   waveReason: reason => `Wave reason: ${reason}`,

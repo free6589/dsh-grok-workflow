@@ -142,7 +142,7 @@ describe('carry-over: compiling one round', () => {
     const report = renderReport(reportFixture({ evidence: FINDING }))
     const session = sessionWith([
       userMessage('research the retry behaviour'),
-      userMessage('an assistant that merely mentions workflow workflow: COMPLETED and nothing else'),
+      userMessage('an assistant that merely mentions DSH Workflow: COMPLETED and nothing else'),
       reportMessage(report),
     ])
     const rounds = collectCarryoverRounds(session, { rounds: 5, chars: 4_000 })

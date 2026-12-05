@@ -58,3 +58,7 @@ The current documented DSH built-in command list includes /goal, /plan, /feedbac
 ## Verify after upgrading
 
 Run the profile-specific dsh --dump-config command. Confirm there is exactly one dsh-workflow bundle row, the model tool list contains dsh_workflow, and /workflow status responds. A real end-to-end run must be tested in a copied, isolated profile with a configured model route.
+
+## Historical session report headings
+
+Before this migration, the report status line was Grok workflow: STATUS. New reports use DSH Workflow: STATUS, and the new carryover parser recognizes the new heading. Existing DSH session logs are not rewritten; older status lines remain visible as historical transcript text but are not automatically recognized as carryover summaries. Back up session history before upgrading. Do not run a blind replacement over session JSONL; when continuity matters, manually include the relevant old summary in the next task prompt.

@@ -711,7 +711,7 @@ describe('t47: the report states its routes and its deadline', () => {
     expect(text).not.toContain('Model routes:')
     expect(text).not.toContain('Deadline:')
     // The reader-facing parts stay: they are the report, not the ledger.
-    expect(text).toContain('workflow workflow:')
+    expect(text).toContain('DSH Workflow:')
     expect(text).toContain('Objective:')
   })
 

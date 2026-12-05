@@ -178,7 +178,7 @@ describe('默认一种语言，跟随用户请求的语言', () => {
   it('keeps the ledger out of the visible block whatever the language', () => {
     for (const lang of ['zh', 'en'] as const) {
       const text = deliverReport(paragraphReport(), { lang }).text
-      expect(text).not.toContain('workflow workflow:')
+      expect(text).not.toContain('DSH Workflow:')
       expect(text).not.toContain('Confirmed evidence:')
       expect(text).not.toContain('Model routes:')
     }

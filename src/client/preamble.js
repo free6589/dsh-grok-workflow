@@ -1,4 +1,4 @@
-// Browser half of dsh-workflow: the Settings → Plugins → "workflow workflow" page.
+// Browser half of dsh-workflow: the Settings → Plugins → "DSH Workflow" page.
 //
 // Why this file exists at all (measured, t32): the Host serves this plugin's
 // namespace (`settings/describe` → ns "dsh-workflow", autoGenerate: true, 16 volatile

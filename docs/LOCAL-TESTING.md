@@ -93,7 +93,7 @@ Acceptance for "it is really active" (all four, in this order):
 | boot output | no `dsh-workflow (...) pending` and no `did not activate` warning |
 | `POST /api/settings/describe` | a namespace `dsh-workflow` with `autoGenerate: true` |
 | Settings panel (web GUI) | left column lists **Workflow** (peer of General / Models / Built-in plugins); opening it shows the full settings form |
-| Plugins page (web GUI) | a card `workflow workflow`; opening it shows the same settings page |
+| Plugins page (web GUI) | a card `DSH Workflow`; opening it shows the same settings page |
 | a real session's `request/header.tools` | contains `dsh_workflow` |
 
 Verified again on `0.2.2-rc.3` (RSI round 8, 2026-11-18): a fresh profile created from the
@@ -129,7 +129,7 @@ Traps that cost real time (all reproduced):
   path, so the plugin loads the checkout's own dev copies of `@deepseek-ai/*` (`0.2.1-rc.2`)
   instead of the host's (`0.2.2-rc.3`). Those are two different `Session` classes, and the
   first session write fails with
-  `workflow workflow toggle not changed: Receiver must be an instance of class Session.`
+  `DSH Workflow toggle not changed: Receiver must be an instance of class Session.`
   (V8 refusing a private-field access inside `appendPluginRecord`). A package-shaped
   directory whose `lib/` and `package.json` are symlinks fails the same way, because `lib`
   is still a symlink. Copy the build into the profile — `lib/`, `package.json`,
@@ -287,11 +287,11 @@ The `remove` command removes the bundle and its layer.
   *repaired* on the same line instead of being refused: `synthesis: "deterministic"`
   takes effect as `layered`, and `synthesis: "model"` with an empty `roles.synthesizer`
   chain also takes effect as `layered`.
-- The `workflow workflow` card is missing and the browser console says
+- The `DSH Workflow` card is missing and the browser console says
   `[dsh-workflow] no settings namespace projects this plugin's fields`: the row did not activate
   (see the two lines above) or the settings service refused it. The page binds to the row that
   projects this plugin's fields, and says so in the console when it has to move.
-- No `workflow workflow` card on the Plugins page although the row exists: the browser
+- No `DSH Workflow` card on the Plugins page although the row exists: the browser
   half is missing or stale. Check `<profile>/node_modules/<pkg>/lib/client.js`,
   `exports["./client"]` and `dsh.client` in the installed manifest; the boot HTML
   lists it as `dsh-workflow/client.js` inside a `/plugins/??…` batch.

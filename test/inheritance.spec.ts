@@ -29,7 +29,7 @@ import { roleOf, runWorkflowScript, taskFromPrompt } from './helpers.js'
  */
 
 const RENDERED_PARTIAL = [
-  'workflow workflow: PARTIAL',
+  'DSH Workflow: PARTIAL',
   'Objective: Ship the parser',
   'Plan: planner; 3 task(s); 1 verified',
   '- a: verified (1 attempt) — Lexer',

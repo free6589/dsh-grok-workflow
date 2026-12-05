@@ -240,7 +240,7 @@ layer prints all of it only when asked.
 - **Pure read.** Rendering never mutates the record and never writes a second
   copy: the structured result stays canonical (see D-132).
 - **Carry-over safe by shape.** The trail never emits a line matching the
-  prefixes `src/carryover.ts` parses (`workflow workflow: …`, `Objective:`,
+  prefixes `src/carryover.ts` parses (`DSH Workflow: …`, `Objective:`,
   `Confirmed evidence:`, `Incomplete:`, `Uncertainties:`, `Final answer:`, and
   `- id: status (N attempts) — title`), so appending it cannot fabricate a
   section or a task row in the cross-round digest.

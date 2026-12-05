@@ -17,7 +17,7 @@ unchanged, and is described once, in the `0.2.0` notes.
 ### New in `0.2.1`
 
 - **A settings page in the Web GUI.** The plugin now ships its own browser bundle, so the Plugins
-  page shows a **workflow workflow** card rendering all 21 configuration keys: 17 live fields, four
+  page shows a **DSH Workflow** card rendering all 21 configuration keys: 17 live fields, four
   per-role chains edited in place (add / remove / edit a route, at most three per role), and four
   structural keys shown read-only with the reason. Invalid input is refused with its reasons
   before it reaches the Host; a save applies to the **next** message and lands in the profile's
@@ -70,14 +70,14 @@ identity: rebuild it from the tagged commit and compare before publishing.
   result.
 - Isolated profile: `dsh plugin add` of the packed tarball into a fresh `DSH_HOME` profile, then
   a real one-shot turn (`hi`) that produced a validated workflow report
-  (`workflow workflow: COMPLETED`).
+  (`DSH Workflow: COMPLETED`).
 - Settings identity: `node scripts/smoke-settings-identity.mjs` feeds the built plugin the
   descriptor produced by the DSH installation's own `dsh-settings` projection — the plugin
   recognises the page (`identified by value`) instead of reporting it unreadable.
 - Real headless one-shot delivery with a live model route: the report reached the user in the
   same turn (`scripts/e2e-headless-in-turn.sh`).
 - **Web GUI (new in `0.2.1`).** On a separate profile and a separate instance
-  (`127.0.0.1:3199`, never the running one): the Plugins page renders a **workflow workflow**
+  (`127.0.0.1:3199`, never the running one): the Plugins page renders a **DSH Workflow**
   card; the page shows all 21 configuration keys and edits per-role chains in place; a
   Playwright run changed `maxConcurrency` 3 → 5 and appended a `planner` route, the write
   landed in the profile's `cordis.patch.yml`, survived a restart and appeared in

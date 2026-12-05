@@ -188,7 +188,7 @@ function troubledReport(): WorkflowReport {
  * differently still compare their headings exactly.
  */
 const HEADINGS = [
-  'workflow workflow:',
+  'DSH Workflow:',
   'Objective:',
   'Plan:',
   'Wave reason:',

@@ -2690,7 +2690,7 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.6
 
 ## [0.2.5] - 2026-11-01
 
-The novice settings page: the Settings → Plugins → `workflow workflow` page now speaks one language at a time — exactly the language DSH is set to — with plain words instead of field keys and jargon.
+The novice settings page: the Settings → Plugins → `DSH Workflow` page now speaks one language at a time — exactly the language DSH is set to — with plain words instead of field keys and jargon.
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.5
 

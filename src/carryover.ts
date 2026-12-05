@@ -136,7 +136,7 @@ export interface CarryoverTaskRow {
 const TRUNCATION_NOTE = 'truncated'
 
 /** Report signature this plugin's own `renderReport` writes (src/report.ts). */
-const STATUS_LINE = /^workflow workflow: (COMPLETED|PARTIAL|FAILED)$/
+const STATUS_LINE = /^DSH Workflow: (COMPLETED|PARTIAL|FAILED)$/
 
 /** Section headers of the rendered report, in the order they may appear. */
 const SECTION_HEADERS = new Map<string, keyof Pick<CarryoverRound, 'confirmed' | 'incomplete' | 'uncertainties'>>([

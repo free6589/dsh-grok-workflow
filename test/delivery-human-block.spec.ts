@@ -191,7 +191,7 @@ describe('B10: the guard is anchored, not removed', () => {
     const human = humanConclusion(report, { lang: 'zh' })
     // A label is a label where a label can be: at the start of a line. Every line
     // the run composed for its reader is checked, and none of them is a ledger row.
-    const labels = ['workflow workflow:', 'Objective:', 'Plan:', 'Failures:', 'Plan failure:', 'Confirmed evidence:', 'Incomplete:', 'Final answer:', 'Model routes:', 'Deadline:', 'Child budget:', 'Route switches:', 'Route overflows', 'Errors:', 'Uncertainties:', 'Synthesis:']
+    const labels = ['DSH Workflow:', 'Objective:', 'Plan:', 'Failures:', 'Plan failure:', 'Confirmed evidence:', 'Incomplete:', 'Final answer:', 'Model routes:', 'Deadline:', 'Child budget:', 'Route switches:', 'Route overflows', 'Errors:', 'Uncertainties:', 'Synthesis:']
     for (const line of human.split('\n')) {
       for (const label of labels) expect(line.startsWith(label), `${label} | ${line}`).toBe(false)
     }
@@ -233,11 +233,11 @@ describe('B10: the delivery view is unchanged around the human block', () => {
     expect(off.diagnostics).toBe(false)
     expect(off.ledger).toBeUndefined()
     expect(off.text).toBe(off.human)
-    expect(off.text).not.toContain('workflow workflow:')
+    expect(off.text).not.toContain('DSH Workflow:')
 
     const on = deliverReport(report, { lang: 'zh', diagnostics: true })
     expect(on.diagnostics).toBe(true)
-    expect(on.ledger).toContain('workflow workflow: PARTIAL')
+    expect(on.ledger).toContain('DSH Workflow: PARTIAL')
     expect(on.text).toBe(`${on.human}\n\n---\n\n${on.ledger}`)
     // The reason is in both halves, so "the summary said it, the ledger proves it".
     expect(on.human).toContain(ABORTED_REASON)
