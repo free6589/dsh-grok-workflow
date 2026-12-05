@@ -1,0 +1,73 @@
+name: one-time DSH Workflow brand migration
+
+on:
+  push:
+    branches:
+      - refactor/complete-dsh-workflow-rename
+    paths:
+      - .github/workflows/brand-rename-once.yml
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out isolated migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/complete-dsh-workflow-rename
+          fetch-depth: 0
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Rename tracked project text and assets
+        run: python3 .github/scripts/rename-brand.py
+      - name: Regenerate npm lockfile and install dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+      - name: Build generated library and client bundle
+        id: build
+        continue-on-error: true
+        run: npm run build
+      - name: Run all repository CI checks
+        id: ci
+        continue-on-error: true
+        run: npm run ci
+      - name: Check npm package contents
+        id: pack
+        continue-on-error: true
+        run: npm pack --dry-run
+      - name: Remove one-shot migration runner and commit results
+        if: always()
+        run: |
+          git rm -f .github/workflows/brand-rename-once.yml .github/scripts/rename-brand.py || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "refactor: complete DSH Workflow brand migration"
+            git push origin HEAD:refactor/complete-dsh-workflow-rename
+          fi
+      - name: Publish migration test summary
+        if: always()
+        run: |
+          {
+            echo ""
+            echo "## Runner execution results"
+            echo ""
+            echo "- Build: ${{ steps.build.outcome }}"
+            echo "- Full CI: ${{ steps.ci.outcome }}"
+            echo "- npm pack --dry-run: ${{ steps.pack.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.build.outcome }}" != "success" ] || [ "${{ steps.ci.outcome }}" != "success" ] || [ "${{ steps.pack.outcome }}" != "success" ]; then
+            exit 1
+          fi
