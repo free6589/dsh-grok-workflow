@@ -248,3 +248,5 @@ Published: `v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.3`, `v0.2.4`, `v0.2.5`,
 - Child agents inherit the parent session's tools and permissions. Verification is an independent check, not a formal proof or a hard read-only sandbox.
 - Credential redaction is best-effort. Do not put secrets in task prompts, objectives, or logs.
 - MIT License: [LICENSE](LICENSE).
+
+Credential redaction covers PRIVATE KEY and PGP blocks, JWTs, Bearer and Basic authorization, Cookie and Set-Cookie headers, AWS X-Amz-Signature, Google X-Goog-Signature, URL userinfo, and base64-encoded key material. Redaction is best-effort, not a guarantee that every secret format is detected.
