@@ -1,4 +1,0 @@
-二次合并 HEAD: e0b8b958a47c8cbc88de4e3fdee8ee076bca81cf
-parents: e237ed730255717ce75b68c16f2bcbf1cee74f1e 26dc661a3fab3e1adce80bd6cd98c0253e94f4b5
-本次冲突: #81 announces-progress 块 vs #80 announces-live 块（均保留）
-spec after二次合并: 166 passed

@@ -73,7 +73,7 @@ ctx.workflowEngine.start({ script, meta, args, parent, signal })
         |       it queues guidance to that child session without interrupting its
         |       active turn or cancelling the workflow. It never calls the engine's
         |       `agent()` hook: zero model calls, no new agent role.
-        |       See `docs/knowledge/RESEARCH.md` A29 and `DECISIONS.md` D-074.
+        |       See the archived design notes (A29, D-074).
         |
         +--> Synthesize: deterministic host/script report
         |
@@ -666,7 +666,7 @@ CI can run:
 
 CI cannot prove a real model-produced workflow, a real DSH UI session, or that the
 in-tree reproductions still match the installed DSH; re-run the audit command in
-`docs/knowledge/PRE-STEP-COMPOSITION.md` after a DSH upgrade.
+the pre-step composition audit after a DSH upgrade.
 Those must be run locally with a real DSH profile and are recorded separately
 as local runtime evidence.
 
@@ -804,7 +804,7 @@ Cleanup may never mask the coded refusal: both `catch` blocks in `writeCheckpoin
 failing `rm` (`src/checkpoint/writer.ts:91`, `:97`), so a caller that hits a bad path receives
 `CheckpointError('io')` rather than a raw filesystem error. That property regressed once during
 this round (a bare `rm` replaced the coded error on the `ENOTDIR` path) and is now pinned by
-`test/checkpoint-schema.spec.ts` — see `docs/knowledge/VALIDATION.md` Round 38.
+`test/checkpoint-schema.spec.ts` — see the archived validation log, Round 38.
 
 ### Refusals / 拒绝语义
 
@@ -1054,7 +1054,7 @@ Known gaps, and the rule behind each:
   base64 characters are read as one narrow fold. That is the shape a fold leaves, and it is
   also the only reading under which such a block is covered at all — before this rule a
   seven-column fold kept 244 of its 272 encoded characters, which decoded back to the banner and
-  the key body (`docs/knowledge/RESEARCH.md` A41).
+  the key body (A41 in the archived research notes).
   The cost is stated rather than hidden: two consecutive one-word lines directly after a matched
   encoded banner are consumed with it, where a single one is not. What can remain of a
   sub-floor fold is at most its first line (≤4 characters, because the match starts where the

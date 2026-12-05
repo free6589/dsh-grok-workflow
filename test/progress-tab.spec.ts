@@ -1695,7 +1695,7 @@ describe('progress tab: the plan tasks a work leg hangs under it', () => {
  * exported spine together.
  */
 describe('design document: the released spine matches PROGRESS_STAGES', () => {
-  const doc = readFileSync(new URL('../docs/knowledge/DESIGN-progress-tab.md', import.meta.url), 'utf8')
+  const doc = readFileSync(new URL('../docs/DESIGN-progress-tab.md', import.meta.url), 'utf8')
 
   /**
    * The doc's own sections, so a dated record can be told from a live claim.

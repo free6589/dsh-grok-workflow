@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
  * NOT_RUN (no local engine, no network download) and is recorded, not forged.
  */
 
-const DIR = new URL('../.rsi/evidence/browser-firefox-safari/', import.meta.url)
+const DIR = new URL('./fixtures/browser-firefox-safari/', import.meta.url)
 const file = (name: string): string => new URL(name, DIR).pathname
 
 function readings(): any {

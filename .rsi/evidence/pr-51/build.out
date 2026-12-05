@@ -1,7 +1,0 @@
-
-> dsh-grok-workflow@0.13.68 build
-> tsc -p tsconfig.build.json && node scripts/build-client.mjs
-
-client bundle assembled: 479845 bytes → src/client/index.js
-client bundle: 488449 bytes → lib/client.js
-BUILD_EXIT:0

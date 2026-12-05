@@ -1,4 +1,0 @@
-      Tests  20 passed (20)
-   Start at  23:18:51
-   Duration  1.72s (transform 1.23s, setup 0ms, import 1.36s, tests 101ms, environment 0ms)
-

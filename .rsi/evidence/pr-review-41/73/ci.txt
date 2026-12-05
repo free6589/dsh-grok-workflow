@@ -1,2 +1,0 @@
-Node 22	pass	1m39s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46465960133/job/142014570099	
-Node 24	pass	1m25s	https://github.com/free6589/dsh-grok-workflow/actions/runs/46465960133/job/142014570486	

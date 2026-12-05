@@ -224,6 +224,10 @@ A patch may still contain these old keys. They are ignored; the load log and set
 | `test/` | Unit, contract, regression, and integration tests. |
 | `docs/` | Architecture, installation, acceptance, and release documents. |
 
+`.rsi/` (local iteration records) and `docs/knowledge/` (local design and evidence notes) are
+development memory kept outside Git tracking: they stay on the machine and are not needed to
+clone, install, build, or test this repository.
+
 ## Further reading
 
 - [Install and live-profile checks](docs/LOCAL-TESTING.md)

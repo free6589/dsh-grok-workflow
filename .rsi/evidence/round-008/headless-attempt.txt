@@ -1,2 +1,0 @@
-error: too many arguments. Expected 0 arguments but got 2: headless, version.
-headless-exit=1

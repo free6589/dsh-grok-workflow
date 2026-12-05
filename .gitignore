@@ -34,3 +34,18 @@ sessions/
 .v051-verify/
 .v070-home/
 out/
+
+# Local development memory and run artifacts: kept on disk, never in the remote
+# repository. The .rsi/ and docs/knowledge/ trees are archived outside the repo.
+.rsi/
+docs/knowledge/
+.cache/
+
+# The iterate-plan test fixture carries its own minimal .rsi/ state on purpose.
+!test/fixtures/iterate-repo/.rsi/
+!test/fixtures/iterate-repo/.rsi/**
+
+# Editor and tooling leftovers
+*.tmp
+*.bak
+*.orig

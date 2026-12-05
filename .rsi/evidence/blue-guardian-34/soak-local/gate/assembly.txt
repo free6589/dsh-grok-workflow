@@ -1,5 +1,0 @@
-$ npm run build ; diff -r lib _committed_lib (committed snapshot)
---- build was run: tsc -p tsconfig.build.json && node scripts/build-client.mjs ---
-DIFF: EMPTY (committed lib == build of committed src)
-cmp src/client/index.js lib/client.js:
-identical

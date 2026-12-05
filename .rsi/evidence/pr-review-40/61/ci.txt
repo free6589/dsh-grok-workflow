@@ -1,7 +1,0 @@
-PR #61 — fix(resume): keep checkpoint digests stable across JSON serialization
-head: dda849cf31df93040f54ba655918349b48575a03
-base: d42a9ece994939cb8e0d616c25a8fc8dd3420be7 (origin/main)
-run: 46431214398
-  Node 22: COMPLETED / SUCCESS  https://github.com/free6589/dsh-grok-workflow/actions/runs/46431214398/job/141891187218
-  Node 24: COMPLETED / SUCCESS  https://github.com/free6589/dsh-grok-workflow/actions/runs/46431214398/job/141891186829
-mergeStateStatus: CLEAN  mergeable: MERGEABLE

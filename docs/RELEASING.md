@@ -114,11 +114,11 @@ fails a task whose verdict is `pass`).
 **Release-note constraint:** the changelog states the measured record (1 `COMPLETED` in 12 reports
 before the fix) and says plainly that this release fixes a decision defect rather than raising
 model quality. Do not let a summary soften that into "quality improved" — see
-`docs/knowledge/VALIDATION.md` Round 8.
+the archived validation log, Round 8.
 
 Artifact: `npm pack` produces **43 files, ~150 kB**, `dsh-grok-workflow-0.2.2.tgz` (same file set as
 `0.2.1`: `lib/` incl. `lib/client.js`, `package.json`, `cordis.patch.yml`, `LICENSE`, both READMEs,
-`CHANGELOG.md`, `docs/*.md` + `docs/images/`; `test/`, `scripts/`, `docs/knowledge/` excluded).
+`CHANGELOG.md`, `docs/*.md` + `docs/images/`; `test/`, `scripts/` excluded).
 
 `0.2.2` 已在 `main` 上准备好：`package.json` 与 `package-lock.json` 都是 `0.2.2`，
 `CHANGELOG.md` 含发布工作流要提取的双语 `## [0.2.2] - 2026-10-28` 章节。`0.2.1` 已发布
@@ -128,11 +128,11 @@ Artifact: `npm pack` produces **43 files, ~150 kB**, `dsh-grok-workflow-0.2.2.tg
 
 **发布说明的硬约束：**更新日志写的是实测口径（修复前 12 份报告仅 1 份 `COMPLETED`），并明说
 本版修的是判定缺陷而非提升模型质量；任何摘要都不得把它软化成效能提升——见
-`docs/knowledge/VALIDATION.md` Round 8。
+归档的验证日志 Round 8。
 
 产物：`npm pack` 生成 **43 个文件、约 150 kB**，文件名 `dsh-grok-workflow-0.2.2.tgz`（文件集合
 与 `0.2.1` 相同：`lib/`（含 `lib/client.js`）、`package.json`、`cordis.patch.yml`、`LICENSE`、
-两份 README、`CHANGELOG.md`、`docs/*.md` 与 `docs/images/`；`test/`、`scripts/`、`docs/knowledge/`
+两份 README、`CHANGELOG.md`、`docs/*.md` 与 `docs/images/`；`test/`、`scripts/`
 不打进包）。
 
 For the next release, follow the checklist below. The tag must point to a commit on `main` whose `package.json` version and `CHANGELOG.md` section match the tag. The workflow runs typecheck, lint, build, `lib/` consistency, tests, package checks, and only then creates the Release.

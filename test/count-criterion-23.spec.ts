@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
  * 它断言 `docs/knowledge/TESTING.md` 里写着这条纪律，且点名 `isError`、job 落定、
  * `turn/end` 三个读数口。规则被删或被改成"看关键词"就变红。
  */
-const testing = readFileSync(new URL('../docs/knowledge/TESTING.md', import.meta.url), 'utf8')
+const testing = readFileSync(new URL('../docs/TESTING.md', import.meta.url), 'utf8')
 
 describe('计数口径：错误数只读权威信号 (c2-23)', () => {
   it('TESTING.md 的规则表里有一条编号的「计数口径」纪律', () => {

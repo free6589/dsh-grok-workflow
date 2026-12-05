@@ -254,9 +254,9 @@ describe('contract-freeze: carryover 现状快照（只断言当前行为）', (
 
 describe('contract-freeze: soak 读数 JSON 顶层字段（缺失跳过）', () => {
   const PATHS = [
-    '../.rsi/evidence/task-panel-2026-11-26/soak/readings.json',
-    '../.rsi/evidence/task-panel-2026-11-26/soak/raw-readings-phone.json',
-    '../.rsi/evidence/task-panel-2026-11-26/soak/raw-readings-desktop.json',
+    './fixtures/task-panel-soak/readings.json',
+    './fixtures/task-panel-soak/raw-readings-phone.json',
+    './fixtures/task-panel-soak/raw-readings-desktop.json',
   ] as const
 
   it.each(PATHS)('%s 顶层字段冻结（缺失则跳过 NOT_RUN）', (rel) => {
