@@ -51,10 +51,10 @@ class FakeCtx {
 beforeEach(() => { takeRemovedKeys() })
 
 describe('D-155: every removed key loads, contributes nothing, and is named', () => {
-  it('loads all 25, records each one once, and carries no value into the result', () => {
+  it('loads all 26, records each one once, and carries no value into the result', () => {
     // The two keys M3.3 deleted are the ones a real profile still carries, so they are
     // asserted with a realistic value rather than the shared `1`.
-    const samples: Record<string, unknown> = { mode: 'triage', legacyGate: true }
+    const samples: Record<string, unknown> = { mode: 'triage', grokDefault: 'on', legacyGate: true }
     for (const key of REMOVED_CONFIG_KEYS) {
       expect(() => resolveConfig({ [key]: samples[key] ?? 1 } as never), key).not.toThrow()
       // "Ignored" has to mean the whole document resolves exactly like a patch that never
@@ -67,6 +67,13 @@ describe('D-155: every removed key loads, contributes nothing, and is named', ()
       expect(removedKeyWarning(key), key).toContain(`"${key}"`)
     }
     expect(takeRemovedKeys()).toEqual([])
+  })
+
+  it('treats grokDefault as removed rather than an alias for workflowDefault', () => {
+    const resolved = resolveConfig({ grokDefault: 'on' } as never)
+    expect(resolved.workflowDefault).toBe('off')
+    expect(takeRemovedKeys()).toEqual(['grokDefault'])
+    expect(removedKeyWarning('grokDefault')).toContain('"grokDefault"')
   })
 
   it('warns through the load path, with the key named, once — not once per message', async () => {
