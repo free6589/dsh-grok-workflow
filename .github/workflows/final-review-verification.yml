@@ -43,3 +43,5 @@ jobs:
         run: npm run ci
       - name: Check release package contents
         run: npm pack --dry-run
+
+# Re-run after fixing the client source fragment used by assemble-client.mjs
