@@ -167,7 +167,7 @@ Configuration belongs under the `dsh-workflow` bundle row. The schema accepts ex
 | `forceTeamRouting` | See defaults below | Current schema | Accepted plugin setting. |
 | `configVersion` | See defaults below | Current schema | Accepted plugin setting. |
 
-Defaults: `toolName` = `dsh_workflow`; `workflowDefault` = `off`; `roles` = empty chains; `guardianModel` = empty; `synthesis` = `layered`; `maxConcurrency` = 10 (hard maximum 100); `maxTasks` = 10 (hard maximum 100); `timeoutMs` = 0 (unlimited); `childTimeoutMs` = 7200000 (120 min); `replan` = true; `switchOnRateLimit` = true; `loopEnabled` = false; `loopMaxRounds` = 10; `loopFailStreak` = 3; `loopIntervalMin` = 0; `iterateIntervalMin` = 0; `iterateTemplate` = built-in template; `blockIntake` = true; `forceTeamRouting` = true; `configVersion` = 1.
+Defaults: `toolName` = `dsh_workflow`; `workflowDefault` = `off`; `roles` = empty chains; `guardianModel` = empty; `synthesis` = `layered`; `maxConcurrency` = 10 (hard maximum 100); `maxTasks` = 10 (hard maximum 100); `timeoutMs` = 0 (unlimited); `childTimeoutMs` = 7200000 (120 min); `replan` = true; `switchOnRateLimit` = true; `loopEnabled` = false; `loopMaxRounds` = 10; `loopFailStreak` = 3; `loopIntervalMin` = 0; `iterateIntervalMin` = 0; `iterateTemplate` = built-in template; `blockIntake` = true; `forceTeamRouting` = true; `configVersion` = 2.
 
 A role route uses `{ provider, model }` and may set `maxInFlight` (1–64). Each role can have an ordered fallback chain of up to 50 routes.
 
@@ -189,7 +189,7 @@ Other fixed values include `maxRetries=1`, `maxActiveRuns=2` per session, `maxAc
 
 A patch may still contain these old keys. They are ignored; the load log and settings page identify them so you can remove stale lines:
 
-`enforceGate`, `gateRequired`, `gateScope`, `gatePreset`, `answerStrategy`, `triageAsk`, `triageModel`, `triageClassifier`, `triageFollowupAsFast`, `instantReceipt`, `humanSummary`, `showDiagnostics`, `historyTurns`, `historyChars`, `maxQueuedMessages`, `maxRetries`, `maxActiveRuns`, `maxActiveRunsTotal`, `subagentProvider`, `switchOn`, `recordRuns`, `recordLimit`, `showProgress`, `mode`, `legacyGate`
+`enforceGate`, `gateRequired`, `gateScope`, `gatePreset`, `answerStrategy`, `triageAsk`, `triageModel`, `triageClassifier`, `triageFollowupAsFast`, `instantReceipt`, `humanSummary`, `showDiagnostics`, `historyTurns`, `historyChars`, `maxQueuedMessages`, `maxRetries`, `maxActiveRuns`, `maxActiveRunsTotal`, `subagentProvider`, `switchOn`, `recordRuns`, `recordLimit`, `showProgress`, `mode`, `grokDefault`, `legacyGate`
 
 </details>
 
