@@ -346,7 +346,7 @@ export declare const ROUTE_KEYS: readonly ["provider", "model", "maxInFlight"];
  * The first twenty-three went with the T4 slim-down; `mode` and `legacyGate` went with
  * M3.3, which deleted the old front desk and the routing mode it read.
  */
-export declare const REMOVED_CONFIG_KEYS: readonly ["enforceGate", "gateRequired", "gateScope", "gatePreset", "answerStrategy", "triageAsk", "triageModel", "triageClassifier", "triageFollowupAsFast", "instantReceipt", "humanSummary", "showDiagnostics", "historyTurns", "historyChars", "maxQueuedMessages", "maxRetries", "maxActiveRuns", "maxActiveRunsTotal", "subagentProvider", "switchOn", "recordRuns", "recordLimit", "showProgress", "mode", "legacyGate"];
+export declare const REMOVED_CONFIG_KEYS: readonly ["enforceGate", "gateRequired", "gateScope", "gatePreset", "answerStrategy", "triageAsk", "triageModel", "triageClassifier", "triageFollowupAsFast", "instantReceipt", "humanSummary", "showDiagnostics", "historyTurns", "historyChars", "maxQueuedMessages", "maxRetries", "maxActiveRuns", "maxActiveRunsTotal", "subagentProvider", "switchOn", "recordRuns", "recordLimit", "showProgress", "mode", "grokDefault", "legacyGate"];
 /**
  * Drain the removed keys recorded since the last call.
  *
