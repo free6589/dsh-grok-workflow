@@ -63,9 +63,9 @@ interface PanelGraph {
 type Translator = (key: string, params?: Record<string, unknown>) => string
 
 interface Bundle {
-  GROK_WORKFLOW_DICT: Record<string, unknown>
-  GROK_WORKFLOW_INTERNALS:{  translator: (locale: string) => Translator }
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_DICT: Record<string, unknown>
+  DSH_WORKFLOW_INTERNALS:{  translator: (locale: string) => Translator }
+  DSH_WORKFLOW_PROGRESS: {
     component: (props: Record<string, unknown>) => unknown
     css: string
     fold: (records: ReadonlyArray<Record<string, unknown>>) => ProgressRun[]
@@ -89,7 +89,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element ={  type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -172,8 +172,8 @@ function attr(element: Element, name: string): string | undefined {
 }
 
 const bundle = loadBundle()
-const progress = bundle.GROK_WORKFLOW_PROGRESS
-const zh = bundle.GROK_WORKFLOW_INTERNALS.translator('zh')
+const progress = bundle.DSH_WORKFLOW_PROGRESS
+const zh = bundle.DSH_WORKFLOW_INTERNALS.translator('zh')
 
 /** The page's own copy, without the scoped stylesheet. */
 function pageTexts(page: unknown): string[] {
@@ -194,7 +194,7 @@ function pageOf(runs: ProgressRun[], active: ProgressRun | undefined, extra: Rec
   return progress.component({
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   })
 }
@@ -206,7 +206,7 @@ function mountOf(runs: ProgressRun[], active: ProgressRun | undefined, extra: Re
   const props = {
     t: zh,
     progressT: zh,
-    useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+    useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     ...extra,
   }
   return () => {

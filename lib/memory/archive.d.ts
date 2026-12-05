@@ -31,7 +31,7 @@
  *    live session, no plugin state, no engine. That is what makes the archive
  *    answerable from a process that was started afterwards.
  *
- * @module dsh-grok-workflow/memory/archive
+ * @module dsh-workflow/memory/archive
  */
 /** What one archive entry describes. */
 export type ArchiveKind = 'round' | 'agent' | 'note';

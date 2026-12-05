@@ -13,7 +13,7 @@ Self-iterate switch can both arm it, and neither has to be re-edited every round
 
 This message was delivered by a schedule (`source.kind = "schedule"`), not by the operator.
 Nobody will answer inside this turn: do not ask questions, do not wait for approval, decide and
-record. Work in `dsh-grok-workflow` only.
+record. Work in `dsh-workflow` only.
 
 ## Step 0 — guard first
 

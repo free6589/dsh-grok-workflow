@@ -14,11 +14,11 @@
  * ```
  *
  * The directory resolves the same way the writer resolves it
- * (`--dir`, then `GROK_WORKFLOW_MEMORY_DIR`, then `$DSH_HOME/memory/grok-workflow`,
- * then `~/.dsh/memory/grok-workflow`), so a reader never has to be told where to
+ * (`--dir`, then `DSH_WORKFLOW_MEMORY_DIR`, then `$DSH_HOME/memory/dsh-workflow`,
+ * then `~/.dsh/memory/dsh-workflow`), so a reader never has to be told where to
  * look.
  *
- * @module dsh-grok-workflow/memory/cli
+ * @module dsh-workflow/memory/cli
  */
 
 import { pathToFileURL } from 'node:url'
@@ -46,7 +46,7 @@ const USAGE = [
   '',
   'options:',
   '  --limit <n>            entries to print (default 20)',
-  '  --dir <path>           archive directory (overrides GROK_WORKFLOW_MEMORY_DIR)',
+  '  --dir <path>           archive directory (overrides DSH_WORKFLOW_MEMORY_DIR)',
   '  --kinds round,agent    restrict to entry kinds',
   '  --json                 print the entries as JSON',
 ].join('\n')

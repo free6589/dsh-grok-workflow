@@ -80,8 +80,8 @@ class FakeContext {
   readonly effects: (() => Promise<void> | void)[] = []
   readonly warnings: string[] = []
   readonly toolsByName = new Map<string, ExecutableTool>()
-  get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
-  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
+  get tool(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow_status') }
   promptSections: unknown[] = []
   readonly engine = new FakeEngine()
   readonly tools = {
@@ -120,7 +120,7 @@ function exec(signal = new AbortController().signal, delegationDepth = 0): Recor
     signal,
     callId: 'call',
     rootCallId: 'call',
-    name: 'grok_workflow',
+    name: 'dsh_workflow',
     token: {},
   }
 }
@@ -144,8 +144,8 @@ describe('plugin lifecycle and tool boundary', () => {
     const ctx = new FakeContext()
     ctx.engine.autoRun = true
     apply(ctx as never, { maxConcurrency: 2 })
-    expect(ctx.tool?.name).toBe('grok_workflow')
-    expect(ctx.status?.name).toBe('grok_workflow_status')
+    expect(ctx.tool?.name).toBe('dsh_workflow')
+    expect(ctx.status?.name).toBe('dsh_workflow_status')
     // Two sections: the tool guidance and the house rules. The rule is a prompt section
     // rather than a rewrite of the user's message (`src/house-rules.ts`), and it renders
     // empty for a session whose switch is off — this card's sessions write no mode record.
@@ -166,7 +166,7 @@ describe('plugin lifecycle and tool boundary', () => {
     const immediate = ctx.tool!.output.render({}, started)
     expect(immediate[0]!.text).toContain(started.runId)
     expect(immediate[0]!.text).toContain('还在跑')
-    expect(immediate[0]!.text).toContain('grok_workflow_status')
+    expect(immediate[0]!.text).toContain('dsh_workflow_status')
     expect(immediate[0]!.text).not.toContain('still running')
     const view = await settledRun(ctx, started.runId)
     expect(view.status).toBe('completed')

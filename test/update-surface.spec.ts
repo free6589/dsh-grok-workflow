@@ -1,5 +1,5 @@
 /**
- * The upgrade button's Host surface (`GET|POST /grok-workflow/update`).
+ * The upgrade button's Host surface (`GET|POST /dsh-workflow/update`).
  *
  * Why this file exists next to `test/update-entry.spec.ts` rather than inside it:
  * the card there only *offers* a command, so it cannot prove anything about the
@@ -195,10 +195,10 @@ const STATUS_URL = `${UPDATE_ROUTE_PATH}?action=status`
 
 describe('the surface constants', () => {
   it('pins the path, the methods, and the one repository the spec may name', () => {
-    expect(UPDATE_ROUTE_PATH).toBe('/grok-workflow/update')
+    expect(UPDATE_ROUTE_PATH).toBe('/dsh-workflow/update')
     expect([...UPDATE_ROUTE_METHODS]).toEqual(['GET', 'POST'])
-    expect(UPDATE_REPO).toBe('free6589/dsh-grok-workflow')
-    expect(UPDATE_BUNDLE_NAME).toBe('dsh-grok-workflow')
+    expect(UPDATE_REPO).toBe('free6589/dsh-workflow')
+    expect(UPDATE_BUNDLE_NAME).toBe('dsh-workflow')
   })
 
   it('accepts only a released tag shape, and builds the spec itself', () => {
@@ -208,7 +208,7 @@ describe('the surface constants', () => {
     for (const tag of ['main', 'v0.13', 'v0.13.31-rc1', 'V0.13.31', 'v01.2.3', '../x', 'v1.2.3.4', '1.2.3']) {
       expect(RELEASE_TAG_PATTERN.test(tag), tag).toBe(false)
     }
-    expect(releaseSpec('0.13.32')).toBe('github:free6589/dsh-grok-workflow#v0.13.32')
+    expect(releaseSpec('0.13.32')).toBe('github:free6589/dsh-workflow#v0.13.32')
     // A version that is not a release is refused here rather than turned into a spec.
     expect(() => releaseSpec('../evil')).toThrow()
   })
@@ -240,7 +240,7 @@ describe('status: what is installed, what is offered, and whether to offer it', 
     // into whichever profile is default, not the one the operator is using. The
     // placeholder stays literal — this surface never invents a profile name.
     expect(update.command).toContain('--profile <profile>')
-    expect(update.command).toContain('add github:free6589/dsh-grok-workflow#v')
+    expect(update.command).toContain('add github:free6589/dsh-workflow#v')
     // Reading is not installing: the whole point of separating GET from POST.
     expect(state.installs).toHaveLength(0)
   })
@@ -340,15 +340,15 @@ describe('install: one POST, one spec the route builds itself', () => {
       installed: {
         from: '0.13.31',
         to: '0.13.32',
-        spec: 'github:free6589/dsh-grok-workflow#v0.13.32',
+        spec: 'github:free6589/dsh-workflow#v0.13.32',
         saveExact: true,
       },
     })
     expect(state.installs).toHaveLength(1)
-    expect(state.installs[0]!.spec).toBe('github:free6589/dsh-grok-workflow#v0.13.32')
+    expect(state.installs[0]!.spec).toBe('github:free6589/dsh-workflow#v0.13.32')
     expect(state.installs[0]!.options).toEqual({
       saveExact: true,
-      expected: { name: 'dsh-grok-workflow', version: '0.13.32' },
+      expected: { name: 'dsh-workflow', version: '0.13.32' },
     })
   })
 
@@ -356,7 +356,7 @@ describe('install: one POST, one spec the route builds itself', () => {
     const { manager, state } = fakeManager()
     for (const body of [
       { action: 'install', spec: 'github:evil/pkg#v1.0.0' },
-      { action: 'install', tag: 'v0.13.32', spec: 'github:free6589/dsh-grok-workflow#v0.13.32' },
+      { action: 'install', tag: 'v0.13.32', spec: 'github:free6589/dsh-workflow#v0.13.32' },
       { action: 'install', tag: 'v0.13.32', installSpec: 'npm:left-pad' },
       { action: 'install', tag: 'v0.13.32', packageSpec: 'file:/tmp/x.tgz' },
     ]) {
@@ -784,7 +784,7 @@ describe('the cache switch is read once, when the cache is built', () => {
 
 describe('rollback: only what the read-back proves', () => {
   it('restores the previous source when the install lands on another version', async () => {
-    const source = 'github:free6589/dsh-grok-workflow#0123456789abcdef'
+    const source = 'github:free6589/dsh-workflow#0123456789abcdef'
     const { manager, state } = fakeManager({
       rows: [{ name: UPDATE_BUNDLE_NAME, version: '0.13.31', source }],
       onInstall: ({ options, state: s, index }) => {
@@ -813,7 +813,7 @@ describe('rollback: only what the read-back proves', () => {
     expect(state.installs[1]!.spec).toBe(source)
     expect(state.installs[1]!.options).toEqual({
       saveExact: true,
-      expected: { name: 'dsh-grok-workflow', version: '0.13.31' },
+      expected: { name: 'dsh-workflow', version: '0.13.31' },
     })
   })
 
@@ -833,7 +833,7 @@ describe('rollback: only what the read-back proves', () => {
       { action: 'install', tag: 'v0.13.32' },
     )
     expect(result.json).toMatchObject({ code: 'update/readback', rolledBack: true, restored: '0.13.31' })
-    expect(state.installs[1]!.spec).toBe('github:free6589/dsh-grok-workflow#v0.13.31')
+    expect(state.installs[1]!.spec).toBe('github:free6589/dsh-workflow#v0.13.31')
   })
 
   it('claims no rollback when the failed install left the previous version in place', async () => {
@@ -1091,7 +1091,7 @@ describe('mounting the update route', () => {
     expect(state.installs).toHaveLength(1)
     expect(JSON.parse(response.body)).toMatchObject({
       ok: true,
-      installed: { to: '0.13.32', spec: 'github:free6589/dsh-grok-workflow#v0.13.32' },
+      installed: { to: '0.13.32', spec: 'github:free6589/dsh-workflow#v0.13.32' },
     })
   })
 })

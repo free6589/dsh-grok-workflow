@@ -125,13 +125,13 @@ describe('configuration surface', () => {
     // route switch); the other 25 are removed now, including the two M3.3 deleted
     // the front desk's routing with (`mode`, `legacyGate`).
     expect(CONFIG_KEYS).toEqual([
-      'toolName', 'grokDefault', 'roles', 'guardianModel', 'synthesis',
+      'toolName', 'workflowDefault', 'roles', 'guardianModel', 'synthesis',
       'maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs', 'replan', 'switchOnRateLimit',
       'loopEnabled', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin',
       'iterateIntervalMin', 'iterateTemplate', 'blockIntake',
       'forceTeamRouting', 'configVersion',
     ])
-    expect(REMOVED_CONFIG_KEYS).toHaveLength(25)
+    expect(REMOVED_CONFIG_KEYS).toHaveLength(26)
     for (const key of REMOVED_CONFIG_KEYS) {
       // D-155: a leftover removed key does not take the row down. It loads, contributes
       // nothing, and is recorded so `apply()` can warn with its name in it.
@@ -158,7 +158,7 @@ describe('configuration surface', () => {
 
   it('refuses a configuration written for a newer version', () => {
     expect(() => resolveConfig({ configVersion: CONFIG_VERSION + 1 } as never))
-      .toThrow(/configVersion must be an integer between 1 and 1/)
+      .toThrow(/configVersion must be an integer between 1 and 2/)
   })
 
   it('normalizes a bare model id shorthand into a route (migration)', () => {
@@ -250,7 +250,7 @@ describe('configuration surface', () => {
       maxConcurrency: DEFAULT_MAX_CONCURRENCY,
       maxTasks: 10,
       synthesis: 'layered',
-      grokDefault: 'off',
+      workflowDefault: 'off',
       replan: true,
       switchOnRateLimit: true,
       loopEnabled: false,
@@ -374,38 +374,38 @@ describe('configuration surface', () => {
       .toThrow(/synthesis must be "model" or "layered"/)
   })
 
-  it('gates the workflow behind the per-session grok-mode default, off by default', () => {
-    expect(resolveConfig({} as never).grokDefault).toBe('off')
-    expect(resolveConfig({ grokDefault: 'on' } as never).grokDefault).toBe('on')
-    expect(resolveConfig({ grokDefault: 'off' } as never).grokDefault).toBe('off')
-    expect((snapshotConfig(Config({} as never)) as Record<string, unknown>).grokDefault).toBe('off')
+  it('gates the workflow behind the per-session workflow-mode default, off by default', () => {
+    expect(resolveConfig({} as never).workflowDefault).toBe('off')
+    expect(resolveConfig({ workflowDefault: 'on' } as never).workflowDefault).toBe('on')
+    expect(resolveConfig({ workflowDefault: 'off' } as never).workflowDefault).toBe('off')
+    expect((snapshotConfig(Config({} as never)) as Record<string, unknown>).workflowDefault).toBe('off')
     // Like the other enum keys, a bad value is refused by the schema instead of
     // being silently dropped or defaulted.
-    expect(() => Config({ grokDefault: 'sometimes' } as never)).toThrow()
+    expect(() => Config({ workflowDefault: 'sometimes' } as never)).toThrow()
     // Round 26: the direct reader is the second layer and has to fail closed too.
-    // Before this, `grokDefault: 'onn'` loaded as itself, printed `grokDefault=onn`
+    // Before this, `workflowDefault: 'onn'` loaded as itself, printed `workflowDefault=onn`
     // and behaved as off at the gate — a typo that silently disables the workflow.
-    expect(() => resolveConfig({ grokDefault: 'sometimes' } as never)).toThrow(/grokDefault must be "on" or "off"/)
+    expect(() => resolveConfig({ workflowDefault: 'sometimes' } as never)).toThrow(/workflowDefault must be "on" or "off"/)
   })
 
-  it('refuses an unknown grok-mode default on the direct-construction path', () => {
+  it('refuses an unknown workflow-mode default on the direct-construction path', () => {
     // The schema is not the only way in: `apply()` and a stale `lib/` hand
     // `resolveConfig` a plain object, so the enum has to hold here as well.
     // Without this check `sometimes` resolves, the gate reads it as `off`, and
     // the effective-configuration signature prints the unknown value verbatim.
-    expect(() => resolveConfig({ grokDefault: 'sometimes' } as never))
-      .toThrow('grokDefault must be "on" or "off", got "sometimes"')
-    expect(() => resolveConfig({ grokDefault: true } as never))
-      .toThrow(/grokDefault must be "on" or "off"/)
+    expect(() => resolveConfig({ workflowDefault: 'sometimes' } as never))
+      .toThrow('workflowDefault must be "on" or "off", got "sometimes"')
+    expect(() => resolveConfig({ workflowDefault: true } as never))
+      .toThrow(/workflowDefault must be "on" or "off"/)
     // The two accepted values still resolve, and the signature still names them.
-    expect(resolveConfig({ grokDefault: 'on' } as never).grokDefault).toBe('on')
-    expect(resolveConfig({ grokDefault: 'off' } as never).grokDefault).toBe('off')
-    expect(describeResolvedConfig(resolveConfig({ grokDefault: 'on' } as never))).toContain('grokDefault=on')
+    expect(resolveConfig({ workflowDefault: 'on' } as never).workflowDefault).toBe('on')
+    expect(resolveConfig({ workflowDefault: 'off' } as never).workflowDefault).toBe('off')
+    expect(describeResolvedConfig(resolveConfig({ workflowDefault: 'on' } as never))).toContain('workflowDefault=on')
   })
 
-  it('names grokDefault in the one-line effective-configuration signature', () => {
-    expect(describeResolvedConfig(resolveConfig({}))).toContain('grokDefault=off')
-    expect(describeResolvedConfig(resolveConfig({ grokDefault: 'on' } as never))).toContain('grokDefault=on')
+  it('names workflowDefault in the one-line effective-configuration signature', () => {
+    expect(describeResolvedConfig(resolveConfig({}))).toContain('workflowDefault=off')
+    expect(describeResolvedConfig(resolveConfig({ workflowDefault: 'on' } as never))).toContain('workflowDefault=on')
   })
 
   it('defaults the mid-run replan switch on, carries it through the schema, and states it bilingually', () => {
@@ -570,9 +570,9 @@ describe('route validation against the runtime', () => {
     // blockIntake is load-time only); replan is the switch in the "自动接着干" group,
     // switchOnRateLimit the 429 checkbox (Sec.3-2) in the role group.
     expect(projected).toEqual([
-      'childTimeoutMs', 'grokDefault', 'guardianModel', 'iterateIntervalMin', 'iterateTemplate', 'loopEnabled',
+      'childTimeoutMs', 'guardianModel', 'iterateIntervalMin', 'iterateTemplate', 'loopEnabled',
       'loopFailStreak', 'loopIntervalMin', 'loopMaxRounds', 'maxConcurrency', 'maxTasks', 'replan',
-      'roles', 'switchOnRateLimit', 'synthesis', 'timeoutMs',
+      'roles', 'switchOnRateLimit', 'synthesis', 'timeoutMs', 'workflowDefault',
     ])
     expect(projected).toHaveLength(16)
     const ctx = ctxWith({
@@ -580,8 +580,8 @@ describe('route validation against the runtime', () => {
     })
     expect(declareSettingsSurface(ctx)).toBe('declared')
     // With the entry id known, identity is exact.
-    expect(describeSelf(ctx, ['grok-workflow'])).toEqual({
-      ns: 'grok-workflow',
+    expect(describeSelf(ctx, ['dsh-workflow'])).toEqual({
+      ns: 'dsh-workflow',
       autoGenerate: true,
       applies: 'live',
       fields: [...CONFIG_KEYS],
@@ -590,7 +590,7 @@ describe('route validation against the runtime', () => {
     })
     // Without the id, the runtime shape must still be recognised end to end: the
     // projected value is what survives a schema rebuild (t30/F2).
-    expect(describeSelf(ctx)).toMatchObject({ ns: 'grok-workflow', matchedBy: 'value' })
+    expect(describeSelf(ctx)).toMatchObject({ ns: 'dsh-workflow', matchedBy: 'value' })
     const surface = describeSurface(ctx)
     expect(surface.level).toBe('info')
     expect(surface.text).toContain('identified by value')
@@ -611,8 +611,8 @@ describe('route validation against the runtime', () => {
     // The other identification path: a descriptor carrying our own schema object
     // (no volatile form) matches by uid, so the layer below is exercised too.
     const schema = Config.toJSON() as { uid: number; refs: unknown }
-    const ctx = ctxWith({ settings: { configure: () => () => {}, describe: () => [{ ns: 'grok-workflow', autoGenerate: true, applies: 'live', schema }] } })
-    expect(describeSelf(ctx)).toMatchObject({ ns: 'grok-workflow', matchedBy: 'uid', schemaMatches: true })
+    const ctx = ctxWith({ settings: { configure: () => () => {}, describe: () => [{ ns: 'dsh-workflow', autoGenerate: true, applies: 'live', schema }] } })
+    expect(describeSelf(ctx)).toMatchObject({ ns: 'dsh-workflow', matchedBy: 'uid', schemaMatches: true })
   })
 
   it('keeps the generated script clamps identical to HARD_LIMITS (single source)', () => {
@@ -672,7 +672,7 @@ describe('route validation against the runtime', () => {
   it('degrades quietly on a runtime without a settings service', () => {
     expect(declareSettingsSurface(ctxWith({}))).toBe('absent')
     expect(declareSettingsSurface(ctxWith({ settings: {} }))).toBe('unsupported')
-    expect(describeSelf(ctxWith({}), ['grok-workflow'])).toBeUndefined()
+    expect(describeSelf(ctxWith({}), ['dsh-workflow'])).toBeUndefined()
   })
 })
 

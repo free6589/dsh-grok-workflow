@@ -9,7 +9,7 @@
  *    shapes (`full`, `triage`).
  * 2. **Every block tool reads it.** All six names in `BLOCK_TOOL_NAMES` refuse a session
  *    with no mode record with the named `mode-off` refusal, and the same call gets past
- *    admission once the session carries a `/grok on` record — the failure after that
+ *    admission once the session carries a `/workflow on` record — the failure after that
  *    point, if any, is a different one.
  * 3. **The narrow listener is the only brake owner.** With the default configuration the
  *    `agent/pre-step` chain holds exactly one listener; a stopped beat is answered
@@ -81,20 +81,20 @@ const mountedContexts: Context[] = []
 
 /** One ledger for the whole file, emptied between cases. */
 let ledger = ''
-const previousLedgerDir = process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-const previousStopFile = process.env['GROK_WORKFLOW_STOP_FILE']
+const previousLedgerDir = process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+const previousStopFile = process.env['DSH_WORKFLOW_STOP_FILE']
 
 beforeAll(() => {
   mkdirSync(join(process.cwd(), '.tmp'), { recursive: true })
   ledger = mkdtempSync(join(process.cwd(), '.tmp', 'm3-2-'))
-  process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = ledger
+  process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = ledger
 })
 
 afterAll(() => {
-  if (previousLedgerDir === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-  else process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
-  if (previousStopFile === undefined) delete process.env['GROK_WORKFLOW_STOP_FILE']
-  else process.env['GROK_WORKFLOW_STOP_FILE'] = previousStopFile
+  if (previousLedgerDir === undefined) delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+  else process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
+  if (previousStopFile === undefined) delete process.env['DSH_WORKFLOW_STOP_FILE']
+  else process.env['DSH_WORKFLOW_STOP_FILE'] = previousStopFile
   try { rmSync(ledger, { recursive: true, force: true }) } catch { /* already gone */ }
 })
 
@@ -105,7 +105,7 @@ beforeEach(() => {
   }
   // This checkout may carry a real `.rsi/STOP`; the default for every case is "no marker",
   // and the stop cases point the variable at a file they create themselves.
-  process.env['GROK_WORKFLOW_STOP_FILE'] = join(ledger, 'STOP-does-not-exist')
+  process.env['DSH_WORKFLOW_STOP_FILE'] = join(ledger, 'STOP-does-not-exist')
 })
 
 afterEach(async () => {
@@ -137,7 +137,7 @@ async function mount(overrides: Record<string, unknown> = {}): Promise<Context> 
     name: 'stub-workflow-engine',
     apply(inner: Context) { inner.provide('workflowEngine', noRunEngine) },
   } as never, {} as never)
-  apply(ctx as never, { grokDefault: 'on', ...overrides } as never)
+  apply(ctx as never, { workflowDefault: 'on', ...overrides } as never)
   mountedContexts.push(ctx)
   return ctx
 }
@@ -151,10 +151,10 @@ function headed(id: string): Session {
   return live
 }
 
-/** A headed session that opted into grok mode the way `/grok on` does. */
+/** A headed session that opted into workflow mode the way `/workflow on` does. */
 function optedIn(id: string, workflowMode: 'full' | 'triage' = 'full'): Session {
   const live = headed(id)
-  const written = setMode(live, { v: 1, enabled: true, turn: 1, setBy: 'command:/grok', workflowMode })
+  const written = setMode(live, { v: 1, enabled: true, turn: 1, setBy: 'command:/workflow', workflowMode })
   expect(written.ok, `the mode record must be readable back: ${written.reason ?? ''}`).toBe(true)
   return live
 }
@@ -265,9 +265,9 @@ describe('1. admission is live', () => {
     // No session at all, and a real session that never wrote a record.
     expect(canAcceptBlock(undefined)).toBe(false)
     expect(canAcceptBlock(headed('sess-admit-none'))).toBe(false)
-    // A written "off" — what `/grok off` leaves behind.
+    // A written "off" — what `/workflow off` leaves behind.
     const disabled = headed('sess-admit-disabled')
-    expect(setMode(disabled, { v: 1, enabled: false, turn: 1, setBy: 'command:/grok' }).ok).toBe(true)
+    expect(setMode(disabled, { v: 1, enabled: false, turn: 1, setBy: 'command:/workflow' }).ok).toBe(true)
     expect(canAcceptBlock(disabled)).toBe(false)
     // An explicit "off" shape is written by hand: `setMode` refuses a record this build
     // cannot read back, so only a future build can produce one. The reader drops it and
@@ -292,7 +292,7 @@ describe('1. admission is live', () => {
     // boundaries can be reviewed without depending on the switch, and so the switch can
     // be turned off without deleting the rule (D-138).
     const cases: Session[] = [headed('sess-rule-none'), optedIn('sess-rule-on'), headed('sess-rule-off')]
-    expect(setMode(cases[2]!, { v: 1, enabled: false, turn: 1, setBy: 'command:/grok' }).ok).toBe(true)
+    expect(setMode(cases[2]!, { v: 1, enabled: false, turn: 1, setBy: 'command:/workflow' }).ok).toBe(true)
     for (const session of cases) {
       expect(canAcceptBlockWhenEnforced(session)).toBe(canAcceptBlock(session))
     }
@@ -333,7 +333,7 @@ describe('2. every block tool reads the admission rule', () => {
     expect(linesOf('blocks.jsonl')).toHaveLength(0)
   })
 
-  it('lets the same six calls past admission once the session carries a /grok on record', async () => {
+  it('lets the same six calls past admission once the session carries a /workflow on record', async () => {
     const ctx = await mount({ blockIntake: true })
     const live = optedIn('sess-tools-mode-on')
     for (const [name, args] of Object.entries(MINIMAL)) {
@@ -343,7 +343,7 @@ describe('2. every block tool reads the admission rule', () => {
       expect(outcome.code, `${name} must get past admission`).not.toBe('mode-off')
       expect(outcome.ok || outcome.code === 'not-found' || outcome.code === 'invalid').toBe(true)
     }
-    // `grok_block_status` has nothing to refuse, so it is the one call that succeeds.
+    // `dsh_block_status` has nothing to refuse, so it is the one call that succeeds.
     const listed = await call(ctx, BLOCK_TOOL_NAMES.status, {}, live)
     expect(listed['blocks']).toEqual([])
   })
@@ -435,7 +435,7 @@ describe('3. the narrow listener is the only brake owner', () => {
     // The real port, driven by the operator's stop marker: no stub anywhere in this case.
     const marker = join(ledger, 'STOP')
     writeFileSync(marker, '')
-    process.env['GROK_WORKFLOW_STOP_FILE'] = marker
+    process.env['DSH_WORKFLOW_STOP_FILE'] = marker
     const ctx = await mount()
     const { decision, nextCalls } = await dispatch(ctx, new FakeAgent(headed('sess-beat-real-stop')), [heartbeat()])
     expect(decision.kind).toBe('reject')
@@ -558,7 +558,7 @@ describe('5. registration', () => {
     // ever decides a stopped beat.
     const marker = join(ledger, 'STOP-before-chain')
     writeFileSync(marker, '')
-    process.env['GROK_WORKFLOW_STOP_FILE'] = marker
+    process.env['DSH_WORKFLOW_STOP_FILE'] = marker
     const mounted = await mount({ blockIntake: true })
     const { decision, nextCalls } = await dispatch(mounted, new FakeAgent(headed('sess-reg-stop-chain')), [heartbeat()])
     expect(decision.kind).toBe('reject')

@@ -24,7 +24,7 @@
 /** Lifecycle states (dsh-agent-team: pending → in_progress → completed). */
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'blocked';
 /** Schema tag written on every store line; readers refuse anything else. */
-export declare const TASKBOARD_SCHEMA: "grok-workflow.taskboard/v1";
+export declare const TASKBOARD_SCHEMA: "dsh-workflow.taskboard/v1";
 /** Store file name inside the board directory. */
 export declare const TASKBOARD_STORE_FILE: "store.jsonl";
 /**

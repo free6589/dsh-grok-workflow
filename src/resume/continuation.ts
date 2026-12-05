@@ -26,7 +26,7 @@
  * the lookup are ignored, and a lookup that is absent (or not a `Map` or a
  * plain record) plans everything as the policy did.
  *
- * @module dsh-grok-workflow/resume-continuation
+ * @module dsh-workflow/resume-continuation
  */
 
 import type { RestoreAction, RestoredArtifacts, RestorePlan, TaskRestoreDecision } from './policy.js'

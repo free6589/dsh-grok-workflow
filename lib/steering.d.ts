@@ -16,7 +16,7 @@
  * drops the oldest intent and counts the drop instead of growing without limit.
  */
 /** Tool a boundary planner child calls to pull the demands queued for its run. */
-export declare const STEERING_TOOL_NAME = "grok_replan_intents";
+export declare const STEERING_TOOL_NAME = "workflow_replan_intents";
 /** Bounds on the live queue. */
 export declare const STEERING_LIMITS: {
     /** Pending intents one run may hold; the oldest is dropped past this. */

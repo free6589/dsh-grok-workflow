@@ -136,7 +136,7 @@ export interface CarryoverTaskRow {
 const TRUNCATION_NOTE = 'truncated'
 
 /** Report signature this plugin's own `renderReport` writes (src/report.ts). */
-const STATUS_LINE = /^Grok workflow: (COMPLETED|PARTIAL|FAILED)$/
+const STATUS_LINE = /^DSH Workflow: (COMPLETED|PARTIAL|FAILED)$/
 
 /** Section headers of the rendered report, in the order they may appear. */
 const SECTION_HEADERS = new Map<string, keyof Pick<CarryoverRound, 'confirmed' | 'incomplete' | 'uncertainties'>>([
@@ -180,7 +180,7 @@ function textOf(message: Message): string {
 /**
  * True when this plugin authored the message.
  *
- * The gate writes the validated report into a message with the `grok-workflow`
+ * The gate writes the validated report into a message with the `dsh-workflow`
  * source kind under every answer strategy (`in-turn` enter message, `relay`
  * follow-up, `append` surface write), so this is the one durable copy that was
  * never paraphrased by a model.

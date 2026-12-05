@@ -16,10 +16,10 @@ the worker and verifier calls for a task share a group header, and the next task
 
 | Before | After |
 | --- | --- |
-| group `Execute`, rows `grok-worker-t1-a1`, `grok-worker-t2-a1` | group `任务 1 · 修复登录接口`, row `执行` |
-| group `Verify`, row `grok-verifier-t1-a1` | group `任务 1 · 修复登录接口`, row `检查` |
-| retry row `grok-worker-t1-a2` | row `执行（尝试 2）` |
-| fallback row `grok-worker-t1-a1-r2` | row `执行` (the fallback route is in the report, never in the row) |
+| group `Execute`, rows `workflow-worker-t1-a1`, `workflow-worker-t2-a1` | group `任务 1 · 修复登录接口`, row `执行` |
+| group `Verify`, row `workflow-verifier-t1-a1` | group `任务 1 · 修复登录接口`, row `检查` |
+| retry row `workflow-worker-t1-a2` | row `执行（尝试 2）` |
+| fallback row `workflow-worker-t1-a1-r2` | row `执行` (the fallback route is in the report, never in the row) |
 
 Rules that make the grouping usable:
 
@@ -31,7 +31,7 @@ Rules that make the grouping usable:
 - **A long title is truncated to 24 characters plus `…`** (`TASK_TITLE_DISPLAY_LIMIT` in
   `src/naming.ts`). Only the header is shortened: `report.plan.tasks[].title` keeps the whole
   title, so the report and the answer always name the real task.
-- **No machine identifiers are visible.** No `grok-` prefix, no `-a<n>` attempt suffix, no
+- **No machine identifiers are visible.** No `workflow-` prefix, no `-a<n>` attempt suffix, no
   `-r<n>` fallback suffix, no internal task id, no child run id. They all still exist where they
   belong: `report.tasks[].id`, `report.tasks[].attempts[]`, `report.routes[].chainIndex`.
 - **A row never prints the engine's own child label.** For any call this plugin did not start,
@@ -250,7 +250,7 @@ surface renders.
 
 - `test/naming.spec.ts` (15 tests) pins: group header format and uniqueness, identical titles not
   merged, truncation with the full title kept in the report, the role/attempt label table, the
-  absence of `grok-`/`-a<n>`/`-r<n>` in any label while internal ids remain in the report, the
+  absence of `workflow-`/`-a<n>`/`-r<n>` in any label while internal ids remain in the report, the
   `agent-end: completed` ≠ task-verified boundary with its call-vs-verdict wording, the `zh`/`en`
   tables with no Chinese in `en`, `locale.preference` handling, Host/guest copy parity, and
   grouping under the real child pool.

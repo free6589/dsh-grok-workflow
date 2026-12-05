@@ -44,7 +44,7 @@ import type { ResolvedConfig } from './types.js';
 /** Stop marker relative to the workspace root; the operator's own switch. */
 export declare const LOOP_STOP_MARKER: string;
 /** Environment variable that moves the stop marker, for a deployment that keeps it elsewhere. */
-export declare const LOOP_STOP_ENV = "GROK_WORKFLOW_STOP_FILE";
+export declare const LOOP_STOP_ENV = "DSH_WORKFLOW_STOP_FILE";
 /** Most rounds one loop may admit in a single local day. */
 export declare const MAX_LOOP_ROUNDS_PER_DAY = 24;
 /**
@@ -135,11 +135,11 @@ export declare function loopTimeCapMs(rounds: number, intervalMinutes: number): 
  */
 export declare function loopStopFile(root?: string, env?: NodeJS.ProcessEnv): string;
 /** Record type owned by this plugin: one admitted heartbeat continuation. */
-export declare const LOOP_ROUND_RECORD = "plugin:grok-workflow/loop-round";
+export declare const LOOP_ROUND_RECORD = "plugin:dsh-workflow/loop-round";
 declare module '@deepseek-ai/dsh-session' {
     interface PluginRecordMap {
         /** One admitted loop round, written by the driver before the turn continues. */
-        'plugin:grok-workflow/loop-round': LoopRoundRecord;
+        'plugin:dsh-workflow/loop-round': LoopRoundRecord;
     }
 }
 /**

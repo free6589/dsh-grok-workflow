@@ -56,7 +56,7 @@ interface PreStepPayload {
 const silent: WorkflowLogger = { warn: () => {}, info: () => {} }
 
 function config(overrides: Record<string, unknown> = {}) {
-  return resolveConfig({ grokDefault: 'on', ...overrides })
+  return resolveConfig({ workflowDefault: 'on', ...overrides })
 }
 
 const NOW = Date.UTC(2026, 10, 19, 4, 0, 0)
@@ -204,7 +204,7 @@ describe('the caps are derived, so they cannot disagree with the rule', () => {
 
   it('moves the stop marker by environment, and defaults to this repository switch', () => {
     expect(loopStopFile('/work', {})).toBe(join('/work', '.rsi', 'STOP'))
-    expect(loopStopFile('/work', { GROK_WORKFLOW_STOP_FILE: '/elsewhere/STOP' })).toBe('/elsewhere/STOP')
+    expect(loopStopFile('/work', { DSH_WORKFLOW_STOP_FILE: '/elsewhere/STOP' })).toBe('/elsewhere/STOP')
   })
 })
 

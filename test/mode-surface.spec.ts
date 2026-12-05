@@ -1,12 +1,12 @@
 /**
- * The workflow master switch's Host surface (`POST /grok-workflow/mode`).
+ * The workflow master switch's Host surface (`POST /dsh-workflow/mode`).
  *
  * What this file owns, and why each assertion is here rather than in
  * `test/command.spec.ts`:
  * - `src/mode.ts` owns the durable record (`test/mode.spec.ts`) and the command owns
  *   the typed path. Neither of those can prove the *button* path, which is a browser
  *   request with no acting Agent: this route must write the same record, answer the
- *   read-back, and report the live `grokDefault` fallback when no record exists.
+ *   read-back, and report the live `workflowDefault` fallback when no record exists.
  * - The integration case below is the one fact spanning two modules: a switch set off
  *   through this route is what the block intake's admission rule reads on the next
  *   tool call. Since M3.3 deleted the front desk, that rule is the record's only
@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { Session as SessionClass } from '@deepseek-ai/dsh-session'
-import { grokCommand } from '../src/command.js'
+import { workflowCommand } from '../src/command.js'
 import { readModeRecord } from '../src/mode.js'
 import { canAcceptBlock } from '../src/user-source.js'
 import { handleModeRoute, installModeRoute, MODE_ROUTE_PATH } from '../src/mode-surface.js'
@@ -160,7 +160,7 @@ describe('switch status: one record, and the live fallback when there is none', 
  * The switch's own copy, out of the shipped bundle, with no component rendered.
  *
  * The same `window.__ModuleLoader__` load the page does, plus a stub React: this file only
- * asks `GROK_WORKFLOW_MODE.text` for one line, which is the function the button's state
+ * asks `DSH_WORKFLOW_MODE.text` for one line, which is the function the button's state
  * line calls. `test/client.spec.ts` owns everything else about that half of the bundle.
  */
 function loadDisplayCopy(): { text: (t: (key: string) => string, state: Record<string, unknown>) => string, translate: (locale: string, key: string) => string } {
@@ -174,7 +174,7 @@ function loadDisplayCopy(): { text: (t: (key: string) => string, state: Record<s
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (value: unknown) => [value, () => {}],
@@ -188,8 +188,8 @@ function loadDisplayCopy(): { text: (t: (key: string) => string, state: Record<s
     throw new Error(`the bundle must not require ${id} at load time`)
   })
   return {
-    text: bundle['GROK_WORKFLOW_MODE'].text,
-    translate: (locale, key) => bundle['GROK_WORKFLOW_INTERNALS'].translate(locale, key),
+    text: bundle['DSH_WORKFLOW_MODE'].text,
+    translate: (locale, key) => bundle['DSH_WORKFLOW_INTERNALS'].translate(locale, key),
   }
 }
 
@@ -197,9 +197,9 @@ function loadDisplayCopy(): { text: (t: (key: string) => string, state: Record<s
  * The one place this plugin's two surfaces are *supposed* to disagree.
  *
  * The route answers what is **effective** — the session's record, or the deployment default
- * when the session has none, which is what `/grok status` and the settings page report. The
+ * when the session has none, which is what `/workflow status` and the settings page report. The
  * button in the message box reports what **this session decided**, so a session that never
- * ran `/grok` shows "not set yet" even while `grokDefault: on` makes the route answer
+ * ran `/workflow` shows "not set yet" even while `workflowDefault: on` makes the route answer
  * `enabled: true`.
  *
  * That divergence is D-154 and it is the fix, not a bug: the block intake refuses a block in
@@ -258,7 +258,7 @@ describe('switch set: writes the same durable record the command writes', () => 
     expect(readModeRecord(target)?.workflowMode).toBeUndefined()
   })
 
-  it('on selects the full workflow, exactly like an explicit `/grok`', async () => {
+  it('on selects the full workflow, exactly like an explicit `/workflow`', async () => {
     const target = session()
     const result = await call(deps([target], false), 'POST', { action: 'set', sessionId: SESSION, enabled: true })
     expect(modeOf(result)).toMatchObject({
@@ -524,7 +524,7 @@ describe('mounting the switch route', () => {
     expect(wired.routes).toHaveLength(1)
     expect(wired.routes[0]!.kind).toBe('exact')
     expect(wired.routes[0]!.path).toBe(MODE_ROUTE_PATH)
-    expect(MODE_ROUTE_PATH).toBe('/grok-workflow/mode')
+    expect(MODE_ROUTE_PATH).toBe('/dsh-workflow/mode')
     expect(wired.effects).toHaveLength(1)
   })
 
@@ -658,7 +658,7 @@ describe('the switch survives a restart, because it is the session log', () => {
     const target = session()
     await call(deps([target], true), 'POST', { action: 'set', sessionId: SESSION, enabled: false })
     // A restart is a new Session built from the stored events: no memory of the
-    // click exists, and the fallback is `true` (grokDefault on), so only the
+    // click exists, and the fallback is `true` (workflowDefault on), so only the
     // durable record can make this read `false`.
     const restored = SessionClass.create(OTHER_SESSION as never, target.ownEvents() as never)
     const read = await call(deps([restored], true), 'POST', { action: 'status', sessionId: OTHER_SESSION })
@@ -669,25 +669,25 @@ describe('the switch survives a restart, because it is the session log', () => {
 
 /* ---------------------------------------------------------- same source -- */
 
-describe('the button and `/grok` write one record, never two', () => {
+describe('the button and `/workflow` write one record, never two', () => {
   it('reads back the state the command wrote, and the command reads back the button', async () => {
     const target = session()
-    // `/grok off` through the real handler (no model message, no run).
-    expect(grokCommand().handler({ agent: { session: target, turn: 3 }, rawInput: 'off' }))
+    // `/workflow off` through the real handler (no model message, no run).
+    expect(workflowCommand().handler({ agent: { session: target, turn: 3 }, rawInput: 'off' }))
       .toMatchObject({ kind: 'success' })
     const afterCommand = await call(deps([target], true), 'POST', { action: 'status', sessionId: SESSION })
-    expect(modeOf(afterCommand)).toMatchObject({ enabled: false, source: 'record', setBy: 'command:/grok off' })
+    expect(modeOf(afterCommand)).toMatchObject({ enabled: false, source: 'record', setBy: 'command:/workflow off' })
 
     // The button's own write, then the command's read path.
     await call(deps([target], true), 'POST', { action: 'set', sessionId: SESSION, enabled: true })
     expect(readModeRecord(target)).toMatchObject({ enabled: true, setBy: 'switch:mode', workflowMode: 'full' })
 
-    // One record, one reader: `/grok on` is a no-op change of the same value and
+    // One record, one reader: `/workflow on` is a no-op change of the same value and
     // still rewrites that same record rather than a second copy.
-    expect(grokCommand().handler({ agent: { session: target, turn: 4 }, rawInput: 'on' }))
+    expect(workflowCommand().handler({ agent: { session: target, turn: 4 }, rawInput: 'on' }))
       .toMatchObject({ kind: 'success' })
-    expect(readModeRecord(target)).toMatchObject({ enabled: true, setBy: 'command:/grok' })
+    expect(readModeRecord(target)).toMatchObject({ enabled: true, setBy: 'command:/workflow' })
     const final = await call(deps([target], true), 'POST', { action: 'status', sessionId: SESSION })
-    expect(modeOf(final)).toMatchObject({ enabled: true, source: 'record', setBy: 'command:/grok' })
+    expect(modeOf(final)).toMatchObject({ enabled: true, source: 'record', setBy: 'command:/workflow' })
   })
 })

@@ -31,7 +31,7 @@ import { handleModeRoute, MODE_ROUTE_PATH as CORE_MODE_ROUTE_PATH } from '../src
  * The i18n half (t42) is pinned structurally: the page must resolve copy through the
  * composition's locale service, not through `navigator`. The last block therefore drives
  * `apply()` with a fake context and asserts what it registers — a slot carrying
- * `locale: 'grok-workflow'` and a dictionary holding both `zh` and `en`.
+ * `locale: 'dsh-workflow'` and a dictionary holding both `zh` and `en`.
  */
 
 type Finding = { key: string, params?: Record<string, unknown> }
@@ -41,23 +41,23 @@ interface Bundle {
   apply(ctx: unknown): void
   inject: string[]
   NS: string
-  GROK_WORKFLOW_FIELDS: Array<{ key: string, kind: string, min?: number, max?: number, def?: unknown, group: string }>
-  GROK_WORKFLOW_READ_ONLY: string[]
-  GROK_WORKFLOW_ROLES: string[]
-  GROK_WORKFLOW_SWITCHABLE_CLASSES: string[]
-  GROK_WORKFLOW_GROUPS: string[]
-  GROK_WORKFLOW_LOCALES: string[]
-  GROK_WORKFLOW_REMOVED_KEYS: string[]
-  GROK_WORKFLOW_CHAIN_LIMIT: number
-  GROK_WORKFLOW_ROUTE_INFLIGHT_MIN: number
-  GROK_WORKFLOW_ROUTE_INFLIGHT_MAX: number
-  GROK_WORKFLOW_DICT: Record<string, Record<string, string>>
-  GROK_WORKFLOW_PANEL: PanelBundle
-  GROK_WORKFLOW_PROGRESS: ProgressBundle
-  GROK_WORKFLOW_LOOP: LoopSwitchBundle
-  GROK_WORKFLOW_ITERATE: LoopSwitchBundle
-  GROK_WORKFLOW_MODE: ModeSwitchBundle
-  GROK_WORKFLOW_INTERNALS: {
+  DSH_WORKFLOW_FIELDS: Array<{ key: string, kind: string, min?: number, max?: number, def?: unknown, group: string }>
+  DSH_WORKFLOW_READ_ONLY: string[]
+  DSH_WORKFLOW_ROLES: string[]
+  DSH_WORKFLOW_SWITCHABLE_CLASSES: string[]
+  DSH_WORKFLOW_GROUPS: string[]
+  DSH_WORKFLOW_LOCALES: string[]
+  DSH_WORKFLOW_REMOVED_KEYS: string[]
+  DSH_WORKFLOW_CHAIN_LIMIT: number
+  DSH_WORKFLOW_ROUTE_INFLIGHT_MIN: number
+  DSH_WORKFLOW_ROUTE_INFLIGHT_MAX: number
+  DSH_WORKFLOW_DICT: Record<string, Record<string, string>>
+  DSH_WORKFLOW_PANEL: PanelBundle
+  DSH_WORKFLOW_PROGRESS: ProgressBundle
+  DSH_WORKFLOW_LOOP: LoopSwitchBundle
+  DSH_WORKFLOW_ITERATE: LoopSwitchBundle
+  DSH_WORKFLOW_MODE: ModeSwitchBundle
+  DSH_WORKFLOW_INTERNALS: {
     draftOf(value?: Record<string, unknown>): Draft
     validate(draft: Draft): Finding[]
     formatError(error: Finding, t: Translator): string
@@ -160,10 +160,10 @@ type ModeAnswer =
   | { ok: false, code: string, error: string }
 
 /**
- * The workflow switch (`GROK_WORKFLOW_MODE`): the `/grok on|off` toggle as a dock button.
+ * The workflow switch (`DSH_WORKFLOW_MODE`): the `/workflow on|off` toggle as a dock button.
  *
  * It is not a heartbeat, so it has no interval and no `open`/`close` pair: `set(true)` is
- * `/grok on`, `set(false)` is `/grok off`, and both write the one session record the
+ * `/workflow on`, `set(false)` is `/workflow off`, and both write the one session record the
  * slash command and the gate already share.
  */
 interface ModeSwitchBundle {
@@ -186,11 +186,11 @@ interface ModeSwitchBundle {
 }
 
 /**
- * The composer tool-row switch (`GROK_WORKFLOW_LOOP`).
+ * The composer tool-row switch (`DSH_WORKFLOW_LOOP`).
  *
  * Pinned against the Host here rather than trusted: this half of the bundle is hand-written
  * JavaScript, so the only thing that keeps its route, its actions and its authorization
- * honest is a test that compares them with `src/loop.ts` and with the real `grok_loop` tool.
+ * honest is a test that compares them with `src/loop.ts` and with the real `dsh_loop` tool.
  */
 interface LoopSwitchBundle {
   routePath: string
@@ -348,7 +348,7 @@ type Element = { type: unknown, props: Record<string, unknown>, children: unknow
 /**
  * The hook cells of the render in progress.
  *
- * `GrokWorkflowPage` is a function of its props *and* its hooks (`useState`,
+ * `WorkflowPage` is a function of its props *and* its hooks (`useState`,
  * `useSyncExternalStore`, `useMemo`), so a test that wants the detail page — and not only
  * the one-line card summary, which returns before any hook runs — needs the same ordered
  * cells React keeps. Re-rendering replays them, exactly like a real re-render.
@@ -386,7 +386,7 @@ function loadBundle(): Bundle {
   } finally {
     globalRecord.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const stubReact = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown => {
       const element: Element = { type, props: props ?? {}, children: children.flat(Infinity) as unknown[] }
@@ -407,7 +407,7 @@ function loadBundle(): Bundle {
 }
 
 const bundle = loadBundle()
-const { draftOf, validate, formatError, opsFor, resolveNamespace, translate, translator, comboWarn, emptyCapWarn, ROLE_ORDER } = bundle.GROK_WORKFLOW_INTERNALS
+const { draftOf, validate, formatError, opsFor, resolveNamespace, translate, translator, comboWarn, emptyCapWarn, ROLE_ORDER } = bundle.DSH_WORKFLOW_INTERNALS
 const en = translator('en')
 const zh = translator('zh')
 
@@ -416,7 +416,7 @@ const messagesIn = (findings: Finding[], t: Translator): string[] => findings.ma
 
 describe('client settings page bundle', () => {
   it('registers under the package id and asks only for real cordis services', () => {
-    expect(bundle.NS).toBe('grok-workflow')
+    expect(bundle.NS).toBe('dsh-workflow')
     expect(bundle.inject).toEqual(['slots', 'configForms', 'contextMenus'])
     expect(typeof bundle.apply).toBe('function')
   })
@@ -424,7 +424,7 @@ describe('client settings page bundle', () => {
   // T5 slim page plus the four repeat-run keys, the two self-iteration keys,
   // the Q8 guardian model, childTimeoutMs, the mid-run replan switch and the
   // 429 switch (Sec.3-2): 15 visible FIELDS
-  // (grokDefault/maxConcurrency/maxTasks/timeoutMs/childTimeoutMs,
+  // (workflowDefault/maxConcurrency/maxTasks/timeoutMs/childTimeoutMs,
   // replan, the four loop keys, iterateIntervalMin, the iterateTemplate textarea and
   // guardianModel, switchOnRateLimit) plus the 5 role chains equal the 19-key configuration
   // surface (toolName/roles/synthesis/configVersion are structural and `blockIntake`
@@ -432,18 +432,18 @@ describe('client settings page bundle', () => {
   // Number bounds mirror HARD_LIMITS (100 / 20) and the defaults (10 / 3 / 0); the
   // suite pins all three so a quiet drift fails here instead of in the GUI.
   it('renders the visible keys: 14 fields plus the 5 role chains', () => {
-    const visible = ['childTimeoutMs', 'grokDefault', 'guardianModel', 'maxConcurrency', 'maxTasks', 'timeoutMs',
+    const visible = ['childTimeoutMs', 'workflowDefault', 'guardianModel', 'maxConcurrency', 'maxTasks', 'timeoutMs',
       'replan', 'switchOnRateLimit',
       'loopEnabled', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin',
       'iterateIntervalMin', 'iterateTemplate']
-    expect(bundle.GROK_WORKFLOW_FIELDS.map(field => field.key).sort()).toEqual(visible.slice().sort())
-    expect(bundle.GROK_WORKFLOW_READ_ONLY).toEqual([])
-    expect([...bundle.GROK_WORKFLOW_FIELDS.map(field => field.key), 'roles'].sort()).toEqual(
+    expect(bundle.DSH_WORKFLOW_FIELDS.map(field => field.key).sort()).toEqual(visible.slice().sort())
+    expect(bundle.DSH_WORKFLOW_READ_ONLY).toEqual([])
+    expect([...bundle.DSH_WORKFLOW_FIELDS.map(field => field.key), 'roles'].sort()).toEqual(
       [...visible, 'roles'].sort())
   })
 
   it('keeps the numeric bounds identical to HARD_LIMITS', () => {
-    const numeric = new Map(bundle.GROK_WORKFLOW_FIELDS.filter(field => field.kind === 'number').map(field => [field.key, field]))
+    const numeric = new Map(bundle.DSH_WORKFLOW_FIELDS.filter(field => field.kind === 'number').map(field => [field.key, field]))
     const expected: Record<string, [number, number]> = {
       maxConcurrency: [1, HARD_LIMITS.maxConcurrency],
       maxTasks: [1, HARD_LIMITS.maxTasks],
@@ -473,7 +473,7 @@ describe('client settings page bundle', () => {
   })
 
   it('keeps the numeric defaults identical to src/config.ts', () => {
-    const defs = new Map(bundle.GROK_WORKFLOW_FIELDS.map(field => [field.key, field]))
+    const defs = new Map(bundle.DSH_WORKFLOW_FIELDS.map(field => [field.key, field]))
     expect(defs.get('maxConcurrency')?.def).toBe(DEFAULT_MAX_CONCURRENCY)
     expect(defs.get('maxTasks')?.def).toBe(DEFAULT_MAX_TASKS)
     expect(defs.get('timeoutMs')?.def).toBe(DEFAULT_TIMEOUT_MS)
@@ -502,16 +502,16 @@ describe('client settings page bundle', () => {
   })
 
   it('keeps the per-route cap bounds identical to HARD_LIMITS', () => {
-    expect(bundle.GROK_WORKFLOW_ROUTE_INFLIGHT_MIN).toBe(HARD_LIMITS.routeInFlight.min)
-    expect(bundle.GROK_WORKFLOW_ROUTE_INFLIGHT_MAX).toBe(HARD_LIMITS.routeInFlight.max)
+    expect(bundle.DSH_WORKFLOW_ROUTE_INFLIGHT_MIN).toBe(HARD_LIMITS.routeInFlight.min)
+    expect(bundle.DSH_WORKFLOW_ROUTE_INFLIGHT_MAX).toBe(HARD_LIMITS.routeInFlight.max)
   })
 
   it('keeps the switchable-class export empty: switchOn is fixed since T4', () => {
-    expect(bundle.GROK_WORKFLOW_SWITCHABLE_CLASSES).toEqual([])
+    expect(bundle.DSH_WORKFLOW_SWITCHABLE_CLASSES).toEqual([])
   })
 
   it('covers the five T5 roles (supervisor added to the four documented ones)', () => {
-    expect(bundle.GROK_WORKFLOW_ROLES).toEqual(['planner', 'worker', 'verifier', 'supervisor', 'synthesizer'])
+    expect(bundle.DSH_WORKFLOW_ROLES).toEqual(['planner', 'worker', 'verifier', 'supervisor', 'synthesizer'])
   })
 
   it('numbers the role cards in execution order (supervise before summarize)', () => {
@@ -525,8 +525,8 @@ describe('client settings page bundle', () => {
     // verbatim), so it ships a copy. The copy is only safe while it stays a copy: both
     // directions are asserted, so a key removed in code cannot go unnamed on the page and
     // a key the page names cannot outlive its removal.
-    expect([...bundle.GROK_WORKFLOW_REMOVED_KEYS].sort()).toEqual([...REMOVED_CONFIG_KEYS].sort())
-    expect(bundle.GROK_WORKFLOW_REMOVED_KEYS).toHaveLength(REMOVED_CONFIG_KEYS.length)
+    expect([...bundle.DSH_WORKFLOW_REMOVED_KEYS].sort()).toEqual([...REMOVED_CONFIG_KEYS].sort())
+    expect(bundle.DSH_WORKFLOW_REMOVED_KEYS).toHaveLength(REMOVED_CONFIG_KEYS.length)
   })
 
   it('ships lib/client.js byte-identical to the source (no stale bundle)', () => {
@@ -538,10 +538,10 @@ describe('client settings page bundle', () => {
 
 describe('client settings page: bilingual copy (t42)', () => {
   it('ships exactly the two locales DSH ships, both complete', () => {
-    expect(bundle.GROK_WORKFLOW_LOCALES).toEqual(['zh', 'en'])
-    expect(Object.keys(bundle.GROK_WORKFLOW_DICT).sort()).toEqual(['en', 'zh'])
-    for (const locale of bundle.GROK_WORKFLOW_LOCALES) {
-      const dict = bundle.GROK_WORKFLOW_DICT[locale]
+    expect(bundle.DSH_WORKFLOW_LOCALES).toEqual(['zh', 'en'])
+    expect(Object.keys(bundle.DSH_WORKFLOW_DICT).sort()).toEqual(['en', 'zh'])
+    for (const locale of bundle.DSH_WORKFLOW_LOCALES) {
+      const dict = bundle.DSH_WORKFLOW_DICT[locale]
       expect(dict, locale).toBeTypeOf('object')
       expect(Object.keys(dict!).length).toBeGreaterThan(40)
       for (const [key, value] of Object.entries(dict!)) {
@@ -552,8 +552,8 @@ describe('client settings page: bilingual copy (t42)', () => {
   })
 
   it('carries the same key set in both languages (no half-translated dictionary)', () => {
-    const zhKeys = Object.keys(bundle.GROK_WORKFLOW_DICT['zh']!).sort()
-    const enKeys = Object.keys(bundle.GROK_WORKFLOW_DICT['en']!).sort()
+    const zhKeys = Object.keys(bundle.DSH_WORKFLOW_DICT['zh']!).sort()
+    const enKeys = Object.keys(bundle.DSH_WORKFLOW_DICT['en']!).sort()
     expect(zhKeys).toEqual(enKeys)
   })
 
@@ -562,7 +562,7 @@ describe('client settings page: bilingual copy (t42)', () => {
     // language the page is in. The list comes from the plugin's own route (the settings
     // document cannot carry it — `projectForm` only walks the schema), and the sentence is
     // composed on this side so a language switch re-renders it.
-    const { parseConfigNotices } = bundle.GROK_WORKFLOW_INTERNALS as unknown as {
+    const { parseConfigNotices } = bundle.DSH_WORKFLOW_INTERNALS as unknown as {
       parseConfigNotices(payload?: unknown): string[]
     }
     expect(parseConfigNotices({ ok: true, notices: [{ key: 'mode', message: 'x' }, { key: 'legacyGate', message: 'y' }] }))
@@ -576,13 +576,13 @@ describe('client settings page: bilingual copy (t42)', () => {
     expect(parseConfigNotices('nope')).toEqual([])
     expect(parseConfigNotices({ ok: false, notices: [{ key: 'mode' }] })).toEqual([])
     expect(parseConfigNotices({ ok: true, notices: 'mode' })).toEqual([])
-    for (const locale of bundle.GROK_WORKFLOW_LOCALES) {
-      const dict = bundle.GROK_WORKFLOW_DICT[locale]!
+    for (const locale of bundle.DSH_WORKFLOW_LOCALES) {
+      const dict = bundle.DSH_WORKFLOW_DICT[locale]!
       expect(dict['warn.removed.title']!.length, locale).toBeGreaterThan(3)
       expect(dict['warn.removed.detail']!.length, locale).toBeGreaterThan(3)
     }
     const sentence = (locale: string): string =>
-      bundle.GROK_WORKFLOW_INTERNALS.translate(locale, 'warn.removed.detail', { key: 'mode' })
+      bundle.DSH_WORKFLOW_INTERNALS.translate(locale, 'warn.removed.detail', { key: 'mode' })
     expect(sentence('en')).not.toBe('warn.removed.detail')
     expect(sentence('en')).toContain('mode')
     expect(sentence('zh')).not.toBe('warn.removed.detail')
@@ -591,7 +591,7 @@ describe('client settings page: bilingual copy (t42)', () => {
   })
 
   it('fetches the notice route once, and stays silent when the Host has no answer (D-155)', async () => {
-    const { refreshConfigNotices, configNotices, CONFIG_NOTICES_ROUTE_PATH } = bundle.GROK_WORKFLOW_INTERNALS as unknown as {
+    const { refreshConfigNotices, configNotices, CONFIG_NOTICES_ROUTE_PATH } = bundle.DSH_WORKFLOW_INTERNALS as unknown as {
       refreshConfigNotices(fetchImpl?: unknown): Promise<string[]>
       configNotices: { set(next: string[]): void, getSnapshot(): string[] }
       CONFIG_NOTICES_ROUTE_PATH: string
@@ -616,14 +616,14 @@ describe('client settings page: bilingual copy (t42)', () => {
 
   it('translates every key the page derives from data (fields, roles, groups)', () => {
     const derived = [
-      ...bundle.GROK_WORKFLOW_FIELDS.map(field => `field.${field.key}`),
-      ...bundle.GROK_WORKFLOW_ROLES.map(role => `role.${role}`),
-      ...bundle.GROK_WORKFLOW_GROUPS.map(group => `group.${group}`),
+      ...bundle.DSH_WORKFLOW_FIELDS.map(field => `field.${field.key}`),
+      ...bundle.DSH_WORKFLOW_ROLES.map(role => `role.${role}`),
+      ...bundle.DSH_WORKFLOW_GROUPS.map(group => `group.${group}`),
     ]
     expect(derived.length).toBe(
-      bundle.GROK_WORKFLOW_FIELDS.length + bundle.GROK_WORKFLOW_ROLES.length + bundle.GROK_WORKFLOW_GROUPS.length)
+      bundle.DSH_WORKFLOW_FIELDS.length + bundle.DSH_WORKFLOW_ROLES.length + bundle.DSH_WORKFLOW_GROUPS.length)
     for (const key of derived) {
-      for (const locale of bundle.GROK_WORKFLOW_LOCALES) {
+      for (const locale of bundle.DSH_WORKFLOW_LOCALES) {
         // `translate` returns the key itself when nothing carries it: a missing entry is
         // therefore a failed assertion rather than a silent English fallback.
         expect(translate(locale!, key), `${locale} ${key}`).not.toBe(key)
@@ -645,7 +645,7 @@ describe('client settings page: bilingual copy (t42)', () => {
       { key: 'error.badBoolean', params: { key: 'loopEnabled' } },
     ]
     for (const finding of findings) {
-      for (const locale of bundle.GROK_WORKFLOW_LOCALES) {
+      for (const locale of bundle.DSH_WORKFLOW_LOCALES) {
         const text = formatError(finding, translator(locale!))
         expect(text, `${locale} ${finding.key}`).not.toBe(finding.key)
         expect(text.length, `${locale} ${finding.key}`).toBeGreaterThan(3)
@@ -656,7 +656,7 @@ describe('client settings page: bilingual copy (t42)', () => {
   })
 
   it('renders role ids as localized names and interpolates every parameter', () => {
-    const finding: Finding = { key: 'error.chainTooLong', params: { role: 'supervisor', limit: bundle.GROK_WORKFLOW_CHAIN_LIMIT } }
+    const finding: Finding = { key: 'error.chainTooLong', params: { role: 'supervisor', limit: bundle.DSH_WORKFLOW_CHAIN_LIMIT } }
     expect(formatError(finding, zh)).toBe('4 · 复核 备用链最多 50 条，删掉多余的。')
     expect(formatError(finding, en)).toBe('4 · Review can keep at most 50 backup routes — remove the extras.')
     // A numeric finding names its field in words, not with the settings key: `maxTasks`
@@ -677,17 +677,17 @@ describe('client settings page: bilingual copy (t42)', () => {
   it('states the toggle as a reporting default, not a router', () => {
     // 0.13.35 (M3.3) deleted the entry gate: nothing in front of a user message
     // routes, claims or rewrites it. The switch only decides what a session with
-    // no `/grok` record reports, so every status line has to name `/grok` as the
+    // no `/workflow` record reports, so every status line has to name `/workflow` as the
     // thing that decides — and the deleted routing claims must not come back.
     const deletedClaims = [
       'master switch', '总开关', 'one serious run', '认真干一次',
       'go through the workflow', '复杂目标走工作流',
       'Work hard by default', '默认下大力气',
     ]
-    for (const locale of bundle.GROK_WORKFLOW_LOCALES) {
-      const dict = bundle.GROK_WORKFLOW_DICT[locale]!
+    for (const locale of bundle.DSH_WORKFLOW_LOCALES) {
+      const dict = bundle.DSH_WORKFLOW_DICT[locale]!
       for (const key of ['status.on', 'status.on.detail', 'status.off', 'status.off.detail']) {
-        expect(dict[key], `${locale} ${key} must name /grok`).toContain('/grok')
+        expect(dict[key], `${locale} ${key} must name /workflow`).toContain('/workflow')
       }
       for (const [key, value] of Object.entries(dict)) {
         for (const claim of deletedClaims) {
@@ -731,7 +731,7 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     const disposers: Array<() => void> = []
     const face = {
       subscribe: () => () => {},
-      getSnapshot: () => ({ status: 'ready', view: { namespaces: [{ ns: 'grok-workflow', value: { roles: {}} }] } }),
+      getSnapshot: () => ({ status: 'ready', view: { namespaces: [{ ns: 'dsh-workflow', value: { roles: {}} }] } }),
       ensure: async () => undefined,
       ...faceOverrides,
     }
@@ -784,12 +784,12 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     // Two namespaces: the settings page, and the chat task panel that replaces the stock
     // `workflow-run` renderer (see test/panel-links.spec.ts).
     expect(locale.registered).toHaveLength(2)
-    expect(locale.registered[0]!.ns).toBe('grok-workflow')
+    expect(locale.registered[0]!.ns).toBe('dsh-workflow')
     expect(Object.keys(locale.registered[0]!.dicts).sort()).toEqual(['en', 'zh'])
     // The dictionary handed to the Host is the one the page renders from.
-    expect(locale.registered[0]!.dicts).toEqual(bundle.GROK_WORKFLOW_DICT)
-    expect(locale.registered[1]!.ns).toBe(bundle.GROK_WORKFLOW_PANEL.NS)
-    expect(locale.registered[1]!.dicts).toEqual(bundle.GROK_WORKFLOW_PANEL.DICT)
+    expect(locale.registered[0]!.dicts).toEqual(bundle.DSH_WORKFLOW_DICT)
+    expect(locale.registered[1]!.ns).toBe(bundle.DSH_WORKFLOW_PANEL.NS)
+    expect(locale.registered[1]!.dicts).toEqual(bundle.DSH_WORKFLOW_PANEL.DICT)
   })
 
   it('declares the locale namespace on the slot so the framework seats a live `t`', () => {
@@ -803,13 +803,13 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     // (additive, registered last: loop, iterate, mode).
     expect(live()).toHaveLength(6)
     const byId = (id: string) => live().find((entry: { options: Record<string, unknown> }) => entry.options['id'] === id)
-    expect(byId('grok-workflow-loop'), 'the loop switch is registered').toBeDefined()
-    expect(byId('grok-workflow-iterate'), 'the self-iterate switch is registered').toBeDefined()
-    expect(byId('grok-workflow-mode'), 'the workflow switch is registered').toBeDefined()
+    expect(byId('dsh-workflow-loop'), 'the loop switch is registered').toBeDefined()
+    expect(byId('dsh-workflow-iterate'), 'the self-iterate switch is registered').toBeDefined()
+    expect(byId('dsh-workflow-mode'), 'the workflow switch is registered').toBeDefined()
     expect(live()[0]!.options['name']).toBe('plugins.item')
-    expect(live()[0]!.options['locale']).toBe('grok-workflow')
+    expect(live()[0]!.options['locale']).toBe('dsh-workflow')
     expect(typeof live()[0]!.options['label']).toBe('function')
-    expect((live()[0]!.options['label'] as () => string)()).toBe('Grok workflow')
+    expect((live()[0]!.options['label'] as () => string)()).toBe('DSH Workflow')
   })
 
   it('also mounts the same page as a Settings left-column section named Workflow', () => {
@@ -820,8 +820,8 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     // points — the card stays the discoverable one, the section is the direct one.
     const section = live().find((entry: { options: Record<string, unknown> }) => entry.options['name'] === 'settings.section')
     expect(section, 'the settings.section slot is registered').toBeDefined()
-    expect(section!.options['id']).toBe('grok-workflow')
-    expect(section!.options['locale']).toBe('grok-workflow')
+    expect(section!.options['id']).toBe('dsh-workflow')
+    expect(section!.options['locale']).toBe('dsh-workflow')
     expect(section!.options['order']).toBe(60)
     expect((section!.options['label'] as () => string)()).toBe('Workflow')
     const card = live().find((entry: { options: Record<string, unknown> }) => entry.options['name'] === 'plugins.item')!
@@ -838,9 +838,9 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     // The card title happens to be identical in both languages; the card *summary* is the
     // observable copy, so the assertion runs on the component with the seat it would get.
     const component = live()[0]!.component as (props: Record<string, unknown>) => string
-    expect(label()).toBe('Grok workflow')
-    expect(component({ view: 'summary', t: translator('en') })).toBe(bundle.GROK_WORKFLOW_DICT['en']!['card.summary'])
-    expect(component({ view: 'summary', t: translator('zh') })).toBe(bundle.GROK_WORKFLOW_DICT['zh']!['card.summary'])
+    expect(label()).toBe('DSH Workflow')
+    expect(component({ view: 'summary', t: translator('en') })).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
+    expect(component({ view: 'summary', t: translator('zh') })).toBe(bundle.DSH_WORKFLOW_DICT['zh']!['card.summary'])
   })
 
   it('renders the card summary in the language the framework seat reports', () => {
@@ -849,8 +849,8 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     const component = live()[0]!.component as (props: Record<string, unknown>) => string
     const summaryEn = component({ view: 'summary', t: en })
     const summaryZh = component({ view: 'summary', t: zh })
-    expect(summaryEn).toBe(bundle.GROK_WORKFLOW_DICT['en']!['card.summary'])
-    expect(summaryZh).toBe(bundle.GROK_WORKFLOW_DICT['zh']!['card.summary'])
+    expect(summaryEn).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
+    expect(summaryZh).toBe(bundle.DSH_WORKFLOW_DICT['zh']!['card.summary'])
     expect(summaryEn).not.toBe(summaryZh)
   })
 
@@ -867,9 +867,9 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     expect(live()[2]!.options['key']).toBe('workflow-run')
     expect(live()[2]!.options['priority']).toBe(-1)
     const component = live()[0]!.component as (props: Record<string, unknown>) => string
-    expect(component({ view: 'summary' })).toBe(bundle.GROK_WORKFLOW_DICT['en']!['card.summary'])
+    expect(component({ view: 'summary' })).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
     // The fallback translator still answers every key, so no page copy degrades to a key id.
-    expect(component({ view: 'summary', translateOwn: translator('en') })).toBe(bundle.GROK_WORKFLOW_DICT['en']!['card.summary'])
+    expect(component({ view: 'summary', translateOwn: translator('en') })).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
   })
 
   it('never prints a key id when the seated `t` cannot resolve one', () => {
@@ -879,8 +879,8 @@ describe('client settings page: wiring to the DSH locale service (t42)', () => {
     // A seat whose dictionary is missing answers with the key itself — the failure the
     // guard exists for. The page must answer with copy either way.
     const seatless = (key: string, params?: Record<string, unknown>) => (params === undefined ? key : key)
-    expect(component({ view: 'summary', t: seatless })).toBe(bundle.GROK_WORKFLOW_DICT['en']!['card.summary'])
-    expect(component({ view: 'summary', t: () => '' })).toBe(bundle.GROK_WORKFLOW_DICT['en']!['card.summary'])
+    expect(component({ view: 'summary', t: seatless })).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
+    expect(component({ view: 'summary', t: () => '' })).toBe(bundle.DSH_WORKFLOW_DICT['en']!['card.summary'])
   })
 
   it('drops every registration on unbind instead of rebuilding them in a dead scope', () => {
@@ -993,7 +993,7 @@ function renderProgress(props: Record<string, unknown>) {
     rendering = local
     local.index = 0
     try {
-      return bundle.GROK_WORKFLOW_PROGRESS.component(props)
+      return bundle.DSH_WORKFLOW_PROGRESS.component(props)
     } finally {
       rendering = before
     }
@@ -1042,7 +1042,7 @@ function loadSwitchExports(): Record<string, unknown> {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   return registration!.factory((id) => {
     if (id === 'react') return switchReact
     throw new Error(`the bundle must not require ${id} at load time`)
@@ -1051,7 +1051,7 @@ function loadSwitchExports(): Record<string, unknown> {
 
 /** The loop switch's own share of the bundle (the shape every dock switch mounts with). */
 function loadSwitchBundle(): LoopSwitchBundle {
-  return loadSwitchExports()['GROK_WORKFLOW_LOOP'] as LoopSwitchBundle
+  return loadSwitchExports()['DSH_WORKFLOW_LOOP'] as LoopSwitchBundle
 }
 
 /** Render the switch, run its mount effect once, and re-render what React would show. */
@@ -1137,9 +1137,9 @@ function scriptedFetch(script: Array<{ status?: number, body?: unknown, throws?:
 }
 
 describe('client settings page: reading, failure and retry', () => {
-  /** The seat the framework installs for namespace `grok-workflow`, in Chinese. */
+  /** The seat the framework installs for namespace `dsh-workflow`, in Chinese. */
   const seatZh = (key: string, params?: Record<string, unknown>) => translate('zh', key, params)
-  const zhDict = bundle.GROK_WORKFLOW_DICT['zh']!
+  const zhDict = bundle.DSH_WORKFLOW_DICT['zh']!
 
   /** A face with one fixed snapshot, plus whatever the case under test needs. */
   function faceFor(snapshot: Record<string, unknown>, extra: Record<string, unknown> = {}) {
@@ -1249,7 +1249,7 @@ describe('client settings page: reading, failure and retry', () => {
     status: 'ready',
     view: {
       writable: true,
-      namespaces: [{ ns: 'grok-workflow', revision: 1, value: { roles: {}} }],
+      namespaces: [{ ns: 'dsh-workflow', revision: 1, value: { roles: {}} }],
     },
     error: null,
   }
@@ -1306,7 +1306,7 @@ describe('client settings page: reading, failure and retry', () => {
 
   it('renders the repeat-run rows with their labels in both languages', () => {
     const loopKeys = ['replan', 'loopEnabled', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin']
-    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.GROK_WORKFLOW_DICT['en']!]] as const) {
+    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.DSH_WORKFLOW_DICT['en']!]] as const) {
       const { component, props } = mounted(faceFor(READY))
       const tree = renderPage(component, {
         ...props,
@@ -1327,7 +1327,7 @@ describe('client settings page: reading, failure and retry', () => {
     // The residue this covers: `switchOnRateLimit` had a label and a hint in both
     // dictionaries and was the one declared field with no control drawn for it.
     // Everything below is compared against the dictionary, never against a literal.
-    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.GROK_WORKFLOW_DICT['en']!]] as const) {
+    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.DSH_WORKFLOW_DICT['en']!]] as const) {
       const { component, props } = mounted(faceFor(READY))
       const tree = renderPage(component, {
         ...props,
@@ -1352,9 +1352,9 @@ describe('client settings page: reading, failure and retry', () => {
     // and never drawn. This walks the bundle's own field table and demands a row, and
     // its label, for every key in it — so the next field added without a control fails
     // here instead of shipping as dead copy.
-    const keys = bundle.GROK_WORKFLOW_FIELDS.map(field => field.key)
+    const keys = bundle.DSH_WORKFLOW_FIELDS.map(field => field.key)
     expect(keys).toHaveLength(14)
-    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.GROK_WORKFLOW_DICT['en']!]] as const) {
+    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.DSH_WORKFLOW_DICT['en']!]] as const) {
       const { component, props } = mounted(faceFor(READY))
       const tree = renderPage(component, {
         ...props,
@@ -1376,7 +1376,7 @@ describe('client settings page: reading, failure and retry', () => {
   it('exposes invalid model and concurrency-cap fields to assistive technology', () => {
     const base = READY.view as { namespaces: Array<{ ns: string, revision: number, value: Record<string, unknown> }> }
     const value = { ...base.namespaces[0]!.value, roles: { planner: [{ provider: 'provider-a', model: '', maxInFlight: 0 }] } }
-    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'dsh-workflow', revision: 1, value }] }, error: null }
     const { component, props } = mounted(faceFor(snapshot))
     const tree = walk(renderPage(component, props).run())
     const model = tree.find(element => element.props['data-route-model'] === 'planner-0')
@@ -1388,7 +1388,7 @@ describe('client settings page: reading, failure and retry', () => {
   it('wraps provider/model route controls before they overflow a narrow settings panel', () => {
     const value = { ...(READY.view as { namespaces: Array<{ value: Record<string, unknown> }> }).namespaces[0]!.value,
       roles: { planner: [{ provider: '', model: 'model-a' }] } }
-    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value }] }, error: null }
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'dsh-workflow', revision: 1, value }] }, error: null }
     const { component, props } = mounted(faceFor(snapshot))
     const tree = walk(renderPage(component, props).run())
     const route = tree.find(element => element.props['className'] === 'gw-route-row')
@@ -1425,7 +1425,7 @@ describe('client settings page: reading, failure and retry', () => {
   it('associates field labels with their primary controls and names numeric steppers', () => {
     const { component, props } = mounted(faceFor(READY))
     const tree = walk(renderPage(component, props).run())
-    const fieldKeys = ['grokDefault', 'switchOnRateLimit', 'loopEnabled', 'replan', 'maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin', 'iterateIntervalMin', 'iterateTemplate']
+    const fieldKeys = ['workflowDefault', 'switchOnRateLimit', 'loopEnabled', 'replan', 'maxConcurrency', 'maxTasks', 'timeoutMs', 'childTimeoutMs', 'loopMaxRounds', 'loopFailStreak', 'loopIntervalMin', 'iterateIntervalMin', 'iterateTemplate']
     for (const key of fieldKeys) {
       const id = 'gw-field-' + key
       expect(tree.some(element => element.type === 'label' && element.props['htmlFor'] === id), key).toBe(true)
@@ -1441,7 +1441,7 @@ describe('client settings page: reading, failure and retry', () => {
   })
 
   it('gives route controls contextual names and preserves row identity after a middle removal', async () => {
-    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 1, value: {
+    const snapshot = { status: 'ready', view: { writable: true, namespaces: [{ ns: 'dsh-workflow', revision: 1, value: {
       roles: { planner: [{ provider: 'p1', model: 'm1' }, { provider: 'p2', model: 'm2' }, { provider: 'p3', model: 'm3' }], worker: [{ provider: 'p4', model: 'm4' }] },
     } }] }, error: null }
     const { component, props } = mounted(faceFor(snapshot))
@@ -1467,7 +1467,7 @@ describe('client settings page: reading, failure and retry', () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const { component, props } = mounted(faceFor({
       status: 'ready',
-      view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 3, value: { roles: {}} }] },
+      view: { writable: true, namespaces: [{ ns: 'dsh-workflow', revision: 3, value: { roles: {}} }] },
       error: null,
     }), mutations)
     const view = renderPage(component, props)
@@ -1500,7 +1500,7 @@ describe('client settings page: reading, failure and retry', () => {
     for (const stored of [true, false]) {
       const { component, props } = mounted(faceFor({
         status: 'ready',
-        view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 5, value: { roles: {}, switchOnRateLimit: stored } }] },
+        view: { writable: true, namespaces: [{ ns: 'dsh-workflow', revision: 5, value: { roles: {}, switchOnRateLimit: stored } }] },
         error: null,
       }))
       const tree = renderPage(component, props).run()
@@ -1526,7 +1526,7 @@ describe('client settings page: reading, failure and retry', () => {
       { field: 'loopIntervalMin', unit: 'unit.minutes' },
     ]
     const floorWording = { zh: /下限/, en: /floor/ } as const
-    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.GROK_WORKFLOW_DICT['en']!]] as const) {
+    for (const [locale, dict] of [['zh', zhDict], ['en', bundle.DSH_WORKFLOW_DICT['en']!]] as const) {
       expect(dict['unit.minutes']!, `${locale} unit.minutes`).toMatch(floorWording[locale])
       expect(dict['unit.ms']!, `${locale} unit.ms`).toMatch(/0/)
       const { component, props } = mounted(faceFor(READY))
@@ -1550,7 +1550,7 @@ describe('client settings page: reading, failure and retry', () => {
     const mutations: Array<{ ops: unknown[], revision: unknown }> = []
     const ready = faceFor({
       status: 'ready',
-      view: { writable: true, namespaces: [{ ns: 'grok-workflow', revision: 7, value: { roles: {}, timeoutMs: 0 } }] },
+      view: { writable: true, namespaces: [{ ns: 'dsh-workflow', revision: 7, value: { roles: {}, timeoutMs: 0 } }] },
       error: null,
     })
     const { component, props } = mounted(ready, mutations)
@@ -1603,11 +1603,11 @@ describe('client settings page: reading, failure and retry', () => {
     const rendered = texts(tree).join('\n')
     // The seat above is the worst case: it answers every key with the key. No dictionary
     // key may survive to the screen — not one of them, in either shipped language.
-    for (const key of [...Object.keys(zhDict), ...Object.keys(bundle.GROK_WORKFLOW_DICT['en']!)]) {
+    for (const key of [...Object.keys(zhDict), ...Object.keys(bundle.DSH_WORKFLOW_DICT['en']!)]) {
       expect(rendered, key).not.toContain(key)
     }
     // The page still says something: the guard falls back to this bundle's own table.
-    expect(rendered).toContain('Grok workflow')
+    expect(rendered).toContain('DSH Workflow')
   })
 
   it('colours the live status line through --dsw-alias tokens', () => {
@@ -1626,8 +1626,8 @@ describe('client settings page: reading, failure and retry', () => {
 describe('client settings page: draft, validation and path ops', () => {
   it('seeds every field and all four chains from an absent value', () => {
     const draft = draftOf(undefined)
-    for (const field of bundle.GROK_WORKFLOW_FIELDS) expect(draft[field.key], field.key).toEqual(field.def)
-    for (const role of bundle.GROK_WORKFLOW_ROLES) expect(draft.roles[role]).toEqual([])
+    for (const field of bundle.DSH_WORKFLOW_FIELDS) expect(draft[field.key], field.key).toEqual(field.def)
+    for (const role of bundle.DSH_WORKFLOW_ROLES) expect(draft.roles[role]).toEqual([])
   })
 
   it('carries the template textarea through draft → ops → save, like every other key', () => {
@@ -1667,7 +1667,7 @@ describe('client settings page: draft, validation and path ops', () => {
   it('survives a non-object roles section instead of crashing the page', () => {
     for (const roles of [null, 'fast', 42, ['planner']]) {
       const draft = draftOf({ roles } as unknown as Record<string, unknown>)
-      for (const role of bundle.GROK_WORKFLOW_ROLES) expect(draft.roles[role]).toEqual([])
+      for (const role of bundle.DSH_WORKFLOW_ROLES) expect(draft.roles[role]).toEqual([])
     }
     expect(validate(draftOf({ roles: null } as unknown as Record<string, unknown>))).toEqual([])
     // validate/emptyCapWarn/opsFor must survive a draft whose roles section
@@ -1678,7 +1678,7 @@ describe('client settings page: draft, validation and path ops', () => {
     // No throw and no phantom ops: a destroyed roles section reads as empty.
     expect(opsFor(broken, undefined)).toEqual(
       expect.arrayContaining([
-        { op: 'set', path: ['grokDefault'], value: 'off' },
+        { op: 'set', path: ['workflowDefault'], value: 'off' },
         { op: 'set', path: ['replan'], value: true },
       ])
     )
@@ -1686,7 +1686,7 @@ describe('client settings page: draft, validation and path ops', () => {
   })
 
   it('rejects a stored enum value outside the offered options', () => {
-    const bad = { ...draftOf(undefined), grokDefault: 'auto' }
+    const bad = { ...draftOf(undefined), workflowDefault: 'auto' }
     const findings = validate(bad)
     expect(findings.some(finding => finding.key === 'error.badEnum')).toBe(true)
     expect(messagesIn(findings, en).some(text => text.includes('options'))).toBe(true)
@@ -1735,7 +1735,7 @@ describe('client settings page: draft, validation and path ops', () => {
 
   it('accepts the defaults and reports a numeric field outside its bounds', () => {
     expect(validate(draftOf(undefined))).toEqual([])
-    for (const field of bundle.GROK_WORKFLOW_FIELDS) {
+    for (const field of bundle.DSH_WORKFLOW_FIELDS) {
       if (field.kind !== 'number') continue
       const low = validate({ ...draftOf(undefined), [field.key]: (field.min ?? 0) - 1 })
       expect(low.map(finding => finding.params?.['key']), `below ${field.key}`).toContain(field.key)
@@ -1807,7 +1807,7 @@ describe('client settings page: draft, validation and path ops', () => {
   })
 
   it('ships the per-route cap and number-unit copy in both languages', () => {
-    for (const locale of bundle.GROK_WORKFLOW_LOCALES) {
+    for (const locale of bundle.DSH_WORKFLOW_LOCALES) {
       for (const key of ['roles.capPlaceholder', 'roles.capLabel', 'unit.jobs', 'unit.tasks', 'unit.deadlineMinutes', 'unit.minutes']) {
         expect(translate(locale!, key), `${locale} ${key}`).not.toBe(key)
       }
@@ -1855,19 +1855,19 @@ describe('client settings page: draft, validation and path ops', () => {
 
   it('never emits a path op for a structural key', () => {
     const value = draftOf(undefined) as Record<string, unknown>
-    const draft = draftOf({ ...value, toolName: 'grok_workflow' })
+    const draft = draftOf({ ...value, toolName: 'dsh_workflow' })
     const paths = opsFor(draft, value).flatMap(op => op.path)
-    for (const key of bundle.GROK_WORKFLOW_READ_ONLY) expect(paths).not.toContain(key)
+    for (const key of bundle.DSH_WORKFLOW_READ_ONLY) expect(paths).not.toContain(key)
   })
 
   it('binds to the shipped namespace id when the Host publishes it', () => {
-    const view = { namespaces: [{ ns: 'grok-workflow', value: { roles: {}} }] }
-    expect(resolveNamespace(view, 'grok-workflow')).toEqual({ ns: 'grok-workflow', how: 'id' })
+    const view = { namespaces: [{ ns: 'dsh-workflow', value: { roles: {}} }] }
+    expect(resolveNamespace(view, 'dsh-workflow')).toEqual({ ns: 'dsh-workflow', how: 'id' })
   })
 
   it('follows a renamed Loader row instead of silently losing the page (t34 residual)', () => {
     const fullValue = () => ({
-      grokDefault: 'off',
+      workflowDefault: 'off',
       maxConcurrency: 10,
       maxTasks: 10,
       timeoutMs: 0,
@@ -1889,15 +1889,15 @@ describe('client settings page: draft, validation and path ops', () => {
         { ns: 'renamed-row', value: fullValue() },
       ],
     }
-    expect(resolveNamespace(view, 'grok-workflow')).toEqual({ ns: 'renamed-row', how: 'value' })
+    expect(resolveNamespace(view, 'dsh-workflow')).toEqual({ ns: 'renamed-row', how: 'value' })
   })
 
   it('reports a missing namespace so the page can say why it is absent', () => {
-    expect(resolveNamespace({ namespaces: [{ ns: 'other', value: {} }] }, 'grok-workflow')).toEqual({ ns: 'grok-workflow', how: 'missing' })
-    expect(resolveNamespace(undefined, 'grok-workflow')).toEqual({ ns: 'grok-workflow', how: 'default' })
+    expect(resolveNamespace({ namespaces: [{ ns: 'other', value: {} }] }, 'dsh-workflow')).toEqual({ ns: 'dsh-workflow', how: 'missing' })
+    expect(resolveNamespace(undefined, 'dsh-workflow')).toEqual({ ns: 'dsh-workflow', how: 'default' })
     // A bare `roles` value without the five T5 chains and the visible scalars
     // must not capture a page.
-    expect(resolveNamespace({ namespaces: [{ ns: 'x', value: { roles: {} } }] }, 'grok-workflow')).toEqual({ ns: 'grok-workflow', how: 'missing' })
+    expect(resolveNamespace({ namespaces: [{ ns: 'x', value: { roles: {} } }] }, 'dsh-workflow')).toEqual({ ns: 'dsh-workflow', how: 'missing' })
   })
 
   it('warns (not blocks) when a chain has 2+ routes but every cap is blank', () => {
@@ -1908,7 +1908,7 @@ describe('client settings page: draft, validation and path ops', () => {
     expect(translate('en', 'warn.emptyCap.detail')).not.toBe(translate('zh', 'warn.emptyCap.detail'))
     // Single-locale rule: no raw key leakage, both dicts carry the pair.
     for (const locale of ['zh', 'en']) {
-      const dict = bundle.GROK_WORKFLOW_DICT[locale]!
+      const dict = bundle.DSH_WORKFLOW_DICT[locale]!
       expect(dict['warn.emptyCap.title']!.length).toBeGreaterThan(3)
       expect(dict['warn.emptyCap.detail']!.length).toBeGreaterThan(3)
     }
@@ -1951,7 +1951,7 @@ describe('client settings page: draft, validation and path ops', () => {
  * the two suites are written against the same fixtures.
  */
 describe('client progress tab: registration', () => {
-  const progress = bundle.GROK_WORKFLOW_PROGRESS
+  const progress = bundle.DSH_WORKFLOW_PROGRESS
 
   type FakeConversation = {
     events: { register(definition: unknown): () => void }
@@ -2025,9 +2025,9 @@ describe('client progress tab: registration', () => {
   }
 
   it('registers a namespaced view entry between chat and trajectory, without a priority', () => {
-    expect(progress.viewId).toBe('grok-progress')
-    expect(progress.target).toBe('grok-progress')
-    expect(progress.kind.startsWith('grok-progress')).toBe(true)
+    expect(progress.viewId).toBe('dsh-workflow-progress')
+    expect(progress.target).toBe('dsh-workflow-progress')
+    expect(progress.kind.startsWith('dsh-workflow-progress')).toBe(true)
     // The stock chat is order 0 and the trajectory view order 10: second place keeps
     // the entry on the host's two-slot 390 strip, where the third rank folds away.
     expect(progress.viewOrder).toBe(5)
@@ -2036,7 +2036,7 @@ describe('client progress tab: registration', () => {
     const mounted = mountProgressOn(conversation, fakeSessions())
     const entry = mounted.live()[0]!
     expect(entry.options['name']).toBe('conversation.view')
-    expect(entry.options['id']).toBe('grok-progress')
+    expect(entry.options['id']).toBe('dsh-workflow-progress')
     expect(entry.options['order']).toBe(5)
     // A list slot orders by `order`; `priority` belongs to keyed replacement and must
     // not appear here (it would say "shadow someone" where nothing is shadowed).
@@ -2061,10 +2061,10 @@ describe('client progress tab: registration', () => {
     const withoutLocale = mountProgressOn(conversation, fakeSessions())
     expect(withoutLocale.live()[0]!.options['locale']).toBeUndefined()
 
-    const locale = { bind: (ns: string) => { expect(ns).toBe('grok-workflow'); return translator('zh') } }
+    const locale = { bind: (ns: string) => { expect(ns).toBe('dsh-workflow'); return translator('zh') } }
     const withLocale = mountProgressOn(fakeConversation().conversation, fakeSessions(), { i18n: { locale, t: translator('zh') } })
-    expect(withLocale.live()[0]!.options['locale']).toBe('grok-workflow')
-    expect((withLocale.live()[0]!.options['label'] as () => string)()).toBe(bundle.GROK_WORKFLOW_DICT['zh']!['view.progress'])
+    expect(withLocale.live()[0]!.options['locale']).toBe('dsh-workflow')
+    expect((withLocale.live()[0]!.options['label'] as () => string)()).toBe(bundle.DSH_WORKFLOW_DICT['zh']!['view.progress'])
   })
 
   it('degrades to no tab (with a stated reason) when the registries refuse it', () => {
@@ -2150,7 +2150,7 @@ describe('client progress tab: registration', () => {
  */
 
 describe('client progress tab: the flowchart (three screens)', () => {
-  const progress = bundle.GROK_WORKFLOW_PROGRESS
+  const progress = bundle.DSH_WORKFLOW_PROGRESS
 
   /**
    * Local wall-clock base of every fixture.
@@ -2210,7 +2210,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     return progress.component({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -2222,7 +2222,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     return renderProgress({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -2368,8 +2368,8 @@ describe('client progress tab: the flowchart (three screens)', () => {
     // (`progress.flow.left`, `progress.flow.aria`) went with it — the step sentence replaced
     // them — and the panel's eleven keys are the ones that arrived instead. The visit badge
     // retired with the old edition (no code reads it): its key left both dictionaries too.
-    const zh = bundle.GROK_WORKFLOW_DICT['zh']!
-    const en = bundle.GROK_WORKFLOW_DICT['en']!
+    const zh = bundle.DSH_WORKFLOW_DICT['zh']!
+    const en = bundle.DSH_WORKFLOW_DICT['en']!
     const flowKeys = Object.keys(zh).filter((key) => key.startsWith('progress.flow.')).sort()
     expect(flowKeys).toEqual([
       // the gate the run ends at, added with the fork: 验收 is a place of the run now
@@ -2908,7 +2908,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
     const records = [
       rec(PROGRESS_RUN_START, { runId: 'r-pic', name: '外部' }, 1, STORY_BASE),
       rec(PROGRESS_AGENT_START, { runId: 'r-pic', seq: 1_000_000, label: '外部子代理', phase: '外部子代理', childId: 'kid' }, 2, STORY_BASE + 1_000),
-      rec('plugin:grok-workflow/progress/agent-image', { runId: 'r-pic', seq: 1_000_000, images: [{ attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'shot.png' }] }, 3, STORY_BASE + 2_000),
+      rec('plugin:dsh-workflow/progress/agent-image', { runId: 'r-pic', seq: 1_000_000, images: [{ attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 3, name: 'shot.png' }] }, 3, STORY_BASE + 2_000),
       rec(PROGRESS_AGENT_END, { runId: 'r-pic', seq: 1_000_000, outcome: 'completed' }, 4, STORY_BASE + 3_000),
       rec(PROGRESS_RUN_END, { runId: 'r-pic', stopReason: 'completed' }, 5, STORY_BASE + 4_000),
     ]
@@ -3028,29 +3028,29 @@ describe('client progress tab: the flowchart (three screens)', () => {
       const record = (type: string, data: Record<string, unknown>, seq: number, time: number) => ({ type, data: { runId, ...data }, seq, time })
       const image = { attachmentId: 'att-1', mediaType: 'image/png', bytes: 9, width: 3, height: 4, name: 'shot.png' }
       const events = [
-        record('plugin:grok-workflow/progress/run-start', { name: '增量运行' }, 10, 10_000),
-        record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'heartbeat-loss', action: 'rescue', reason: 'late heartbeat', atMs: 10_100 }, 11, 10_100),
-        record('plugin:grok-workflow/progress/agent-end', { seq: 2, outcome: 'failed' }, 12, 10_200),
-        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'old', phase: '旧计划' }] }, 13, 10_300),
-        record('plugin:grok-workflow/progress/guardian-start', { armed: true, budgetMs: 300_000 }, 14, 10_400),
-        record('plugin:grok-workflow/progress/violation', { childId: 'foreign-1', label: '外部子代理' }, 15, 10_500),
-        record('plugin:grok-workflow/progress/violation', { childId: 'foreign-1', label: '重复记录' }, 16, 10_600),
-        record('plugin:grok-workflow/progress/guardian-end', { cancelled: false }, 17, 10_700),
-        record('plugin:grok-workflow/progress/agent-start', { seq: 2, label: '执行', phase: '任务 1 · 修复', childId: 'child-2' }, 18, 10_800),
-        record('plugin:grok-workflow/progress/agent-start', { seq: 2, label: '不应覆盖', phase: '其他', childId: 'duplicate' }, 19, 10_900),
-        record('plugin:grok-workflow/progress/agent-start', { seq: 3, label: '汇总·第1稿', phase: '汇总', childId: 'summary-1' }, 20, 11_000),
-        record('plugin:grok-workflow/progress/agent-start', { seq: 4, label: '汇总·第1稿', phase: '汇总', childId: 'summary-2' }, 21, 11_100),
-        record('plugin:grok-workflow/progress/agent-image', { seq: 2, images: [image] }, 22, 11_200),
-        record('plugin:grok-workflow/progress/agent-image', { seq: 2, images: [image] }, 23, 11_300),
-        record('plugin:grok-workflow/progress/agent-end', { seq: 2, outcome: 'completed' }, 24, 11_400),
-        record('plugin:grok-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'timeout', action: 'observe', reason: 'still running' }, 25, 11_500),
-        record('plugin:grok-workflow/progress/summary-final', { draft: 1 }, 26, 11_600),
-        record('plugin:grok-workflow/progress/summary-final', { draft: 2 }, 27, 11_700),
-        record('plugin:grok-workflow/progress/agent-start', { seq: 5, label: '汇总·第1稿', phase: '汇总', childId: 'summary-3' }, 28, 11_750),
-        record('plugin:grok-workflow/progress/summary-rejected', { drafts: 1, stage: 'verify', reason: 'stale rejection' }, 29, 11_800),
-        record('plugin:grok-workflow/progress/plan-announce', { tasks: [{ id: 'new', phase: '新计划' }] }, 30, 11_900),
-        record('plugin:grok-workflow/progress/run-end', { stopReason: 'completed' }, 31, 12_000),
-        record('plugin:grok-workflow/progress/run-end', { stopReason: 'error' }, 32, 12_100),
+        record('plugin:dsh-workflow/progress/run-start', { name: '增量运行' }, 10, 10_000),
+        record('plugin:dsh-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'heartbeat-loss', action: 'rescue', reason: 'late heartbeat', atMs: 10_100 }, 11, 10_100),
+        record('plugin:dsh-workflow/progress/agent-end', { seq: 2, outcome: 'failed' }, 12, 10_200),
+        record('plugin:dsh-workflow/progress/plan-announce', { tasks: [{ id: 'old', phase: '旧计划' }] }, 13, 10_300),
+        record('plugin:dsh-workflow/progress/guardian-start', { armed: true, budgetMs: 300_000 }, 14, 10_400),
+        record('plugin:dsh-workflow/progress/violation', { childId: 'foreign-1', label: '外部子代理' }, 15, 10_500),
+        record('plugin:dsh-workflow/progress/violation', { childId: 'foreign-1', label: '重复记录' }, 16, 10_600),
+        record('plugin:dsh-workflow/progress/guardian-end', { cancelled: false }, 17, 10_700),
+        record('plugin:dsh-workflow/progress/agent-start', { seq: 2, label: '执行', phase: '任务 1 · 修复', childId: 'child-2' }, 18, 10_800),
+        record('plugin:dsh-workflow/progress/agent-start', { seq: 2, label: '不应覆盖', phase: '其他', childId: 'duplicate' }, 19, 10_900),
+        record('plugin:dsh-workflow/progress/agent-start', { seq: 3, label: '汇总·第1稿', phase: '汇总', childId: 'summary-1' }, 20, 11_000),
+        record('plugin:dsh-workflow/progress/agent-start', { seq: 4, label: '汇总·第1稿', phase: '汇总', childId: 'summary-2' }, 21, 11_100),
+        record('plugin:dsh-workflow/progress/agent-image', { seq: 2, images: [image] }, 22, 11_200),
+        record('plugin:dsh-workflow/progress/agent-image', { seq: 2, images: [image] }, 23, 11_300),
+        record('plugin:dsh-workflow/progress/agent-end', { seq: 2, outcome: 'completed' }, 24, 11_400),
+        record('plugin:dsh-workflow/progress/guardian-finding', { seq: 2, label: '执行', signal: 'timeout', action: 'observe', reason: 'still running' }, 25, 11_500),
+        record('plugin:dsh-workflow/progress/summary-final', { draft: 1 }, 26, 11_600),
+        record('plugin:dsh-workflow/progress/summary-final', { draft: 2 }, 27, 11_700),
+        record('plugin:dsh-workflow/progress/agent-start', { seq: 5, label: '汇总·第1稿', phase: '汇总', childId: 'summary-3' }, 28, 11_750),
+        record('plugin:dsh-workflow/progress/summary-rejected', { drafts: 1, stage: 'verify', reason: 'stale rejection' }, 29, 11_800),
+        record('plugin:dsh-workflow/progress/plan-announce', { tasks: [{ id: 'new', phase: '新计划' }] }, 30, 11_900),
+        record('plugin:dsh-workflow/progress/run-end', { stopReason: 'completed' }, 31, 12_000),
+        record('plugin:dsh-workflow/progress/run-end', { stopReason: 'error' }, 32, 12_100),
       ]
       const publicFields = (run: Record<string, unknown>) => ({
         runId: run.runId, name: run.name, anchorSeq: run.anchorSeq, members: run.members,
@@ -3087,7 +3087,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       const tab = shell()
       const runId = 'large-live-run'
       expect(tab.feed({
-        type: 'plugin:grok-workflow/progress/run-start',
+        type: 'plugin:dsh-workflow/progress/run-start',
         data: { runId, name: 'large live run' },
         seq: 1,
         time: 1_000,
@@ -3096,13 +3096,13 @@ describe('client progress tab: the flowchart (three screens)', () => {
       const count = 512
       for (let index = 1; index <= count; index += 1) {
         expect(tab.feed({
-          type: 'plugin:grok-workflow/progress/agent-start',
+          type: 'plugin:dsh-workflow/progress/agent-start',
           data: { runId, seq: index, label: 'worker ' + index, childId: 'child-' + index },
           seq: index + 1,
           time: 1_000 + index,
         })).toBe('update')
         expect(tab.feed({
-          type: 'plugin:grok-workflow/progress/agent-end',
+          type: 'plugin:dsh-workflow/progress/agent-end',
           data: { runId, seq: index, outcome: 'completed' },
           seq: count + index + 1,
           time: 2_000 + index,
@@ -3218,16 +3218,16 @@ describe('client progress tab: the flowchart (three screens)', () => {
       // `tool-workflow/*` spellings too (old sessions), but it always replays
       // state with these names.
       const recorded = [
-        'plugin:grok-workflow/progress/run-start',
-        'plugin:grok-workflow/progress/agent-start',
-        'plugin:grok-workflow/progress/agent-end',
+        'plugin:dsh-workflow/progress/run-start',
+        'plugin:dsh-workflow/progress/agent-start',
+        'plugin:dsh-workflow/progress/agent-end',
         PROGRESS_AGENT_IMAGE,
-        'plugin:grok-workflow/progress/summary-final',
-        'plugin:grok-workflow/progress/summary-rejected',
-        'plugin:grok-workflow/progress/guardian-start',
-        'plugin:grok-workflow/progress/guardian-finding',
-        'plugin:grok-workflow/progress/guardian-end',
-        'plugin:grok-workflow/progress/run-end',
+        'plugin:dsh-workflow/progress/summary-final',
+        'plugin:dsh-workflow/progress/summary-rejected',
+        'plugin:dsh-workflow/progress/guardian-start',
+        'plugin:dsh-workflow/progress/guardian-finding',
+        'plugin:dsh-workflow/progress/guardian-end',
+        'plugin:dsh-workflow/progress/run-end',
       ]
       for (const type of recorded) {
         expect(progress.eventTypes, type).toContain(type)
@@ -3420,7 +3420,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
   it('renders the empty state, and no dock, when the session has no run', () => {
     const page = pageOf(undefined)
     expect(hooksOf(page, 'data-progress-empty')).toHaveLength(1)
-    expect(pageTexts(page)).toEqual([bundle.GROK_WORKFLOW_DICT['zh']!['progress.empty.title']])
+    expect(pageTexts(page)).toEqual([bundle.DSH_WORKFLOW_DICT['zh']!['progress.empty.title']])
     expect(hooksOf(page, 'data-gw-progress-dock')).toHaveLength(0)
     expect(hooksOf(page, 'data-gw-progress-chip')).toHaveLength(0)
     expect(hooksOf(page, 'data-gw-progress-flow')).toHaveLength(0)
@@ -3437,7 +3437,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
       runs: [{ runId: 'r', name: '', anchorSeq: 0, members: [{ seq: Number.NaN, label: '', childId: '', order: 0 }] }],
       activeRun: { runId: 'r', name: '', anchorSeq: 0, members: [] },
     }
-    const tree = progress.component({ t, progressT: t, useGrokProgress: (select: (value: unknown) => unknown) => select(broken) })
+    const tree = progress.component({ t, progressT: t, useworkflowProgress: (select: (value: unknown) => unknown) => select(broken) })
     expect(hooksOf(tree, 'data-gw-progress-chip')).toHaveLength(1)
     // A row it cannot read as a leg keeps the page standing: the seven levels are still the
     // picture, and the row lands in the plan box rather than vanishing.
@@ -3445,9 +3445,9 @@ describe('client progress tab: the flowchart (three screens)', () => {
     expect(pageTexts(tree).join('\n')).not.toContain('NaN')
     // The undamaged opposite: no run at all is the empty page, and nothing else.
     const empty = { runs: [], activeRun: undefined }
-    const blank = progress.component({ t, progressT: t, useGrokProgress: (select: (value: unknown) => unknown) => select(empty) })
+    const blank = progress.component({ t, progressT: t, useworkflowProgress: (select: (value: unknown) => unknown) => select(empty) })
     expect(hooksOf(blank, 'data-progress-empty')).toHaveLength(1)
-    expect(pageTexts(blank)).toEqual([bundle.GROK_WORKFLOW_DICT['zh']!['progress.empty.title']])
+    expect(pageTexts(blank)).toEqual([bundle.DSH_WORKFLOW_DICT['zh']!['progress.empty.title']])
   })
 
   it('returns the same snapshot object when nothing the page renders changed', () => {
@@ -3473,7 +3473,7 @@ describe('client progress tab: the flowchart (three screens)', () => {
  * and must never be reached from here, not even by accident on a failing editor.
  */
 describe('client progress tab: the button fills the box instead of sending', () => {
-  const progress = bundle.GROK_WORKFLOW_PROGRESS
+  const progress = bundle.DSH_WORKFLOW_PROGRESS
 
   /** A session-scope context, compared by identity: the facade must get *this* one. */
   const SCOPE_CTX = { scope: 'session-scope' }
@@ -3553,7 +3553,7 @@ describe('client progress tab: the button fills the box instead of sending', () 
 
   function renderWith(props: Record<string, unknown>, run: ProgressRun | undefined) {
     const snapshot = run === undefined ? { runs: [], activeRun: undefined } : { runs: [run], activeRun: run }
-    return renderProgress({ ...props, useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot) })
+    return renderProgress({ ...props, useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot) })
   }
 
   it('writes the confirmation word into the session draft, and calls nothing else', () => {
@@ -3662,7 +3662,7 @@ describe('client progress tab: the button fills the box instead of sending', () 
  * two meta sentences stay in the header, always visible, where they stood before the mark.
  */
 describe('client progress tab: the Guardian square in the header', () => {
-  const progress = bundle.GROK_WORKFLOW_PROGRESS
+  const progress = bundle.DSH_WORKFLOW_PROGRESS
   const t = translator('zh')
 
   /** One finished run with a recorded monitor: the header has a square and two sentences. */
@@ -3690,7 +3690,7 @@ describe('client progress tab: the Guardian square in the header', () => {
     return renderProgress({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
     })
   }
 
@@ -3778,7 +3778,7 @@ describe('client progress tab: the Guardian square in the header', () => {
  * monitor's findings are not printed anywhere on the page any more.
  */
 describe('client progress tab: the Guardian square', () => {
-  const progress = bundle.GROK_WORKFLOW_PROGRESS
+  const progress = bundle.DSH_WORKFLOW_PROGRESS
   const t = translator('zh')
 
   type Guardian = ProgressRun['guardian']
@@ -3794,7 +3794,7 @@ describe('client progress tab: the Guardian square', () => {
     return progress.component({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select({ runs: [run], activeRun: run }),
     })
   }
 
@@ -3890,7 +3890,7 @@ describe('client progress tab: the Guardian square', () => {
  * them is red, and the wires are measured from the laid-out boxes instead of invented.
  */
 describe('client progress tab: nodes, calls and the wire layer', () => {
-  const progress = bundle.GROK_WORKFLOW_PROGRESS
+  const progress = bundle.DSH_WORKFLOW_PROGRESS
   const t = translator('zh')
 
   /** Local wall-clock base, built from local parts so the clocks are machine-independent. */
@@ -3976,7 +3976,7 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     return progress.component({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -3987,7 +3987,7 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
     return renderProgress({
       t,
       progressT: t,
-      useGrokProgress: (select: (value: unknown) => unknown) => select(snapshot),
+      useworkflowProgress: (select: (value: unknown) => unknown) => select(snapshot),
       ...extra,
     })
   }
@@ -4328,7 +4328,7 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
  *
  * Three things are pinned here, and none of them is cosmetic:
  * 1. **One operation, two callers.** The switch posts to the route `src/loop.ts` names,
- *    with the actions the `grok_loop` tool's own schema declares. If either drifts, the
+ *    with the actions the `dsh_loop` tool's own schema declares. If either drifts, the
  *    UI and the tool stop talking about the same loop and this suite says so.
  * 2. **User-only.** The tool refuses `open`; the browser path is the only one that opens.
  *    That asymmetry is the authorization, so it is asserted in the same test as the shared
@@ -4339,9 +4339,9 @@ describe('client progress tab: nodes, calls and the wire layer', () => {
  */
 describe('client composer tool row: the loop switch (one Host operation, two callers)', () => {
   const SESSION = '2d7bd1e7-1111-2222-3333-444455556666'
-  const zhDict = bundle.GROK_WORKFLOW_DICT['zh']!
-  const enDict = bundle.GROK_WORKFLOW_DICT['en']!
-  const loop = bundle.GROK_WORKFLOW_LOOP
+  const zhDict = bundle.DSH_WORKFLOW_DICT['zh']!
+  const enDict = bundle.DSH_WORKFLOW_DICT['en']!
+  const loop = bundle.DSH_WORKFLOW_LOOP
 
   /** The switch section of the bundle source, for the "touches nothing else" checks. */
   const switchSource = (() => {
@@ -4384,7 +4384,7 @@ describe('client composer tool row: the loop switch (one Host operation, two cal
   it('keeps the self-iterate switch on its own route and its own slot', async () => {
     // Two switches, two Host routes: a click on one must never reach the other's
     // service, which is what keeps the loop and the RSI heartbeat independent.
-    const iterate = bundle.GROK_WORKFLOW_ITERATE
+    const iterate = bundle.DSH_WORKFLOW_ITERATE
     expect(iterate.routePath).toBe(ITERATE_ROUTE_PATH)
     expect(iterate.routePath).not.toBe(loop.routePath)
     expect(iterate.switchId).not.toBe(loop.switchId)
@@ -4458,7 +4458,7 @@ describe('client composer tool row: the loop switch (one Host operation, two cal
       expect(registered[0]!.options['id']).toBe(loop.switchId)
       expect(registered[0]!.options['order']).toBe(loop.switchOrder)
       // A fresh id in a `list` slot: this adds a row, it does not replace a shipped one.
-      expect(registered[0]!.options['locale']).toBe('grok-workflow')
+      expect(registered[0]!.options['locale']).toBe('dsh-workflow')
       expect(registered[0]!.component).toBe(loop.component)
 
       // No locale face ⇒ no namespace on the entry, exactly like the settings page.
@@ -4669,12 +4669,12 @@ describe('client composer tool row: the loop switch (one Host operation, two cal
         if (id === 'react') return switchReact
         throw new Error(`the bundle must not require ${id} at load time`)
       })
-      const loopSwitch = loaded['GROK_WORKFLOW_LOOP'] as LoopSwitchBundle
-      const iterateSwitch = loaded['GROK_WORKFLOW_ITERATE'] as LoopSwitchBundle
+      const loopSwitch = loaded['DSH_WORKFLOW_LOOP'] as LoopSwitchBundle
+      const iterateSwitch = loaded['DSH_WORKFLOW_ITERATE'] as LoopSwitchBundle
       expect(iterateSwitch.routePath).toBe(ITERATE_ROUTE_PATH)
 
       // The loop switch: mount (status read over real HTTP), click open, click close.
-      expect(loopSwitch.url()).toContain('/grok-workflow/loop')
+      expect(loopSwitch.url()).toContain('/dsh-workflow/loop')
       const loopView = mountSwitch(loopSwitch.component, { sessionId: SESSION, t: translator('zh') })
       const { tree: loopTree } = await loopView.mount()
       expect(texts(loopTree).join(' ')).toContain(zhDict['loop.switch.off'])
@@ -4715,10 +4715,10 @@ describe('client composer tool row: the loop switch (one Host operation, two cal
 })
 
 /**
- * The composer tool-row workflow switch: `/grok on|off` as a third button.
+ * The composer tool-row workflow switch: `/workflow on|off` as a third button.
  *
  * It sits beside auto-continue and self-iterate and touches neither: no interval, no
- * Schedule task, no `open`/`close` — only the session record `plugin:grok-workflow/mode`
+ * Schedule task, no `open`/`close` — only the session record `plugin:dsh-workflow/mode`
  * that `src/mode.ts` owns, which is the record the block intake's admission rule reads
  * and the record the slash command writes. What is pinned here:
  *
@@ -4731,13 +4731,13 @@ describe('client composer tool row: the loop switch (one Host operation, two cal
  * 4. **Its own row only.** No stylesheet rule, no DOM query, and no read of a neighbour
  *    switch's attributes.
  */
-describe('client composer tool row: the workflow switch (`/grok on|off` as a button)', () => {
+describe('client composer tool row: the workflow switch (`/workflow on|off` as a button)', () => {
   const SESSION = '2d7bd1e7-1111-2222-3333-444455556666'
-  const MODE = '/grok-workflow/mode'
-  const zhDict = bundle.GROK_WORKFLOW_DICT['zh']!
-  const enDict = bundle.GROK_WORKFLOW_DICT['en']!
+  const MODE = '/dsh-workflow/mode'
+  const zhDict = bundle.DSH_WORKFLOW_DICT['zh']!
+  const enDict = bundle.DSH_WORKFLOW_DICT['en']!
 
-  const modeSwitch = (): ModeSwitchBundle => loadSwitchExports()['GROK_WORKFLOW_MODE'] as ModeSwitchBundle
+  const modeSwitch = (): ModeSwitchBundle => loadSwitchExports()['DSH_WORKFLOW_MODE'] as ModeSwitchBundle
   /** The workflow switch's own section of the bundle, for the "touches nothing else" checks. */
   const modeSource = (() => {
     const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
@@ -4751,7 +4751,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
   it('pins the route, the action list and the body shapes to the Host contract', async () => {
     const mode = modeSwitch()
     expect(mode.routePath).toBe(MODE)
-    expect(mode.switchId).toBe('grok-workflow-mode')
+    expect(mode.switchId).toBe('dsh-workflow-mode')
     expect(mode.actions).toEqual(['status', 'set'])
     expect(mode.url()).toBe(MODE)
 
@@ -4822,7 +4822,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
   it('reads on mount, stays inert until it knows, and repaints what the Host answered', async () => {
     const mode = modeSwitch()
     const { posted, fetchImpl } = scriptedFetch([
-      { body: { ok: true, action: 'status', mode: { enabled: true, setBy: 'command:/grok' } } },
+      { body: { ok: true, action: 'status', mode: { enabled: true, setBy: 'command:/workflow' } } },
       { body: { ok: true, action: 'set', mode: { enabled: false, setBy: 'switch:mode' } } },
     ])
     const view = mountSwitch(mode.component, { sessionId: SESSION, t: translator('zh'), modeSend: fetchImpl }, 'mode')
@@ -4992,10 +4992,10 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     return {
       type: 'event',
       event: {
-        type: 'plugin:grok-workflow/mode',
+        type: 'plugin:dsh-workflow/mode',
         seq,
         time: 1_700_000_000_000,
-        data: { v: 1, enabled, turn: 2, setBy: enabled ? 'command:/grok on' : 'command:/grok off' },
+        data: { v: 1, enabled, turn: 2, setBy: enabled ? 'command:/workflow on' : 'command:/workflow off' },
         ignorable: true,
       },
     }
@@ -5011,8 +5011,8 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
     const window = fakeEventWindow()
     mode.offerSessions(sessionsFace(window))
     const { posted, fetchImpl } = scriptedFetch([
-      { body: { ok: true, action: 'status', mode: { enabled: true, setBy: 'command:/grok on' } } },
-      { body: { ok: true, action: 'status', mode: { enabled: false, setBy: 'command:/grok off' } } },
+      { body: { ok: true, action: 'status', mode: { enabled: true, setBy: 'command:/workflow on' } } },
+      { body: { ok: true, action: 'status', mode: { enabled: false, setBy: 'command:/workflow off' } } },
     ])
     try {
       const view = mountSwitch(mode.component, { sessionId: SESSION, t: translator('zh'), modeSend: fetchImpl }, 'mode')
@@ -5020,7 +5020,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
       expect(toggleIn(tree).props['aria-checked']).toBe(true)
       expect(lampIn(tree)).toBe('on')
 
-      // `/grok off` ran in the Host: the record lands in the session log, and the window is
+      // `/workflow off` ran in the Host: the record lands in the session log, and the window is
       // the one place this button can see a write it did not make.
       window.push(modeEntry(6, false))
       await view.settle()
@@ -5229,8 +5229,8 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
       expect(registered[0]!.options['id']).toBe(mode.switchId)
       // Third in the strip: the two heartbeats keep their orders (90, 91).
       expect(registered[0]!.options['order']).toBe(92)
-      expect(registered[0]!.options['order']).toBeGreaterThan((bundle.GROK_WORKFLOW_ITERATE).switchOrder)
-      expect(registered[0]!.options['locale']).toBe('grok-workflow')
+      expect(registered[0]!.options['order']).toBeGreaterThan((bundle.DSH_WORKFLOW_ITERATE).switchOrder)
+      expect(registered[0]!.options['locale']).toBe('dsh-workflow')
       expect(registered[0]!.component).toBe(mode.component)
 
       // No locale face ⇒ no namespace on the entry, exactly like the page and the heartbeats.
@@ -5277,7 +5277,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
    * the intake refuses a block in the same session (`canAcceptBlock` reads the record, not
    * the default). So a switch that read `enabled: true` as "on" was telling the person it
    * was open for work the intake then refused. Both directions of the default are pinned:
-   * `grokDefault: on` and `grokDefault: off` are the *same* display state, because neither
+   * `workflowDefault: on` and `workflowDefault: off` are the *same* display state, because neither
    * of them is a decision this session made.
    */
   it('never calls a session with no record on, in either language', () => {
@@ -5362,7 +5362,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
  */
 describe('client composer tool row: the workflow switch against the real Host route', () => {
   const SESSION = '4b1f0f6a-2222-3333-4444-555566667777'
-  const zhDict = bundle.GROK_WORKFLOW_DICT['zh']!
+  const zhDict = bundle.DSH_WORKFLOW_DICT['zh']!
 
   it('writes the session record a click asks for, and paints only what the route read back', async () => {
     const session = SessionClass.create(SESSION as never)
@@ -5387,7 +5387,7 @@ describe('client composer tool row: the workflow switch against the real Host ro
     const previousDocument = (globalThis as unknown as { document?: unknown }).document
     ;(globalThis as unknown as { document?: unknown }).document = { baseURI }
     try {
-      const mode = loadSwitchExports()['GROK_WORKFLOW_MODE'] as ModeSwitchBundle
+      const mode = loadSwitchExports()['DSH_WORKFLOW_MODE'] as ModeSwitchBundle
       expect(mode.routePath).toBe(CORE_MODE_ROUTE_PATH)
 
       const view = mountSwitch(mode.component, { sessionId: SESSION, t: translator('zh') }, 'mode')
@@ -5443,7 +5443,7 @@ describe('client composer tool row: the workflow switch against the real Host ro
     const previousDocument = (globalThis as unknown as { document?: unknown }).document
     ;(globalThis as unknown as { document?: unknown }).document = { baseURI: `http://127.0.0.1:${address.port}/` }
     try {
-      const mode = loadSwitchExports()['GROK_WORKFLOW_MODE'] as ModeSwitchBundle
+      const mode = loadSwitchExports()['DSH_WORKFLOW_MODE'] as ModeSwitchBundle
       const view = mountSwitch(mode.component, { sessionId: CHILD, t: translator('zh') }, 'mode')
       const { tree } = await view.mount()
       expect(noteText(tree)).toBe(zhDict['mode.switch.notLive'])
@@ -5461,7 +5461,6 @@ describe('client composer tool row: the workflow switch against the real Host ro
   })
 })
 
-
 /* ------------------------------------------- Session Header switch menu -- */
 
 describe('client Session Header menu: shared workflow switches', () => {
@@ -5473,12 +5472,12 @@ describe('client Session Header menu: shared workflow switches', () => {
     resolve: (target: { sessionId: string }, signal: AbortSignal) => Promise<readonly MenuActionUnderTest[]>
   }
   const switchExports = loadSwitchExports()
-  const menu = switchExports['GROK_WORKFLOW_SESSION_MENU'] as {
+  const menu = switchExports['DSH_WORKFLOW_SESSION_MENU'] as {
     id: string; target: string; order: number
     mount: (ctx: never, i18n: never) => (() => void) | undefined
     revisionSource: { getSnapshot: () => { revision: number; sessionId?: string; key?: string; source?: string } }
   }
-  const loop = switchExports['GROK_WORKFLOW_LOOP'] as LoopSwitchBundle
+  const loop = switchExports['DSH_WORKFLOW_LOOP'] as LoopSwitchBundle
 
   function captureMenu() {
     const registrations: MenuRegistrationUnderTest[] = []
@@ -5519,7 +5518,7 @@ describe('client Session Header menu: shared workflow switches', () => {
     try {
       expect(typeof stop).toBe('function')
       expect(registrations).toHaveLength(1)
-      expect(registrations[0]!.id).toBe('grok-workflow-switches')
+      expect(registrations[0]!.id).toBe('dsh-workflow-switches')
       expect(registrations[0]!.target).toBe('sessionHeader')
       expect(registrations[0]!.order).toBe(400)
       expect(registrations[0]!.observe({ sessionId: SESSION })).toContain(locale)
@@ -5536,8 +5535,8 @@ describe('client Session Header menu: shared workflow switches', () => {
       expect(en[0]!.label).toContain('Auto-continue')
       expect(en[1]!.label).toContain('Auto-iterate')
       expect(en[2]!.label).toContain('Enable workflow')
-      expect(bundle.GROK_WORKFLOW_DICT['zh']!['menu.switch.state']).toBe('{label} · {state}')
-      expect(bundle.GROK_WORKFLOW_DICT['en']!['menu.switch.state']).toBe('{label} · {state}')
+      expect(bundle.DSH_WORKFLOW_DICT['zh']!['menu.switch.state']).toBe('{label} · {state}')
+      expect(bundle.DSH_WORKFLOW_DICT['en']!['menu.switch.state']).toBe('{label} · {state}')
     } finally {
       if (typeof stop === 'function') stop()
       globalThis.fetch = previousFetch

@@ -1,7 +1,7 @@
 /**
  * Background-only tool contract (requirement §8).
  *
- * `grok_workflow` used to own the whole run: `execute()` awaited `runWorkflow`, so
+ * `dsh_workflow` used to own the whole run: `execute()` awaited `runWorkflow`, so
  * the conversation was busy for the entire run. These tests pin the replacement
  * contract at the plugin boundary:
  *
@@ -86,8 +86,8 @@ class FakeContext {
   readonly effects: (() => Promise<void> | void)[] = []
   readonly warnings: string[] = []
   readonly toolsByName = new Map<string, ExecutableTool>()
-  get tool(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow') }
-  get status(): ExecutableTool | undefined { return this.toolsByName.get('grok_workflow_status') }
+  get tool(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow') }
+  get status(): ExecutableTool | undefined { return this.toolsByName.get('dsh_workflow_status') }
   promptSections: unknown[] = []
   readonly engine = new FakeEngine()
   readonly tools = {
@@ -123,7 +123,7 @@ function exec(signal = new AbortController().signal, delegationDepth = 0): Recor
     signal,
     callId: 'call',
     rootCallId: 'call',
-    name: 'grok_workflow',
+    name: 'dsh_workflow',
     token: {},
   }
 }

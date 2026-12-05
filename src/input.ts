@@ -1,11 +1,11 @@
 import { normalizeWritesPaths, WRITE_PATH_LIMITS } from './paths.js'
 import type { NormalizedTask, TaskInput } from './types.js'
 
-/** Invalid user input for a grok_workflow call. */
-export class GrokWorkflowInputError extends Error {
+/** Invalid user input for a dsh_workflow call. */
+export class WorkflowInputError extends Error {
   constructor(message: string) {
     super(message)
-    this.name = 'GrokWorkflowInputError'
+    this.name = 'WorkflowInputError'
   }
 }
 
@@ -52,11 +52,11 @@ export function criterionKey(value: string): string {
 /** Trim a string and reject a non-string, empty, or overlong value. */
 function requiredText(value: unknown, field: string, maxChars: number): string {
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new GrokWorkflowInputError(`${field} must be a non-empty string`)
+    throw new WorkflowInputError(`${field} must be a non-empty string`)
   }
   const trimmed = value.trim()
   if (trimmed.length > maxChars) {
-    throw new GrokWorkflowInputError(`${field} must be at most ${maxChars} characters`)
+    throw new WorkflowInputError(`${field} must be at most ${maxChars} characters`)
   }
   return trimmed
 }
@@ -64,11 +64,11 @@ function requiredText(value: unknown, field: string, maxChars: number): string {
 /** Trim an optional string field; an explicitly empty string is allowed. */
 function stringField(value: unknown, field: string, maxChars: number): string {
   if (typeof value !== 'string') {
-    throw new GrokWorkflowInputError(`${field} must be a string`)
+    throw new WorkflowInputError(`${field} must be a string`)
   }
   const trimmed = value.trim()
   if (trimmed.length > maxChars) {
-    throw new GrokWorkflowInputError(`${field} must be at most ${maxChars} characters`)
+    throw new WorkflowInputError(`${field} must be at most ${maxChars} characters`)
   }
   return trimmed
 }
@@ -76,15 +76,15 @@ function stringField(value: unknown, field: string, maxChars: number): string {
 /** Normalize a bounded string list, dropping blank entries. */
 function stringList(value: unknown, field: string, maxItems: number, maxChars: number): string[] {
   if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) {
-    throw new GrokWorkflowInputError(`${field} must be an array of strings`)
+    throw new WorkflowInputError(`${field} must be an array of strings`)
   }
   if (value.length > maxItems) {
-    throw new GrokWorkflowInputError(`${field} must contain at most ${maxItems} items`)
+    throw new WorkflowInputError(`${field} must contain at most ${maxItems} items`)
   }
   return value.map((item, index) => {
     const trimmed = item.trim()
     if (trimmed.length > maxChars) {
-      throw new GrokWorkflowInputError(`${field}[${index}] must be at most ${maxChars} characters`)
+      throw new WorkflowInputError(`${field}[${index}] must be at most ${maxChars} characters`)
     }
     return trimmed
   }).filter(Boolean)
@@ -98,26 +98,26 @@ function stringList(value: unknown, field: string, maxItems: number, maxChars: n
 export function normalizeCallerTasks(tasks: readonly TaskInput[] | undefined, maxTasks: number): NormalizedTask[] | undefined {
   if (tasks === undefined) return undefined
   if (!Array.isArray(tasks) || tasks.length === 0) {
-    throw new GrokWorkflowInputError('tasks must be a non-empty array when supplied')
+    throw new WorkflowInputError('tasks must be a non-empty array when supplied')
   }
   if (tasks.length > maxTasks) {
-    throw new GrokWorkflowInputError(`tasks contains ${tasks.length} entries but maxTasks is ${maxTasks}`)
+    throw new WorkflowInputError(`tasks contains ${tasks.length} entries but maxTasks is ${maxTasks}`)
   }
   const ids = new Set<string>()
   const normalized = tasks.map((task, index) => {
     if (typeof task !== 'object' || task === null) {
-      throw new GrokWorkflowInputError(`tasks[${index}] must be an object`)
+      throw new WorkflowInputError(`tasks[${index}] must be an object`)
     }
     if ('dependsOn' in task) {
-      throw new GrokWorkflowInputError(`tasks[${index}].dependsOn is not supported; MVP tasks must be independent`)
+      throw new WorkflowInputError(`tasks[${index}].dependsOn is not supported; MVP tasks must be independent`)
     }
     const id = task.id === undefined
       ? `task-${index + 1}`
       : requiredText(task.id, `tasks[${index}].id`, 64)
     if (!TASK_ID.test(id)) {
-      throw new GrokWorkflowInputError(`tasks[${index}].id must match ${TASK_ID.source}`)
+      throw new WorkflowInputError(`tasks[${index}].id must match ${TASK_ID.source}`)
     }
-    if (ids.has(id)) throw new GrokWorkflowInputError(`duplicate task id "${id}"`)
+    if (ids.has(id)) throw new WorkflowInputError(`duplicate task id "${id}"`)
     ids.add(id)
     const criteria = stringList(
       task.acceptanceCriteria,
@@ -126,14 +126,14 @@ export function normalizeCallerTasks(tasks: readonly TaskInput[] | undefined, ma
       TASK_LIMITS.criteriaChars,
     )
     if (criteria.length === 0) {
-      throw new GrokWorkflowInputError(`tasks[${index}].acceptanceCriteria must contain at least one non-empty item`)
+      throw new WorkflowInputError(`tasks[${index}].acceptanceCriteria must contain at least one non-empty item`)
     }
     if (new Set(criteria).size !== criteria.length) {
-      throw new GrokWorkflowInputError(`tasks[${index}].acceptanceCriteria must not contain duplicates`)
+      throw new WorkflowInputError(`tasks[${index}].acceptanceCriteria must not contain duplicates`)
     }
     const criterionKeys = criteria.map(criterionKey)
     if (new Set(criterionKeys).size !== criterionKeys.length) {
-      throw new GrokWorkflowInputError(
+      throw new WorkflowInputError(
         `tasks[${index}].acceptanceCriteria must stay distinct after normalization (whitespace, case, and trailing punctuation are ignored when matching a verifier result)`,
       )
     }
@@ -149,7 +149,7 @@ export function normalizeCallerTasks(tasks: readonly TaskInput[] | undefined, ma
     // error (unlike a planner response, where it degrades to "unknown").
     const writesPaths = normalizeWritesPaths(task.writesPaths)
     if (task.writesPaths !== undefined && writesPaths === undefined) {
-      throw new GrokWorkflowInputError(
+      throw new WorkflowInputError(
         `tasks[${index}].writesPaths must be an array of at most ${WRITE_PATH_LIMITS.items} path strings`,
       )
     }
@@ -165,7 +165,7 @@ export function normalizeCallerTasks(tasks: readonly TaskInput[] | undefined, ma
     }
   })
   if (JSON.stringify(normalized).length > TASK_LIMITS.aggregateChars) {
-    throw new GrokWorkflowInputError(`tasks exceed the aggregate ${TASK_LIMITS.aggregateChars}-character budget`)
+    throw new WorkflowInputError(`tasks exceed the aggregate ${TASK_LIMITS.aggregateChars}-character budget`)
   }
   return normalized
 }

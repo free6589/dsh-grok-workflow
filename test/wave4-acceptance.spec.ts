@@ -55,7 +55,7 @@ function sessionWith(reports: readonly string[]) {
     id: 'sess-wave4',
     deriveMessages: () => reports.map(text => createUserMessage({
       content: [{ type: 'text', text }],
-      source: { kind: 'grok-workflow' } as never,
+      source: { kind: 'dsh-workflow' } as never,
     })),
   }
 }

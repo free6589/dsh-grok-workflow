@@ -105,4 +105,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-        run: gh release create "$RELEASE_TAG" --verify-tag --title "Grok Workflow for DSH $RELEASE_TAG" --notes-file release-notes.md --latest release-assets/*.tgz
+        run: gh release create "$RELEASE_TAG" --verify-tag --title "DSH Workflow $RELEASE_TAG" --notes-file release-notes.md --latest release-assets/*.tgz

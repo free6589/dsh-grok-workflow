@@ -8,9 +8,9 @@
  * `checkpointDir`, `src/memory/archive.ts` `archiveDir`):
  *
  * 1. an explicit `dir` from the caller;
- * 2. `GROK_WORKFLOW_TASKBOARD_DIR`, so tests and e2e lanes can redirect the
+ * 2. `DSH_WORKFLOW_TASKBOARD_DIR`, so tests and e2e lanes can redirect the
  *    board without a configuration key and without touching a real `$DSH_HOME`;
- * 3. `$DSH_HOME` (else `~/.dsh`) + `taskboards/grok-workflow`.
+ * 3. `$DSH_HOME` (else `~/.dsh`) + `taskboards/dsh-workflow`.
  *
  * Inside that directory the store is exactly one file, `store.jsonl`: one
  * checksummed JSON line per task row, atomically replaced (hidden `*.tmp`
@@ -25,7 +25,7 @@ import { openTaskboard, type TaskBoard } from './store.js'
 import { TASKBOARD_STORE_FILE, type TaskboardOptions } from './types.js'
 
 /** Environment override for the board directory (tests, e2e, alternate profiles). */
-export const TASKBOARD_DIR_ENV = 'GROK_WORKFLOW_TASKBOARD_DIR' as const
+export const TASKBOARD_DIR_ENV = 'DSH_WORKFLOW_TASKBOARD_DIR' as const
 
 /** Caller-supplied location; an explicit `dir` wins over everything else. */
 export interface TaskboardDirectoryOptions {
@@ -43,7 +43,7 @@ export function taskboardDir(options: TaskboardDirectoryOptions = {}): string {
   if (override !== undefined && override.trim() !== '') return override
   const home = process.env.DSH_HOME
   const base = home !== undefined && home.trim() !== '' ? home : join(homedir(), '.dsh')
-  return join(base, 'taskboards', 'grok-workflow')
+  return join(base, 'taskboards', 'dsh-workflow')
 }
 
 /** Path of the board's single store file: `<taskboardDir>/store.jsonl`. */

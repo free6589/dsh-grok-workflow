@@ -29,7 +29,7 @@
  * valid but empty document — the policy then plans nothing, which is the
  * honest answer for a run that never got a plan.
  *
- * @module dsh-grok-workflow/resume-bridge
+ * @module dsh-workflow/resume-bridge
  */
 
 import type {

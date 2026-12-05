@@ -19,7 +19,7 @@
 import { REPLAN_LIMITS } from './replan.js'
 
 /** Tool a boundary planner child calls to pull the demands queued for its run. */
-export const STEERING_TOOL_NAME = 'grok_replan_intents'
+export const STEERING_TOOL_NAME = 'workflow_replan_intents'
 
 /** Bounds on the live queue. */
 export const STEERING_LIMITS = {

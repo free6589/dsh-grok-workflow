@@ -1,17 +1,17 @@
-# DSH Grok Workflow
+# DSH Workflow
 
-<p align="center"><img src="docs/images/banner.svg" alt="DSH Grok Workflow：规划、执行、核验和汇报" width="100%"></p>
+<p align="center"><img src="docs/images/banner.svg" alt="DSH Workflow：规划、执行、核验和汇报" width="100%"></p>
 <p align="center"><strong>给 DSH 增加一套可拆分、可并行、可检查的任务工作流。</strong><br>让模型把复杂目标拆成任务，分波执行，逐项核验，再如实汇报。</p>
-<p align="center"><a href="README.md">English</a> · <a href="https://github.com/free6589/dsh-grok-workflow/releases/latest">发布版本</a> · <a href="docs/LOCAL-TESTING.md">安装与排错</a></p>
-<p align="center"><a href="https://github.com/free6589/dsh-grok-workflow/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/free6589/dsh-grok-workflow/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white"> <img alt="DSH 0.2.x" src="https://img.shields.io/badge/DSH-0.2.x-536DFE"> <a href="https://github.com/free6589/dsh-grok-workflow/releases/latest"><img alt="最新发布版" src="https://img.shields.io/github/v/release/free6589/dsh-grok-workflow"></a> <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a></p>
+<p align="center"><a href="README.md">English</a> · <a href="https://github.com/free6589/dsh-workflow/releases/latest">发布版本</a> · <a href="docs/LOCAL-TESTING.md">安装与排错</a></p>
+<p align="center"><a href="https://github.com/free6589/dsh-workflow/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/free6589/dsh-workflow/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white"> <img alt="DSH 0.2.x" src="https://img.shields.io/badge/DSH-0.2.x-536DFE"> <a href="https://github.com/free6589/dsh-workflow/releases/latest"><img alt="最新发布版" src="https://img.shields.io/github/v/release/free6589/dsh-workflow"></a> <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a></p>
 
 ## 它是什么？
 
-**DSH Grok Workflow 是一个给 DSH 增加多步骤任务处理能力的插件。** 当你提出一件需要多个步骤才能完成的事情时，模型可以调用 `grok_workflow`，把目标拆成任务、执行任务、检查结果，最后返回一份带证据的汇总。
+**DSH Workflow 是一个给 DSH 增加多步骤任务处理能力的插件。** 当你提出一件需要多个步骤才能完成的事情时，模型可以调用 `dsh_workflow`，把目标拆成任务、执行任务、检查结果，最后返回一份带证据的汇总。
 
 DSH 本身提供 Agent 运行环境、工具、工作流引擎和子代理服务。这个插件补上任务拆分、依赖波次、阶段检查、有限重试和结果汇报。你不用写工作流脚本，插件也不会替换 DSH。
 
-**普通消息不会被插件拦截或改写。** 你输入的内容会原样交给模型，由模型决定是否调用 `grok_workflow`。简单问答不需要走这套流程。
+**普通消息不会被插件拦截或改写。** 你输入的内容会原样交给模型，由模型决定是否调用 `dsh_workflow`。简单问答不需要走这套流程。
 
 ## 它能帮你做什么？
 
@@ -43,14 +43,9 @@ DSH 本身提供 Agent 运行环境、工具、工作流引擎和子代理服务
 
 默认并发数为 10，最多可配置为 100。任务声明的写入路径如果互相重叠，执行阶段会串行处理。这是调度保护，不是文件系统隔离：所有子代理仍共享 DSH 会话的工作目录。
 
-## 真实运行截图
+## 历史截图归档
 
-下面两张图来自仓库保存的 DSH 实际运行截图，拍摄于 2026-11-26，不是设计稿。
-
-<p align="center"><img src="docs/images/demo-running.png" alt="DSH 中三个任务正在执行的真实界面" width="100%"></p>
-<p align="center"><em>运行中：进度页显示任务组，以及执行、检查、复核三个独立阶段。</em></p>
-<p align="center"><img src="docs/images/demo-completed.png" alt="DSH 中三个任务完成后的真实界面" width="100%"></p>
-<p align="center"><em>已完成：工作流到达终点，Guardian 监控也已结束。</em></p>
+2026-11-26 拍摄的真实 DSH 截图已保留在 docs/images/archive/，其中显示的是旧工具名称，不能代表当前 DSH Workflow 界面。只有在新版本上真实运行并重新截图后，才会作为当前界面示例展示。
 
 ## 安装
 
@@ -66,19 +61,19 @@ dsh --version
 还没有专门的 profile，可以先创建：
 
 ~~~sh
-dsh --profile grok-workflow-dev --from-default-profile headless --dump-config
+dsh --profile dsh-workflow-dev --from-default-profile headless --dump-config
 ~~~
 
-安装已发布版本：
+安装改名后的 main 分支（PR #110 合并后）：
 
 ~~~sh
-dsh plugin --profile grok-workflow-dev add github:free6589/dsh-grok-workflow#v0.13.73
+dsh plugin --profile dsh-workflow-dev add github:free6589/dsh-workflow#main
 ~~~
 
 启动或重启该 profile：
 
 ~~~sh
-dsh --profile grok-workflow-dev
+dsh --profile dsh-workflow-dev
 ~~~
 
 安装后不要再次执行创建 profile 的命令，否则可能覆盖配置并移除插件行。
@@ -86,10 +81,10 @@ dsh --profile grok-workflow-dev
 检查 bundle 配置：
 
 ~~~sh
-dsh --profile grok-workflow-dev --dump-config | grep -A4 'grok-workflow'
+dsh --profile dsh-workflow-dev --dump-config | grep -A4 'dsh-workflow'
 ~~~
 
-应能看到 `id: grok-workflow` 和 `name: dsh-grok-workflow`。DSH 还需要成功组合 `workflowEngine` 服务；进入真实会话后，确认模型可用工具列表中出现 `grok_workflow`。
+应能看到 `id: dsh-workflow` 和 `name: DSH Workflow`。DSH 还需要成功组合 `workflowEngine` 服务；进入真实会话后，确认模型可用工具列表中出现 `dsh_workflow`。
 
 ### DSH Web 用户
 
@@ -110,7 +105,7 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 
 > 检查这个仓库，找出三个互相独立的问题，说明每个问题的影响，逐项对照当前文件验证，并给出证据以及仍然无法确认的部分。不要修改文件。
 
-模型会自行判断是否需要调用 `grok_workflow`。结果会在同一轮对话里返回。不需要创建工作流文件，也不用执行专门的 shell 命令。
+模型会自行判断是否需要调用 `dsh_workflow`。结果会在同一轮对话里返回。不需要创建工作流文件，也不用执行专门的 shell 命令。
 
 ## 可选命令
 
@@ -118,24 +113,24 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 
 | 命令 | 作用 |
 |---|---|
-| `/grok on` | 允许当前会话使用分块接单工具。 |
-| `/grok off` | 关闭当前会话的分块接单。 |
-| `/grok status` | 查看上一次运行状态、停止原因、Guardian 发现、恢复点信息和未完成任务。 |
+| `/workflow on` | 允许当前会话使用分块接单工具。 |
+| `/workflow off` | 关闭当前会话的分块接单。 |
+| `/workflow status` | 查看上一次运行状态、停止原因、Guardian 发现、恢复点信息和未完成任务。 |
 
-**使用主工作流工具 `grok_workflow` 不需要先执行 `/grok on`。**
+**使用主工作流工具 `dsh_workflow` 不需要先执行 `/workflow on`。**
 
 ## 架构示意图
 
 <p align="center"><img src="docs/images/architecture-overview.zh-CN.svg" alt="DSH、插件、工作流 Agent、Guardian 和结果报告之间的关系" width="100%"></p>
 
-插件把 `grok_workflow` 注册到 DSH，通过 DSH 自带的工作流引擎启动生成的 JavaScript 工作流，再由 DSH 子代理执行任务。结果返回前会检查报告结构，并对疑似敏感值做脱敏处理。
+插件把 `dsh_workflow` 注册到 DSH，通过 DSH 自带的工作流引擎启动生成的 JavaScript 工作流，再由 DSH 子代理执行任务。结果返回前会检查报告结构，并对疑似敏感值做脱敏处理。
 
 ## 基础配置
 
 多数用户可以先使用默认设置。需要调整任务数、并发数和运行时限时，可以在 profile 的 `cordis.patch.yml` 中加入：
 
 ```yaml
-- id: grok-workflow
+- id: dsh-workflow
   config:
     maxConcurrency: 10
     maxTasks: 10
@@ -147,12 +142,12 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 <details>
 <summary><strong>高级配置参考（全部二十个有效配置项）</strong></summary>
 
-配置写在 `grok-workflow` bundle 行下。本插件实际接受的配置键正好二十个。未知或拼错的键会被拒绝并给出建议。已经移除的旧键会被忽略，载入日志和设置页会点名提醒。
+配置写在 `dsh-workflow` bundle 行下。本插件实际接受的配置键正好二十个。未知或拼错的键会被拒绝并给出建议。已经移除的旧键会被忽略，载入日志和设置页会点名提醒。
 
 | 配置键 | 默认值 | 限制 | 用途 |
 |---|---|---|---|
 | `toolName` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
-| `grokDefault` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
+| `workflowDefault` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 | `roles` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 | `guardianModel` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 | `synthesis` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
@@ -172,7 +167,7 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 | `forceTeamRouting` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 | `configVersion` | 见下文 | 当前配置面 | 插件实际接受的设置项。 |
 
-详细默认值：`toolName` = `grok_workflow`；`grokDefault` = `off`；`roles` = 空链；`guardianModel` = 空；`synthesis` = `layered`；`maxConcurrency` = 10（硬上限 100）；`maxTasks` = 10（硬上限 100）；`timeoutMs` = 0（不限时）；`childTimeoutMs` = 7200000（120 分钟）；`replan` = true；`switchOnRateLimit` = true；`loopEnabled` = false；`loopMaxRounds` = 10；`loopFailStreak` = 3；`loopIntervalMin` = 0；`iterateIntervalMin` = 0；`iterateTemplate` = 内置模板；`blockIntake` = true；`forceTeamRouting` = true；`configVersion` = 1。
+详细默认值：`toolName` = `dsh_workflow`；`workflowDefault` = `off`；`roles` = 空链；`guardianModel` = 空；`synthesis` = `layered`；`maxConcurrency` = 10（硬上限 100）；`maxTasks` = 10（硬上限 100）；`timeoutMs` = 0（不限时）；`childTimeoutMs` = 7200000（120 分钟）；`replan` = true；`switchOnRateLimit` = true；`loopEnabled` = false；`loopMaxRounds` = 10；`loopFailStreak` = 3；`loopIntervalMin` = 0；`iterateIntervalMin` = 0；`iterateTemplate` = 内置模板；`blockIntake` = true；`forceTeamRouting` = true；`configVersion` = 2。
 
 角色路由使用 `{ provider, model }`，还可以可选设置 `maxInFlight`（1–64）限制同一路由同时处理的调用数。每个角色最多可设置 50 条有序备用路由。
 
@@ -194,7 +189,7 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 
 旧 profile 中可能还留着下面这些配置。插件会忽略它们，并在载入日志和设置页中指出具体名称：
 
-`enforceGate`、`gateRequired`、`gateScope`、`gatePreset`、`answerStrategy`、`triageAsk`、`triageModel`、`triageClassifier`、`triageFollowupAsFast`、`instantReceipt`、`humanSummary`、`showDiagnostics`、`historyTurns`、`historyChars`、`maxQueuedMessages`、`maxRetries`、`maxActiveRuns`、`maxActiveRunsTotal`、`subagentProvider`、`switchOn`、`recordRuns`、`recordLimit`、`showProgress`、`mode`、`legacyGate`
+`enforceGate`、`gateRequired`、`gateScope`、`gatePreset`、`answerStrategy`、`triageAsk`、`triageModel`、`triageClassifier`、`triageFollowupAsFast`、`instantReceipt`、`humanSummary`、`showDiagnostics`、`historyTurns`、`historyChars`、`maxQueuedMessages`、`maxRetries`、`maxActiveRuns`、`maxActiveRunsTotal`、`subagentProvider`、`switchOn`、`recordRuns`、`recordLimit`、`showProgress`、`mode`、`grokDefault`、`legacyGate`
 
 </details>
 
@@ -202,7 +197,7 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 
 | 遇到的情况 | 检查方法 |
 |---|---|
-| 找不到 `grok_workflow` 工具 | 重启正确的 profile，确认 bundle 行存在，并检查 DSH 是否成功组合 `workflowEngine` 和子代理服务。 |
+| 找不到 `dsh_workflow` 工具 | 重启正确的 profile，确认 bundle 行存在，并检查 DSH 是否成功组合 `workflowEngine` 和子代理服务。 |
 | Headless 能用，Web 不能用 | 按上面的说明，在 Web profile 中启用 `workflow-ptc`。 |
 | 模型调用或某条路由失败 | 检查 provider ID 和模型 ID 是否存在，并查看报告中的失败类别与路由记录。 |
 | 任务没有通过验证 | 查看失败的验收标准和证据。未验证的任务不会被当成完成，最终状态会是 `partial` 或 `failed`。 |
@@ -233,12 +228,12 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 - [架构说明](docs/ARCHITECTURE.md)
 - [验收清单](docs/ACCEPTANCE.md)
 - [更新日志](CHANGELOG.md)
-- [提交问题](https://github.com/free6589/dsh-grok-workflow/issues)
+- [提交问题](https://github.com/free6589/dsh-workflow/issues)
 
 <details>
 <summary><strong>版本信息与已发布标签</strong></summary>
 
-本仓库声明的包版本是 `0.13.73`。当前已发布版本是 [`v0.13.73`](https://github.com/free6589/dsh-grok-workflow/releases/tag/v0.13.73)。需要在另一个 profile 安装同一版本时，使用 `dsh plugin --profile another-profile add github:free6589/dsh-grok-workflow#v0.13.73`。对应标签是 `#v0.13.73`。
+当前 package.json 仍声明版本 `0.13.73`，但已有的 [`v0.13.73` Release](https://github.com/free6589/dsh-workflow/releases/tag/v0.13.73) 发布于本次改名前，上传的安装包仍叫 `dsh-grok-workflow-0.13.73.tgz`。不要用这个标签安装 DSH Workflow。本 PR 不会移动历史标签，也不会创建新 Release。PR #110 合并后，在另一个 profile 安装改名后的代码应使用 `dsh plugin --profile another-profile add github:free6589/dsh-workflow#main`。等新的 DSH Workflow 版本正式发布后，再使用对应版本标签。
 
 已发布：`v0.1.0`、`v0.2.0`、`v0.2.1`、`v0.2.2`、`v0.2.3`、`v0.2.4`、`v0.2.5`、`v0.2.6`、`v0.2.7`、`v0.3.0`、`v0.4.0`、`v0.5.0`、`v0.5.1`、`v0.6.0`、`v0.7.0`、`v0.8.0`、`v0.9.0`、`v0.9.1`、`v0.9.2`、`v0.9.3`、`v0.9.4`、`v0.10.0`、`v0.10.1`、`v0.10.2`、`v0.11.0`、`v0.11.1`、`v0.11.2`、`v0.11.3`、`v0.11.4`、`v0.11.5`、`v0.11.6`、`v0.11.7`、`v0.11.8`、`v0.11.9`、`v0.11.10`、`v0.11.11`、`v0.11.12`、`v0.11.13`、`v0.11.14`、`v0.11.15`、`v0.11.16`、`v0.11.17`、`v0.11.18`、`v0.11.19`、`v0.11.20`、`v0.11.21`、`v0.12.0`、`v0.12.1`、`v0.12.2`、`v0.12.3`、`v0.12.4`、`v0.12.5`、`v0.12.6`、`v0.12.7`、`v0.12.8`、`v0.12.9`、`v0.12.10`、`v0.12.11`、`v0.12.12`、`v0.12.13`、`v0.12.14`、`v0.12.15`、`v0.12.16`、`v0.12.18`、`v0.12.19`、`v0.13.0`、`v0.13.1`、`v0.13.2`、`v0.13.3`、`v0.13.4`、`v0.13.5`、`v0.13.6`、`v0.13.7`、`v0.13.8`、`v0.13.9`、`v0.13.10`、`v0.13.11`、`v0.13.12`、`v0.13.13`、`v0.13.14`、`v0.13.15`、`v0.13.16`、`v0.13.17`、`v0.13.18`、`v0.13.19`、`v0.13.20`、`v0.13.21`、`v0.13.22`、`v0.13.23`、`v0.13.24`、`v0.13.25`、`v0.13.26`、`v0.13.28`、`v0.13.29`、`v0.13.30`、`v0.13.31`、`v0.13.32`、`v0.13.33`、`v0.13.34`、`v0.13.35`、`v0.13.36`、`v0.13.37`、`v0.13.38`、`v0.13.39`、`v0.13.40`、`v0.13.41`、`v0.13.42`、`v0.13.43`、`v0.13.44`、`v0.13.45`、`v0.13.46`、`v0.13.47`、`v0.13.48`、`v0.13.49`、`v0.13.50`、`v0.13.51`、`v0.13.52`、`v0.13.53`、`v0.13.54`、`v0.13.55`、`v0.13.56`、`v0.13.57`、`v0.13.58`、`v0.13.59`、`v0.13.60`、`v0.13.61`、`v0.13.63`、`v0.13.68`、`v0.13.69`、`v0.13.70`、`v0.13.72`、`v0.13.73`。未固定版本的命令跟随 `main`。GitHub 上的 `v0.2.0-rc.1` 不是正式发布版本，因为它早于发布流程，包内仍声明 `0.1.0`。`v0.13.27` 因测试门禁失败而没有发布，同一改动随 `v0.13.28` 发布。`v0.11.14` 因提交中的 `lib/` 与 `src/` 构建不一致而没有发布；需要回到这段历史时使用 `v0.11.15`。
 

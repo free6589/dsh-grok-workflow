@@ -34,7 +34,7 @@ function loadProgress(): Record<string, any> {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: () => null,
     useState: (value: unknown) => [value, () => {}],
@@ -44,8 +44,8 @@ function loadProgress(): Record<string, any> {
     useSyncExternalStore: () => undefined,
   }
   const bundle = registration!.factory(() => react) as Record<string, any>
-  const progress = bundle['GROK_WORKFLOW_PROGRESS']
-  expect(progress, 'the bundle must export GROK_WORKFLOW_PROGRESS').toBeDefined()
+  const progress = bundle['DSH_WORKFLOW_PROGRESS']
+  expect(progress, 'the bundle must export DSH_WORKFLOW_PROGRESS').toBeDefined()
   return progress
 }
 
@@ -84,7 +84,7 @@ const STOCK = [
 
 describe('progress tab: the 390 entry stays one click away', () => {
   it('ranks the progress entry second, between chat and trajectory', () => {
-    expect(progress.viewId).toBe('grok-progress')
+    expect(progress.viewId).toBe('dsh-workflow-progress')
     // Second place is the whole fix: the 390 strip keeps two entries, so the
     // third rank is the one that folds. Neither neighbour moves.
     expect(progress.viewOrder).toBeGreaterThan(0)
@@ -95,7 +95,7 @@ describe('progress tab: the 390 entry stays one click away', () => {
     // entry-guard: the entry only guards itself. The exact rank is the
     // contract: any drift (3, 7, 20) breaks 390 reachability or the
     // neighbour order, so the spec names the value instead of a range.
-    expect(progress.viewId).toBe('grok-progress')
+    expect(progress.viewId).toBe('dsh-workflow-progress')
     expect(progress.viewOrder).toBe(5)
   })
 
@@ -112,13 +112,13 @@ describe('progress tab: the 390 entry stays one click away', () => {
 
   it('entry-guard: documents the crowding physics - order 3 would fold us (nail for the next host view)', () => {
     // entry-guard: at 390 the budget is 2 (chat first, then slot order). A
-    // host view at order 3 would take the second slot and fold grok-progress
+    // host view at order 3 would take the second slot and fold dsh-workflow-progress
     // (order 5) into the overflow menu. This pins that physics with the
     // snapshot's own formula: green today, and the assertion a STOCK update
     // re-checks the day the host really ships such a view.
     const crowded = [...STOCK, { id: 'host-new-view', order: 3 }, { id: progress.viewId as string, order: progress.viewOrder as number }]
     expect(visibleIdsAt(390, crowded)).toEqual(['chat', 'host-new-view'])
-    expect(visibleIdsAt(390, crowded)).not.toContain('grok-progress')
+    expect(visibleIdsAt(390, crowded)).not.toContain('dsh-workflow-progress')
   })
 
   it('entry-guard: the registered slot carries order 5, not a self-reference', () => {
@@ -147,15 +147,15 @@ describe('progress tab: the 390 entry stays one click away', () => {
       () => undefined,
     )
     expect(slots).toHaveLength(1)
-    expect(slots[0]!.options['id']).toBe('grok-progress')
+    expect(slots[0]!.options['id']).toBe('dsh-workflow-progress')
     expect(slots[0]!.options['order']).toBe(5)
   })
 
   it('keeps the entry on the strip at 390: the host budget holds the first two', () => {
     const entries = [...STOCK, { id: progress.viewId as string, order: progress.viewOrder as number }]
-    expect(visibleIdsAt(390, entries)).toContain('grok-progress')
+    expect(visibleIdsAt(390, entries)).toContain('dsh-workflow-progress')
     // The model reproduces the reported defect: at the old rank the entry folds.
-    expect(visibleIdsAt(390, [...STOCK, { id: 'grok-progress', order: 20 }])).not.toContain('grok-progress')
+    expect(visibleIdsAt(390, [...STOCK, { id: 'dsh-workflow-progress', order: 20 }])).not.toContain('dsh-workflow-progress')
   })
 
   it('still registers a plain list entry: no priority, no self-selection', () => {
@@ -185,7 +185,7 @@ describe('progress tab: the 390 entry stays one click away', () => {
     expect(slots).toHaveLength(1)
     const entry = slots[0]!.options
     expect(entry['name']).toBe('conversation.view')
-    expect(entry['id']).toBe('grok-progress')
+    expect(entry['id']).toBe('dsh-workflow-progress')
     expect(entry['order']).toBe(progress.viewOrder)
     // A list slot orders by `order`; `priority` would claim a shadow that
     // does not exist, and any selection key would steal the default from chat.

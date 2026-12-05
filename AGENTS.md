@@ -1,6 +1,6 @@
-# AGENTS.md — dsh-grok-workflow
+# AGENTS.md — dsh-workflow
 
-This repository is the source of the `dsh-grok-workflow` plugin for DeepSeek
+This repository is the source of the `dsh-workflow` plugin for DeepSeek
 Harness. The GitHub tree tracks **code, tests, build configuration, and user
 documentation only**. Local iteration records and design evidence are kept on
 the machine, outside Git tracking.

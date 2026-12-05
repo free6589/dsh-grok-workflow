@@ -130,7 +130,7 @@ export declare const CHECKPOINT_WIRING_LIMITS: {
     /**
      * Files the synchronous status reader parses per call, newest mtime first.
      *
-     * `/grok status` identifies the newest window by statting directory entries, then
+     * `/workflow status` identifies the newest window by statting directory entries, then
      * parses only that bounded window rather than walking a long history; the newest
      * run is the one being asked about, and an older file outside the window is not a
      * status answer worth stalling a command for.
@@ -167,7 +167,7 @@ export declare function checkpointFile(runId: string, options?: CheckpointDirect
 /**
  * Read the freshest readable checkpoint synchronously.
  *
- * `/grok status` is a command handler: it settles a string in the same tick, so it
+ * `/workflow status` is a command handler: it settles a string in the same tick, so it
  * cannot await the async reader. The read is the same file, the same schema check
  * and the same integrity check the async path uses, just synchronous. Directory
  * entries are statted to establish true mtime order, but only the bounded newest
@@ -224,7 +224,7 @@ export interface ResumeOptions {
  * below scans the run's checkpoint directory, and `runWorkflow` carries a `resume`
  * decision's `seed` as the run's carry-over context). The visible entry is
  * `runWorkflow` — every shipped path (the tool, the gate, a loop round) runs
- * through it, so it covers `/grok` too.
+ * through it, so it covers `/workflow` too.
  */
 export declare const RESUME_DECISION_WIRING: {
     readonly wired: true;
@@ -240,10 +240,10 @@ export declare const RESUME_DECISION_WIRING: {
  * verified rows in the file say which work is already done. `wait` is the honest
  * answer for a `running` checkpoint that may still be owned by a live process.
  *
- * Scope: this reads a *run* checkpoint (`grok-workflow.checkpoint/v1`, written by
+ * Scope: this reads a *run* checkpoint (`dsh-workflow.checkpoint/v1`, written by
  * this module) and answers "should a host re-drive this run?". It is not the
  * restore policy in `src/resume/policy.ts`, which consumes a
- * `grok-workflow.resume-checkpoint` and decides task by task what may be retained
+ * `dsh-workflow.resume-checkpoint` and decides task by task what may be retained
  * verbatim; the two answer different questions over different artifacts.
  *
  * Wiring state: `runWorkflow` in `src/run.ts` calls

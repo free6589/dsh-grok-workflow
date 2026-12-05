@@ -146,7 +146,7 @@ function noticeTexts(session_: Session): string[] {
 }
 
 const MANAGEMENT_STACK = [
-  'Error: dsh-grok-workflow disposer',
+  'Error: dsh-workflow disposer',
   '    at disposer (/profile/node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js:412:21)',
   '    at Context.#dispose (/node_modules/@deepseek-ai/cordis/lib/index.js:900:11)',
 ].join('\n')
@@ -258,7 +258,7 @@ describe('the unload notice (P0-2, damage-based)', () => {
 
     const texts = noticeTexts(only)
     expect(texts).toHaveLength(1)
-    expect(texts[0]).toContain('[grok-workflow]')
+    expect(texts[0]).toContain('[dsh-workflow]')
     expect(texts[0]).toContain('2 workflow runs')
     expect(texts[0]).toContain('unloaded inside a running process')
     expect(texts[0]).toContain('the host does not disclose which')

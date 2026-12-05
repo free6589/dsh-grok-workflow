@@ -3,7 +3,7 @@
  *
  * The operator's complaint (2026-11-29, requirement §9) is that the switch used to be
  * decoration: turning it on changed nothing the model could see, so a session still had to
- * name `grok_workflow` out loud before multi-step work went through the plugin. The fix is
+ * name `dsh_workflow` out loud before multi-step work went through the plugin. The fix is
  * one fixed rule block the model reads on every request for as long as the switch is on.
  * Turning the switch off removes the rule; the tool is then used only when the user names it.
  *
@@ -40,7 +40,7 @@
  * the prompt the deployment would have had without this feature, and a section that
  * renders to nothing is dropped before it reaches a request.
  *
- * @module dsh-grok-workflow/house-rules
+ * @module dsh-workflow/house-rules
  */
 import type { Session } from '@deepseek-ai/dsh-session';
 import type { ResolvedConfig } from './types.js';
@@ -48,7 +48,7 @@ import type { NamingLanguage } from './naming.js';
 /** Language of the rule block: one of the two languages this plugin ships copy for. */
 export type HouseRuleLang = NamingLanguage;
 /** Section name of the rule in the assembled system prompt. */
-export declare const HOUSE_RULE_SECTION = "grok-workflow:house-rules";
+export declare const HOUSE_RULE_SECTION = "dsh-workflow:house-rules";
 /**
  * The fixed rule block, Chinese.
  *
@@ -68,7 +68,7 @@ export declare function houseRuleText(toolName: string, lang: HouseRuleLang): st
  * Whether this session carries the house rules.
  *
  * Only the session's **own** toggle record counts — not the deployment default. The
- * composer switch and `/grok status` already report a session with no record as "not set
+ * composer switch and `/workflow status` already report a session with no record as "not set
  * yet", and the house rules must agree with the switch the user is looking at: a default
  * that says "on" must not silently attach a rule the pill denies. An unreadable session
  * answers false rather than guessing, because injecting a rule into a conversation that

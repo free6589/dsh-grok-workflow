@@ -41,7 +41,7 @@
  */
 import type { RoleName } from '../types.js';
 /** Schema version written into every checkpoint and checked on read. */
-export declare const CHECKPOINT_VERSION = "grok-workflow.checkpoint/v1";
+export declare const CHECKPOINT_VERSION = "dsh-workflow.checkpoint/v1";
 /**
  * Hard ceilings for checkpoint fields. They bound the file so a noisy run
  * cannot grow a checkpoint without limit, and the reader refuses anything

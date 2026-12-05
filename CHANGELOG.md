@@ -39,19 +39,19 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   「模式服务没有回应：no live session <id>」 — a Chinese template around the Host's English diagnostic. Each case now has its own
   sentence in the reader's language, and the id stays in the Host log. The route separates a missing `sessionId` from a session that
   is not live, and the composer picks copy by that code instead of pasting the Host's message into a Chinese line.
-- **`/grok status` 不再印出本机的绝对路径 / `/grok status` no longer prints this machine's absolute path** —
+- **`/workflow status` 不再印出本机的绝对路径 / `/workflow status` no longer prints this machine's absolute path** —
   状态答案里那个「可以接着跑」的文件，以前写的是完整路径（`/home/…`），等于把你的账号名和目录结构一起说出去，
   而这条答案又常被贴进反馈里。现在家目录写成 `~`，家目录以外的位置只留文件名，文件叫什么、能接着跑，都还看得见。
   / The resumable file in the status answer used to be printed as its full path, which handed out the account name and the
   directory layout in an answer that gets pasted into reports. It now reads `~` under home and only the file name anywhere else;
   the file, and the fact that the run can be resumed, are still visible.
-- **还没开新会话时敲 `/grok` 也会得到一句人话 / `/grok` before a session exists now answers in plain words** —
-  落地页还没有会话，`/grok on` 以前只回一句「会话存不下插件记录」这种读者没法照着做的原因；现在直接说还没有会话、
-  先发一句话再敲，并说清它要的是 on 还是 off。`/grok status` 同理：以前在没有会话时会去扫全局存档，
+- **还没开新会话时敲 `/workflow` 也会得到一句人话 / `/workflow` before a session exists now answers in plain words** —
+  落地页还没有会话，`/workflow on` 以前只回一句「会话存不下插件记录」这种读者没法照着做的原因；现在直接说还没有会话、
+  先发一句话再敲，并说清它要的是 on 还是 off。`/workflow status` 同理：以前在没有会话时会去扫全局存档，
   可能报出**别的会话**那一轮（还带着它的路径）；现在只说没有会话可报。
-  / On the landing page there is no session yet, and `/grok on` used to answer with a reason the reader cannot act on ("the
+  / On the landing page there is no session yet, and `/workflow on` used to answer with a reason the reader cannot act on ("the
   session cannot persist plugin records"). It now says there is no session yet, to send a message first, and which direction it
-  was asked for. `/grok status` likewise: with no session it used to scan the global checkpoint directory and could report
+  was asked for. `/workflow status` likewise: with no session it used to scan the global checkpoint directory and could report
   **another session's** run (with its path); it now says there is no session to report.
 - **家规不再写进你的原话 / The house rules no longer go inside your own message** —
   开关打开后，那九行家规以前是接在你发的那句话后面一起交给模型的，所以你自己的提问在存档和会话记录里也带着它。
@@ -202,7 +202,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   / The primary tool now answers a background admission with an immediate receipt, but its renderer still expected a full
   workflow report and crashed on fields the receipt does not have. The receipt now renders as a run status; a run that
   settles without a report shows a safe fallback, and a validated report still renders when the view carries one.
-- **/grok status 不再看错检查点 / /grok status no longer reads the wrong checkpoint** —
+- **/workflow status 不再看错检查点 / /workflow status no longer reads the wrong checkpoint** —
   状态读法以前先按目录顺序切出前 24 条再按修改时间排，新写的检查点可能刚好被切在外面，于是报出旧状态；
   会话过滤时还可能接受没有会话号的旧检查点，把别的会话的状态算进当前会话；两个运行同时写时，
   状态行还可能把运行 A 的检查点配到运行 B 的名字和任务上。现在检查点查找按最新修改时间扫描，
@@ -337,14 +337,14 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   failed "external subagent" row. The bridge now holds unknown children while an engine spawn is in flight; genuinely
   foreign subagents still get their row.
 
-- **grok_workflow 只后台跑：调用立刻返回运行号，跑完用 grok_workflow_status 取结果 / grok_workflow now runs only in the background** —
+- **dsh_workflow 只后台跑：调用立刻返回运行号，跑完用 dsh_workflow_status 取结果 / dsh_workflow now runs only in the background** —
   以前调一次要把整轮跑完（实测 12 分半），会话被占住没法说话。现在调用立刻返回一个运行号（`wfg-…`），
-  活儿在插件自己的后台继续跑，主会话马上空闲；进度页照常实时显示。跑完用新工具 `grok_workflow_status`
+  活儿在插件自己的后台继续跑，主会话马上空闲；进度页照常实时显示。跑完用新工具 `dsh_workflow_status`
   （带运行号；可选用 `wait_ms` 等一会儿）读状态与报告。取消只跟插件走：卸载/停用会取消活跃后台运行并清掉记录，
   不再有前台/后台两种模式。
   / A call used to own the whole run (12½ minutes measured) and kept the conversation busy. It now returns a run id
   (`wfg-…`) immediately; the work continues in the plugin's own background, the conversation is free, and the progress
-  panel stays live. Read the state and report afterwards with the new `grok_workflow_status` tool (pass the run id; an
+  panel stays live. Read the state and report afterwards with the new `dsh_workflow_status` tool (pass the run id; an
   optional `wait_ms` waits a bounded time). Cancellation follows the plugin only: unloading it cancels the live runs and
   drops their records. There is no foreground mode any more.
 
@@ -458,7 +458,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 ### Changed / 变化
 
 - **Progress event whitelist grows from 9 to 10 (plan-announce) / 进度事件白名单由 9 项增至 10 项** —
-  `PROGRESS_EVENT_TYPES` gains `plugin:grok-workflow/progress/plan-announce`
+  `PROGRESS_EVENT_TYPES` gains `plugin:dsh-workflow/progress/plan-announce`
   (typed side, client mirror, and the two frozen pin lists). Requires explicit
   sign-off; the two freeze specs go red until their pin lists are extended.
   / 白名单新增计划宣布事件（类型侧、客户端镜像、两处冻结钉子同步加一项），
@@ -500,13 +500,13 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 ### Fixed / 修复
 
 - **Progress records travel on the plugin channel, sessions reopen / 进度记录走插件通道，会话重开不再中毒** —
-  The nine progress and Guardian facts now move as `plugin:grok-workflow/progress/*` plugin records
+  The nine progress and Guardian facts now move as `plugin:dsh-workflow/progress/*` plugin records
   (ignorable) instead of `tool-workflow/*` session events; the harness refuses a log with an
   unknown non-ignorable type, which poisoned two real sessions so they could not reopen.
   Readers accept both names, so old logs still fold and new runs never re-poison.
   **Upgrade note: nothing to migrate — no setting, stored format or default changed; only which channel
   a progress fact travels on.**
-  / 九条进度与 Guardian 事实改走 `plugin:grok-workflow/progress/*` 插件记录（可忽略），不再走 `tool-workflow/*`
+  / 九条进度与 Guardian 事实改走 `plugin:dsh-workflow/progress/*` 插件记录（可忽略），不再走 `tool-workflow/*`
   会话事件；宿主拒绝含未知不可忽略类型的日志，两份真实会话因此中毒打不开。读取器同时认旧名，
   旧日志照常折叠，新运行不再中毒。
   **升级须知：不用迁移任何东西——没有设置、存储格式或默认值变化；变的只是进度事实走哪条通道。**
@@ -920,7 +920,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 - **Saying "form a team" now comes with a hard instruction on that turn — and that is all it does / 你说「开团」时，那一轮会多一句硬指令——仅此而已** —
   When a message asks for a team — Chinese `开团` / `组队` / `分工`, or English `form a team` / `split the work` / `delegate`
-  (whole words; `delegated` does not match) — and grok mode is on, one fixed instruction is appended to the user message
+  (whole words; `delegated` does not match) — and workflow mode is on, one fixed instruction is appended to the user message
   handed to the model. Your own words are untouched: it is the same message, with one extra block at its end.
   **It does show in the UI.** The instruction is part of the message the model is handed, so it appears in the transcript
   and inside the message bubble (the sidebar title is truncated). An earlier draft of this note promised "nothing extra in
@@ -929,17 +929,17 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   rounds showed the old refusal ended turns with no answer at all, so that half was deleted rather than retuned.
   **And nothing enforces the split**, because the plugin never gets told that a turn ended: the instruction is a lever,
   not a rule.
-  At most one instruction per matched message, `/grok off` disables it, and `forceTeamRouting` (default on) is the switch.
+  At most one instruction per matched message, `/workflow off` disables it, and `forceTeamRouting` (default on) is the switch.
   **Upgrade note: nothing to prepare — it is on by default, and no existing key, default or stored record changes.**
   / 当一句话是在要团队——中文 `开团` / `组队` / `分工`，或英文 `form a team` / `split the work` / `delegate`（整词命中，
-  `delegated` 不算）——并且 grok 模式开着时，插件会往交给模型的那条用户消息尾部追加一句固定硬指令。
+  `delegated` 不算）——并且 workflow 模式开着时，插件会往交给模型的那条用户消息尾部追加一句固定硬指令。
   你写的字原样保留：还是同一条消息，只是末尾多一个文本块。
   **界面上是看得见的。** 这句指令属于交给模型的那条消息，所以它会出现在记录里，也会出现在消息气泡里（侧栏标题会被截断）。
   这份说明早先写过「界面上不会多出任何东西」，真机实测是错的，不再这么写。
   **模型如果无视它，这一轮就照常作答——不拒绝，也不会出现没有答案的一轮。** 这个版本里没有闸：真机几轮测下来，
   原来那半会把回合终止成「没有答案」，所以那半是删掉的，不是调软的。
   **而且没有任何东西强制执行拆活**，因为插件根本收不到「这一轮结束」的消息：这句指令是一根杠杆，不是一条规则。
-  每条命中的消息最多一句指令，`/grok off` 会关掉它，开关是 `forceTeamRouting`（默认开）。
+  每条命中的消息最多一句指令，`/workflow off` 会关掉它，开关是 `forceTeamRouting`（默认开）。
   **升级须知：不用准备任何东西——它默认开启，而且现有的键、默认值与已存记录都不变。**
 
 ### Upgrade note / 升级须知
@@ -949,12 +949,12 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   stored record changes: there is nothing to add, delete or reconfigure before upgrading, and no migration step. A profile
   that already runs 0.13.48 gets the feature the moment it loads this version, with no config edit — a message that asks
   for a team carries the instruction from the first turn after the upgrade — which helps only if the model obeys it, and
-  nothing forces that. If you want the old behaviour back, turn the switch off or use `/grok off`; either way nothing you
+  nothing forces that. If you want the old behaviour back, turn the switch off or use `/workflow off`; either way nothing you
   had stored is rewritten.
   / 这个版本只多了一个路由开关 `forceTeamRouting`，而且是**默认开**。没有任何键、设置、默认值或已经存下来的记录发生变化：
   升级前没有东西要加、要删、要重配，也没有迁移步骤。已经在跑 0.13.48 的档案，装载这个版本的那一刻就有了新功能，不用改任何配置——
   升级之后第一句要团队的话就会带上那句指令——但它只在模型听话时有用，没有任何东西强制模型照做。如果你想回到旧行为，
-  把这个开关关掉，或者用 `/grok off` 关掉它；两种做法都不会改写你已经存下的任何东西。
+  把这个开关关掉，或者用 `/workflow off` 关掉它；两种做法都不会改写你已经存下的任何东西。
 
 ## [0.13.48] - 2026-11-26
 
@@ -1108,20 +1108,20 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 ### Fixed / 修复
 
 - **A message typed while a run is working now joins that run / 跑中发出的那句话现在真的会并进正在跑的计划** —
-  Until now the channel was open and nobody could reach it: `grok_workflow` occupies the turn that calls it, so the next message in
-  that conversation waited for the turn to end, and `grok_steer` therefore always answered "this block has no workflow running".
+  Until now the channel was open and nobody could reach it: `dsh_workflow` occupies the turn that calls it, so the next message in
+  that conversation waited for the turn to end, and `dsh_steer` therefore always answered "this block has no workflow running".
   The plugin now reads the Host's own inbox event — every message that enters a live conversation is announced the moment it is
   spliced in, which is *while* the tool call is still running — and queues the text for the working run in that conversation. The
-  boundary planner then receives it with `grok_replan_intents` and merges it into the waves that have not run yet, so settled work
+  boundary planner then receives it with `workflow_replan_intents` and merges it into the waves that have not run yet, so settled work
   is not redone. Only a person's own prompt counts: scheduled beats, card answers, injected context, child-agent prompts and
   anything this build does not recognise are ignored, and a conversation with no run working in it ignores the message completely.
   **A merged message is still an ordinary message**: it stays in the conversation and is answered on its own round as well, so the
   user sees both the plan absorbing the demand and a reply to it. Nothing else changed: the `replan` switch still decides whether a
   channel exists at all, the queue is bounded as before, and a demand that arrives after the last boundary is counted in the log.
   **Upgrade note: nothing to prepare — no key, schema, default or stored record changed.**
-  / 以前通道是开着的，却没有人够得着它：`grok_workflow` 占着发起它的那一轮，所以同一段对话里的下一条消息要等这一轮结束，
-  `grok_steer` 也就总回答「这一块现在没有在跑的 workflow」。现在插件读宿主自己的收信箱事件——任何一条进入活对话的消息在被放进去的那一刻
-  就会宣布，而那一刻工具调用还跑着——并把正文排进这段对话里正在跑的那一轮。波边界那个规划子代理随后用 `grok_replan_intents` 取走它，
+  / 以前通道是开着的，却没有人够得着它：`dsh_workflow` 占着发起它的那一轮，所以同一段对话里的下一条消息要等这一轮结束，
+  `dsh_steer` 也就总回答「这一块现在没有在跑的 workflow」。现在插件读宿主自己的收信箱事件——任何一条进入活对话的消息在被放进去的那一刻
+  就会宣布，而那一刻工具调用还跑着——并把正文排进这段对话里正在跑的那一轮。波边界那个规划子代理随后用 `workflow_replan_intents` 取走它，
   并进还没跑的波次，已验证的成果不重做。只有真人自己的一句话算数：定时心跳、卡片答复、注入的上下文、子代理的提示词，以及这个版本不认识的
   任何来源，一律不理；这段对话里没有在跑的东西，消息就完全不理。**并进去的那句话仍然是一条普通消息**：它留在对话里，还会另有自己的一轮回复，
   所以用户既看到计划把它吸收进去、也看到对它的回答。其余没变：`replan` 开关仍然决定有没有通道，队列上限照旧，
@@ -1134,18 +1134,18 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 - **A demand sent while a run is working reaches that run again / 跑中插话又能送进正在跑的那一轮** —
   Every run now opens its own live channel when it starts: the conversation it belongs to is what a mid-run demand is looked up by,
   the boundary planner child is handed the run's token, and the queue is closed when the run settles, so a message can never be
-  promised a channel that belongs to a run that already ended. A demand queued with `grok_steer` while the run works is merged into
+  promised a channel that belongs to a run that already ended. A demand queued with `dsh_steer` while the run works is merged into
   the remaining plan at the next wave boundary — settled work is not redone — and a demand that arrives after the last boundary is
-  counted in the log instead of vanishing. Since 0.13.35 nothing opened that queue, so `grok_steer` always answered "this block has
+  counted in the log instead of vanishing. Since 0.13.35 nothing opened that queue, so `dsh_steer` always answered "this block has
   no workflow running" and a mid-run demand could not be merged at all. The `replan` switch still decides whether a channel exists:
   off means every message is its own round, exactly as before, and a run that is given no conversation has no channel.
   **Upgrade note: nothing to prepare — no key, schema, default or stored record changed.** The one thing a reader should expect is
   the cost the switch always described: a run with several waves spends one planner-route call per boundary (at most four per run),
   because "nothing was queued" is only knowable by asking.
   / 现在每一轮跑起来时都会给自己开一条活通道：跑中插话按「哪个会话」找到它，波边界那个规划子代理会拿到这一轮的口令，
-  运行结束时队列随之关闭，所以一条消息不会被许诺一条已经结束的运行还开着的通道。跑中经 `grok_steer` 排进来的要求，
+  运行结束时队列随之关闭，所以一条消息不会被许诺一条已经结束的运行还开着的通道。跑中经 `dsh_steer` 排进来的要求，
   会在下个波边界并进还没跑的计划——已验证的成果不重做；最后一道边界之后才到的要求会在日志里记个数，不会凭空消失。
-  从 0.13.35 起没有任何东西开过这个队列，所以 `grok_steer` 总是回答「这一块现在没有在跑的 workflow」，跑中的要求根本并不进来。
+  从 0.13.35 起没有任何东西开过这个队列，所以 `dsh_steer` 总是回答「这一块现在没有在跑的 workflow」，跑中的要求根本并不进来。
   `replan` 开关仍然决定有没有通道：关掉就是每条消息另起一轮、与以前一致；没有告诉它会话的运行也不开通道。
   **升级须知：不用准备任何东西——没有键、schema、默认值或已存记录变化。** 该预期的一件事是这颗开关一直写着的代价：
   多波的运行每道边界花一次规划路由调用（一轮最多四次），因为「队列是不是空的」只有问了才知道。
@@ -1267,12 +1267,12 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 ### Upgrade note / 升级须知
 
 - **Nothing to prepare this time — upgrade whenever you like / 这次升级前不用准备任何东西，想升就升** —
-  If your profile's patch file still carries a `mode:` line or a `legacyGate:` line under the `grok-workflow` entry, that is now
+  If your profile's patch file still carries a `mode:` line or a `legacyGate:` line under the `dsh-workflow` entry, that is now
   fine: the row activates normally, both lines are ignored, and the plugin names each leftover key once in its load log and
   once in a short yellow notice on its settings page (Settings → Workflow), so you know exactly which line to delete. Delete it when convenient, or don't — nothing breaks and
   nothing is lost either way. (Before this version those two leftovers refused the row, which is why the previous note asked you
   to delete them first.) If neither line is present, there is nothing to do either.
-  / 如果你的档案补丁文件里，`grok-workflow` 那一行下面还写着 `mode:` 或 `legacyGate:`，现在没关系了：这一行会正常激活，两行都被
+  / 如果你的档案补丁文件里，`dsh-workflow` 那一行下面还写着 `mode:` 或 `legacyGate:`，现在没关系了：这一行会正常激活，两行都被
   忽略，插件会在载入日志里说一次、在设置页（设置 → Workflow）上一条黄色提示里点名是哪一行，所以你知道该删哪个。方便时删掉就行，不删也可以——不会坏，
   也不会丢东西。（在这个版本之前，这两行会让那一行拒绝激活，所以上一条升级须知才让你先删掉。）如果这两行本来就没有，同样什么都不用做。
 
@@ -1280,29 +1280,29 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ### Fixed / 修复
 
-- **A session that never ran `/grok` no longer shows the switch as on / 没打过 `/grok` 的新会话，开关不再显示「开」** —
-  The route folds your configured default into what it answers for a session with no record, but the block intake reads the session's own record, so that session showed a green "On" and refused every block with `mode-off`. The switch now says `Not on · not set yet` in that state, with an unlit pill and a hollow lamp, and one click turns the session on for real (it writes `enabled: true`). The route, `/grok status` and the settings page still answer the effective value — the two are meant to differ, see D-154.
-  / 对于没有任何记录的会话，路由会把你配置的默认值折进答复里，但接单台只认会话自己的记录，于是那种会话的开关显示绿色「开」、接单却全被拒成 `mode-off`。现在这种状态下开关显示「未开 · 还没设过」、灰胶囊、空心指示灯，点一下才真正打开（写的是 `enabled: true`）。路由、`/grok status` 和设置页照旧报有效值——两边本来就该不一样，见 D-154。
+- **A session that never ran `/workflow` no longer shows the switch as on / 没打过 `/workflow` 的新会话，开关不再显示「开」** —
+  The route folds your configured default into what it answers for a session with no record, but the block intake reads the session's own record, so that session showed a green "On" and refused every block with `mode-off`. The switch now says `Not on · not set yet` in that state, with an unlit pill and a hollow lamp, and one click turns the session on for real (it writes `enabled: true`). The route, `/workflow status` and the settings page still answer the effective value — the two are meant to differ, see D-154.
+  / 对于没有任何记录的会话，路由会把你配置的默认值折进答复里，但接单台只认会话自己的记录，于是那种会话的开关显示绿色「开」、接单却全被拒成 `mode-off`。现在这种状态下开关显示「未开 · 还没设过」、灰胶囊、空心指示灯，点一下才真正打开（写的是 `enabled: true`）。路由、`/workflow status` 和设置页照旧报有效值——两边本来就该不一样，见 D-154。
 - **The rate-limit (429) switch finally has a control on the settings page / 设置页里那个限流（429）开关终于有控件了** — `switchOnRateLimit` was the one declared field out of fourteen that had a label, a hint and a schema entry in both languages and no control at all: you could read that it existed and still not change it. It now has a real row in the "Who does what" card, right after the guardian and before the five role chains: a switch, its on/off state word, and the hint underneath. The default is still on and nothing about the behaviour changed — a 429 still advances the chain and switching it off still leaves the 429 on its route for the task retry. No schema change, no new copy keys, no change to the defaults.
   / `switchOnRateLimit` 曾是 14 个声明字段里唯一一个「中英都有 label 和提示、schema 里也有、页面上就是没有控件」的字段：读者能看到它存在，却改不了它。现在它在「谁来干」那张卡里有了一行真的控件，位置在守卫之后、五条角色链之前：一个开关、它的开/关状态词，下面一行提示。默认值仍然是开，行为一个字没改——限流（429）仍然换到链上的下一个模型，关掉之后 429 仍然留在原路由交给任务重试。不改 schema、不加文案键、不动默认值。
-- **`/grok on` now says what it really does / `/grok on` 现在说的是实话** — The command used to answer that every message would run the full plan→execute→verify workflow, which nothing has done since `0.13.35`. It now says the truth in two short sentences: turning it on lets the model commission reviewed blocks of work in that session, and messages themselves are not turned into a workflow. The off answer, the stored record and the intake's own admission rule are unchanged.
-  / 以前 `/grok on` 会回答「每条消息现在都跑完整的 plan→execute→verify 工作流」，而从 `0.13.35` 起没有任何东西会这么做。现在它用两句短话说实话：打开之后，这个会话里模型可以把工作拆成可复核的块来下单；消息本身不会被变成一次工作流。关闭时的回答、存下来的记录，以及接单台自己的准入规则都没有改。
-- **The settings page and both READMEs now say what the switch really does / 设置页与两个 README 现在说的是实话** — The first group on the settings page was titled "Master switch" with the field "Work hard by default", and the status line promised "the workflow tool is available" — none of which has been true since `0.13.35`. The group is now "Session default", the field "Default before /grok", and the status line says what a session with no `/grok` record reports, adding that opening a reviewed block still needs that session to run `/grok` itself. The `/grok on` receipt gained the same missing premise: the intake's tools only exist while the block intake is switched on. Both READMEs drop the deleted `auto`/`full` mode selector and describe the five groups the page really renders, including the one-line hints on the two budget fields and the upgrade card at the bottom.
-  / 设置页第 1 组以前叫「总开关」，字段叫「默认下大力气」，状态行写着「工作流工具可用」——从 `0.13.35` 起这些都不再成立。现在这组叫「会话默认」，字段叫「没打 `/grok` 时的默认」，状态行说的是「还没打过 `/grok` 的会话报什么」，并补上那句缺了的前提：要在这个会话里开可复核的块，还得这个会话自己打一句 `/grok`。`/grok on` 的回执也补上了同一个前提：接单台的工具只在它打开时才存在。两个 README 删掉了早就删除的 `auto`/`full` 模式选择器，改成页面真正渲染的五组，包括两个预算字段各自的一行说明和最底下那张升级卡片。
+- **`/workflow on` now says what it really does / `/workflow on` 现在说的是实话** — The command used to answer that every message would run the full plan→execute→verify workflow, which nothing has done since `0.13.35`. It now says the truth in two short sentences: turning it on lets the model commission reviewed blocks of work in that session, and messages themselves are not turned into a workflow. The off answer, the stored record and the intake's own admission rule are unchanged.
+  / 以前 `/workflow on` 会回答「每条消息现在都跑完整的 plan→execute→verify 工作流」，而从 `0.13.35` 起没有任何东西会这么做。现在它用两句短话说实话：打开之后，这个会话里模型可以把工作拆成可复核的块来下单；消息本身不会被变成一次工作流。关闭时的回答、存下来的记录，以及接单台自己的准入规则都没有改。
+- **The settings page and both READMEs now say what the switch really does / 设置页与两个 README 现在说的是实话** — The first group on the settings page was titled "Master switch" with the field "Work hard by default", and the status line promised "the workflow tool is available" — none of which has been true since `0.13.35`. The group is now "Session default", the field "Default before /workflow", and the status line says what a session with no `/workflow` record reports, adding that opening a reviewed block still needs that session to run `/workflow` itself. The `/workflow on` receipt gained the same missing premise: the intake's tools only exist while the block intake is switched on. Both READMEs drop the deleted `auto`/`full` mode selector and describe the five groups the page really renders, including the one-line hints on the two budget fields and the upgrade card at the bottom.
+  / 设置页第 1 组以前叫「总开关」，字段叫「默认下大力气」，状态行写着「工作流工具可用」——从 `0.13.35` 起这些都不再成立。现在这组叫「会话默认」，字段叫「没打 `/workflow` 时的默认」，状态行说的是「还没打过 `/workflow` 的会话报什么」，并补上那句缺了的前提：要在这个会话里开可复核的块，还得这个会话自己打一句 `/workflow`。`/workflow on` 的回执也补上了同一个前提：接单台的工具只在它打开时才存在。两个 README 删掉了早就删除的 `auto`/`full` 模式选择器，改成页面真正渲染的五组，包括两个预算字段各自的一行说明和最底下那张升级卡片。
 
 ### Upgrade note / 升级须知
 
 - **Delete the leftover `mode:` and `legacyGate:` lines from your profile before you upgrade / 升级前先把档案里 `mode:` 与 `legacyGate:` 那两行都删掉** —
-  If your profile's patch file still carries a `mode:` line or a `legacyGate:` line under the `grok-workflow` entry, the plugin will refuse to
+  If your profile's patch file still carries a `mode:` line or a `legacyGate:` line under the `dsh-workflow` entry, the plugin will refuse to
   activate that row after the upgrade and the workflow simply disappears from the interface. Either line on its own is enough to do it, so
   deleting only one of them still leaves the row refusing to activate. Nothing is lost — your settings and records are untouched — but you have
   to restart with both lines gone for the plugin to come back. So: **before** upgrading, open `<your profile directory>/cordis.patch.yml`, find
-  the `grok-workflow` entry, delete the leftover `mode:` line **and** the leftover `legacyGate:` line beneath it, save, then upgrade. Both keys
+  the `dsh-workflow` entry, delete the leftover `mode:` line **and** the leftover `legacyGate:` line beneath it, save, then upgrade. Both keys
   were removed together with the old front desk, so a stored value is rejected as an unknown key. If neither line is present in your file, there
   is nothing to do. We have not edited anybody's profile for you.
-  / 如果你的档案补丁文件里，`grok-workflow` 那一行下面还写着 `mode:` 或 `legacyGate:`，升级之后这一行会**拒绝激活**，症状就是工作流从界面上消失。
+  / 如果你的档案补丁文件里，`dsh-workflow` 那一行下面还写着 `mode:` 或 `legacyGate:`，升级之后这一行会**拒绝激活**，症状就是工作流从界面上消失。
   这两个键留下任何一个都会这样，只删掉其中一个，那一行仍然拒绝激活；什么都没丢——设置和记录都还在——但必须把两行都删掉再起，插件才会回来。
-  做法：**升级之前**打开 `<你的档案目录>/cordis.patch.yml`，找到 `grok-workflow` 那一行，把它下面写着 `mode:` 的那一行**整行删掉**，
+  做法：**升级之前**打开 `<你的档案目录>/cordis.patch.yml`，找到 `dsh-workflow` 那一行，把它下面写着 `mode:` 的那一行**整行删掉**，
   再把写着 `legacyGate:` 的那一行也**整行删掉**，保存，然后升级。这两个键在 0.13.35 就随旧前台一起删了，存着值会被当未知键拒绝。
   如果你的文件里这两行都没有，什么都不用做。我们**没有**替你改过任何档案。
 
@@ -1310,29 +1310,29 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ### Fixed / 修复
 
-- **Turning the workflow off by typing `/grok off` now moves the switch at the bottom of the message box by itself / 打字关掉工作流，对话框底部那个开关现在会自己跟着变** —
+- **Turning the workflow off by typing `/workflow off` now moves the switch at the bottom of the message box by itself / 打字关掉工作流，对话框底部那个开关现在会自己跟着变** —
   The command was always writing the truth: it really did turn the workflow off for that session. What lagged was the screen. The switch had read the
-  session once when the page loaded and never looked again, so after `/grok off` it kept saying on until you reloaded the page or clicked it. Now it is
+  session once when the page loaded and never looked again, so after `/workflow off` it kept saying on until you reloaded the page or clicked it. Now it is
   told when the session's record is written and asks once more, so it flips in about half a second — no reload, no click, and nothing running on a
-  timer in the background. `/grok on` behaves the same way. If that second read fails, the switch keeps the state it was already showing instead of
+  timer in the background. `/workflow on` behaves the same way. If that second read fails, the switch keeps the state it was already showing instead of
   reporting an error you did nothing to cause.
-  / 以前用 `/grok off` 关掉工作流，记录其实一直写对了——工作流真的关了，慢的是屏幕。那个开关只在页面加载时读了一次会话，之后不再看，所以打完
-  `/grok off` 它还写着「开」，得刷新页面或者点它一下才对。现在只要这条记录被写入，按钮就会被告知，并自己再问一次，半秒左右就跟着变：不用刷新、
-  不用点，后台也没有任何东西在定时跑。`/grok on` 同理。万一这次重读失败，开关保持它已经显示的状态，不会弹出一条你没做错什么却要看的错误。
+  / 以前用 `/workflow off` 关掉工作流，记录其实一直写对了——工作流真的关了，慢的是屏幕。那个开关只在页面加载时读了一次会话，之后不再看，所以打完
+  `/workflow off` 它还写着「开」，得刷新页面或者点它一下才对。现在只要这条记录被写入，按钮就会被告知，并自己再问一次，半秒左右就跟着变：不用刷新、
+  不用点，后台也没有任何东西在定时跑。`/workflow on` 同理。万一这次重读失败，开关保持它已经显示的状态，不会弹出一条你没做错什么却要看的错误。
 
 ### Upgrade note / 升级须知
 
 - **Delete the leftover `mode:` and `legacyGate:` lines from your profile before you upgrade / 升级前先把档案里 `mode:` 与 `legacyGate:` 那两行都删掉** —
-  If your profile's patch file still carries a `mode:` line or a `legacyGate:` line under the `grok-workflow` entry, the plugin will refuse to
+  If your profile's patch file still carries a `mode:` line or a `legacyGate:` line under the `dsh-workflow` entry, the plugin will refuse to
   activate that row after the upgrade and the workflow simply disappears from the interface. Either line on its own is enough to do it, so
   deleting only one of them still leaves the row refusing to activate. Nothing is lost — your settings and records are untouched — but you have
   to restart with both lines gone for the plugin to come back. So: **before** upgrading, open `<your profile directory>/cordis.patch.yml`, find
-  the `grok-workflow` entry, delete the leftover `mode:` line **and** the leftover `legacyGate:` line beneath it, save, then upgrade. Both keys
+  the `dsh-workflow` entry, delete the leftover `mode:` line **and** the leftover `legacyGate:` line beneath it, save, then upgrade. Both keys
   were removed together with the old front desk, so a stored value is rejected as an unknown key. If neither line is present in your file, there
   is nothing to do. We have not edited anybody's profile for you.
-  / 如果你的档案补丁文件里，`grok-workflow` 那一行下面还写着 `mode:` 或 `legacyGate:`，升级之后这一行会**拒绝激活**，症状就是工作流从界面上消失。
+  / 如果你的档案补丁文件里，`dsh-workflow` 那一行下面还写着 `mode:` 或 `legacyGate:`，升级之后这一行会**拒绝激活**，症状就是工作流从界面上消失。
   这两个键留下任何一个都会这样，只删掉其中一个，那一行仍然拒绝激活；什么都没丢——设置和记录都还在——但必须把两行都删掉再起，插件才会回来。
-  做法：**升级之前**打开 `<你的档案目录>/cordis.patch.yml`，找到 `grok-workflow` 那一行，把它下面写着 `mode:` 的那一行**整行删掉**，
+  做法：**升级之前**打开 `<你的档案目录>/cordis.patch.yml`，找到 `dsh-workflow` 那一行，把它下面写着 `mode:` 的那一行**整行删掉**，
   再把写着 `legacyGate:` 的那一行也**整行删掉**，保存，然后升级。这两个键在 0.13.35 就随旧前台一起删了，存着值会被当未知键拒绝。
   如果你的文件里这两行都没有，什么都不用做。我们**没有**替你改过任何档案。
 
@@ -1387,9 +1387,9 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   front-desk reply is inserted, and what you typed reaches the model word for word. The old front desk is gone, not merely switched off —
   no profile can bring it back. / 普通一句话直接到模型：中间不再插一条前台的转述，你打的字逐字到达模型。旧前台是删掉了，不是改成
   关着——没有档案能把它装回来。
-- **The block tools refuse a session that has not turned grok mode on / 没开 grok 模式的会话，块工具会拒绝** — Ordering a block in a
+- **The block tools refuse a session that has not turned workflow mode on / 没开 workflow 模式的会话，块工具会拒绝** — Ordering a block in a
   session that never turned the mode on is now refused, with the reason and the next step in the refusal itself, instead of going ahead.
-  Turn the mode on first. / 在没打开 grok 模式的会话里开块，现在会被拒绝，拒绝里就写着原因和下一步，而不是先干起来。
+  Turn the mode on first. / 在没打开 workflow 模式的会话里开块，现在会被拒绝，拒绝里就写着原因和下一步，而不是先干起来。
   先打开模式再开块。
 - **One listener owns the heartbeat brakes on every load / 每次载入都只有一个监听管刹车** — The listener that reviews the brakes and can
   stop a beat is installed even when the block intake is switched off, so a scheduled loop the brakes have stopped stays stopped instead of
@@ -1400,7 +1400,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 - **The old front desk is gone, together with the two keys that configured it — delete those keys before you upgrade, or the row will
   not activate / 旧前台连同配置它的两个键一起删掉了——升级前先把那两个键删掉，不然那一行不会激活** — **Before installing this version,
-  open every `cordis.patch.yml` you carry and delete the `mode:` line and the `legacyGate:` line from the `grok-workflow` entry.** A
+  open every `cordis.patch.yml` you carry and delete the `mode:` line and the `legacyGate:` line from the `dsh-workflow` entry.** A
   patch may carry only one of the two — many carry just `mode: triage`. If you do not, the plugin refuses to activate that row: it names
   the key it found (`removed configuration key "mode": it was removed in an earlier release and is no longer accepted; delete it from
   your patch`) and logs `1 entry did not activate`, so the symptom is "after upgrading, the workflow row did not activate" — the
@@ -1410,7 +1410,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   nineteen keys (sixteen on the settings page). The specs that covered the desk went with it — fourteen files, since their subject no
   longer exists — and what replaces them is a byte-level pin: a default load leaves eight message shapes untouched, including an
   over-long prompt, which is now handed on unchanged instead of being refused with a notice appended.
-  / **安装这个版本之前，把你手上的每一个 `cordis.patch.yml` 打开，删掉 `grok-workflow` 那一行下的 `mode:` 与 `legacyGate:`。**
+  / **安装这个版本之前，把你手上的每一个 `cordis.patch.yml` 打开，删掉 `dsh-workflow` 那一行下的 `mode:` 与 `legacyGate:`。**
   补丁里可能只有其中一个——很多只写了 `mode: triage`。不删的话，插件会拒绝激活那一行：它点名找到的那个键
   （`removed configuration key "mode": it was removed in an earlier release and is no longer accepted; delete it from your patch`），
   日志写 `1 entry did not activate`，症状就是「升级之后工作流那一行没激活」——看起来像工作流不见了。旧前台（以及它背后的分流、
@@ -1456,7 +1456,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   to three blocks. The split is shown to you first (titles, objectives, deliverables, acceptance items, write scopes,
   dependencies) and nothing is written until a user message repeats the approval word you were asked for; a start
   carrying a different split, or one whose approval word never appears in a message, is refused with the reason instead
-  of starting work. An approved split becomes a ledger row under `$DSH_HOME/taskboards/grok-workflow/` and every later
+  of starting work. An approved split becomes a ledger row under `$DSH_HOME/taskboards/dsh-workflow/` and every later
   change is a new appended version of the same row, never an edit — the file itself is the record of who accepted what,
   and when. Six tools drive it: order a block, claim one, hand one in, read one back, steer it, stop it. Handing a block
   in runs six deterministic checks first (every acceptance item answered by a task, real evidence text, declared
@@ -1468,7 +1468,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   listener is registered, so a profile that leaves it off keeps exactly the surface and the delivery decisions it had.
   / 默认关闭。打开 `blockIntake` 之后，一个任务可以按「一份你批准过的切分」下成最多三块。切分先给你看（标题、目标、
   交付物、验收条目、写范围、依赖），在你发出一条逐字包含确认词的消息之前什么都不写；提交时切分变了、或者确认词压根
-  没在消息里出现，都会被连原因一起拒掉，而不是先干起来。批准过的切分落成 `$DSH_HOME/taskboards/grok-workflow/`
+  没在消息里出现，都会被连原因一起拒掉，而不是先干起来。批准过的切分落成 `$DSH_HOME/taskboards/dsh-workflow/`
   下的一行账本，之后每次变化都是同一行的**新追加版本**、绝不就地改——文件本身就是「谁在什么时候批了什么」的记录。
   驱动它的是六个工具：出单、认领、交工、回读、改方向、停下。交工时先跑六条确定性检查（每条验收都有任务认领、证据
   是真文字、声明的产物确实在、写过的路径都在批准范围内、没有悬空依赖、交接正好四行），全过之后才问一位独立监工逐条
@@ -1520,8 +1520,8 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ### Changed / 变更
 
-- **`/grok on` no longer sends a greeting through the whole team / `/grok on` 不再让一句问候走整套团队** —
-  Turning `/grok on` used to mean every message paid for the whole plan → execute → verify run, so
+- **`/workflow on` no longer sends a greeting through the whole team / `/workflow on` 不再让一句问候走整套团队** —
+  Turning `/workflow on` used to mean every message paid for the whole plan → execute → verify run, so
   "今天天气怎么样？" or "你好呀" came back as a receipt saying the message had been accepted, with the
   actual words arriving later. Small talk and a single question now get an answer in the turn itself:
   small talk is answered outright and nothing is started, and one question is answered by a single cheap
@@ -1532,7 +1532,7 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 
 - **A real task is split out loud first and only runs once you agree / 真任务先把拆法报出来，你点头才开跑** —
-  With `/grok on`, a real task now comes back as the captain's split: what will be delivered,
+  With `/workflow on`, a real task now comes back as the captain's split: what will be delivered,
   item by item, plus what to reply if you want a different split. Nothing runs until you answer
   「确认」 or 「开干」; changing the split is just as good an answer, and until then the only thing spent
   is the split preview.
@@ -1552,10 +1552,10 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 
 - **A profile that runs the whole workflow for every message keeps doing exactly that / 部署级就设定「每条消息都跑完整流程」的配置完全不受影响** —
-  Only the `/grok on` switch is affected. A profile configured to run the full workflow for every message,
-  with no `/grok on` to turn it on or off, keeps its old behaviour exactly: every message still runs to
+  Only the `/workflow on` switch is affected. A profile configured to run the full workflow for every message,
+  with no `/workflow on` to turn it on or off, keeps its old behaviour exactly: every message still runs to
   completion inside its own turn.
-  / 受影响的只有 `/grok on` 这个开关。如果整个部署就被设定成「每条消息都跑完整流程」、没有 `/grok on` 可以开关，那行为
+  / 受影响的只有 `/workflow on` 这个开关。如果整个部署就被设定成「每条消息都跑完整流程」、没有 `/workflow on` 可以开关，那行为
   逐字节照旧：每条消息仍然在它自己那一回合里跑完。
 
 - **A repeated call now says which one it is: `规划（第1次）`, `汇总·第2稿`, and `（定稿）` on the draft that shipped /
@@ -1646,12 +1646,12 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 - **The task board's file location is now explicit and documented / 任务板的落盘位置变成显式且可查的** —
   `taskboardDir()`/`taskboardFile()` resolve the board directory as explicit `dir` →
-  `GROK_WORKFLOW_TASKBOARD_DIR` → `$DSH_HOME` (else `~/.dsh`) + `taskboards/grok-workflow`, the
+  `DSH_WORKFLOW_TASKBOARD_DIR` → `$DSH_HOME` (else `~/.dsh`) + `taskboards/dsh-workflow`, the
   same three-step rule the checkpoint recorder uses, and `store.jsonl` is the single file inside
   it. The architecture document now states the path, the row schema, the claim protocol and the
   crash-recovery rules in one place.
-  / `taskboardDir()`/`taskboardFile()` 按「调用方显式目录 → `GROK_WORKFLOW_TASKBOARD_DIR` →
-  `$DSH_HOME`（否则 `~/.dsh`）+ `taskboards/grok-workflow`」三级规则定位任务板目录，跟存档记录器同一套
+  / `taskboardDir()`/`taskboardFile()` 按「调用方显式目录 → `DSH_WORKFLOW_TASKBOARD_DIR` →
+  `$DSH_HOME`（否则 `~/.dsh`）+ `taskboards/dsh-workflow`」三级规则定位任务板目录，跟存档记录器同一套
   规则，目录里只有一个 `store.jsonl`。架构文档把路径、行格式、认领协议与崩溃恢复规则集中写清。
 
 - **The pending queue keeps its order across a restart / 待办队列的顺序跨重启保留** —
@@ -1757,8 +1757,8 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 ### Added / 新增
 
 - **The captain asks before it dispatches / 队长先报拆法，确认后才派活** —
-  In the front-desk (triage) mode a team message now gets one confirmation round: the captain states the split it intends to use, in a short preview, and the work is dispatched only after you approve. Replying "confirm" runs the plan as stated; saying what to change ("改成先写测试") runs the original request with your change folded in; any other message voids the confirmation and is routed on its own. `/grok` (full shape) and the answer to the front desk's own quick-or-team question skip the round. Mid-run messages still join the live plan through the existing channel.
-  / 前台（分流）模式下，团队档消息现在多一轮确认：队长先把准备采用的拆法简要报出来，你确认后才派活。回「确认」就按报的拆法跑；直接说要改什么（例如「改成先写测试」），就在原请求上带着你的改动跑；其它消息则作废这次确认，按新消息单独分流。`/grok`（完整形状）和"前台问完你选团队"那一条不重复问。跑中插话仍然走现有通道并入活计划。
+  In the front-desk (triage) mode a team message now gets one confirmation round: the captain states the split it intends to use, in a short preview, and the work is dispatched only after you approve. Replying "confirm" runs the plan as stated; saying what to change ("改成先写测试") runs the original request with your change folded in; any other message voids the confirmation and is routed on its own. `/workflow` (full shape) and the answer to the front desk's own quick-or-team question skip the round. Mid-run messages still join the live plan through the existing channel.
+  / 前台（分流）模式下，团队档消息现在多一轮确认：队长先把准备采用的拆法简要报出来，你确认后才派活。回「确认」就按报的拆法跑；直接说要改什么（例如「改成先写测试」），就在原请求上带着你的改动跑；其它消息则作废这次确认，按新消息单独分流。`/workflow`（完整形状）和"前台问完你选团队"那一条不重复问。跑中插话仍然走现有通道并入活计划。
 
 - **The captain remembers three sheets / 队长记忆三叠纸** —
   Beside the durable round ledger the plugin now keeps a long-term user profile (`profile.md`) and one retrospective line per round (`experience.md`), and the captain reads all three (profile, experience, recent progress) before planning. A round's retrospective is written when the round settles, exactly once. The same sheets are readable and the profile writable from the memory CLI (`captain`, `profile`, `profile add <text>`, `experience`). Nothing is written into a live home by the plugin itself beyond that ledger directory, and no credential is ever stored (every line is redacted before it is written).
@@ -1778,17 +1778,17 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
   A run cut before any report existed (unload, deadline, refused result) wrote no task rows and no subagent rows, so the file said nothing about the children that had plainly run, and the next run was told there was nothing to re-drive. Those calls are now recorded as the engine announced them — child id, the task name the call carried, the role and attempt its own label names — and never as anything stronger than the outcome supports: a call that merely completed is not marked verified, so it stays on the re-drive list instead of being skipped.
   / 任何报告都还没产出就被砍断的轮次（卸载、超时、结果被拒），以前不写任务行也不写子代理行，等于对明明跑过的子代理一言不发，下一轮被告知"没有可接着做的事"。现在这些调用按引擎当时播报的样子记下来——子代理 id、这次调用自带的阶段名、它自己的标签点名的角色与第几次尝试——并且绝不写得比结果更硬：只是"完成"的调用不会被标成已验收，因此留在重跑清单里，而不是被跳过。
 
-- **`/grok status` answers "what happened to my run" / `/grok status` 回答"我那轮到底怎样了"** —
-  A new switch word on the existing command: `/grok status` writes nothing and reports the last run — its state and why it stopped, what the guard saw, whether a checkpoint can be resumed (with its path), and which tasks are unfinished. It reads the session's own journal plus the newest readable checkpoint file, so it still answers after the process that ran the work is gone. `/grok [on|off]` behaves exactly as before.
-  / 原有命令多了一个词：`/grok status` 什么都不写，只报最近一轮——现在什么状态、为什么停下、守卫看到了什么、有没有能接着跑的恢复点（带路径）、哪些任务没做完。它读的是会话自己的日志加上最新的可读恢复点文件，所以干活的那个进程早没了也答得上来。`/grok [on|off]` 行为一字未变。
+- **`/workflow status` answers "what happened to my run" / `/workflow status` 回答"我那轮到底怎样了"** —
+  A new switch word on the existing command: `/workflow status` writes nothing and reports the last run — its state and why it stopped, what the guard saw, whether a checkpoint can be resumed (with its path), and which tasks are unfinished. It reads the session's own journal plus the newest readable checkpoint file, so it still answers after the process that ran the work is gone. `/workflow [on|off]` behaves exactly as before.
+  / 原有命令多了一个词：`/workflow status` 什么都不写，只报最近一轮——现在什么状态、为什么停下、守卫看到了什么、有没有能接着跑的恢复点（带路径）、哪些任务没做完。它读的是会话自己的日志加上最新的可读恢复点文件，所以干活的那个进程早没了也答得上来。`/workflow [on|off]` 行为一字未变。
 
 - **The guard's verdict is in the answer, not only in the panel / 守卫结论进了答案正文** —
   The liveness guard watches child calls and never cancels the workflow, and until now its findings only reached the progress panel, so a reader could not tell a watched run from an unwatched one. Every delivered block, the machine ledger and the rendered report now end with one fixed line: the findings, that no subagent was terminated, and who ended the round — including "nobody cancelled this round" when it finished on its own.
   / 守卫一直盯着子代理、从不取消工作流，但它的发现只出现在进度面板，于是读者分不清"有人看着"和"没人看着"。现在交付块、机器台账、渲染报告都以一行固定结论收尾：几条发现、没有终止任何子代理、这一轮是谁取消的——自己跑完的就说"本轮无人取消"。
 
 - **A checkpoint names the calls it cut / 恢复点记下被砍断时还在跑的调用** —
-  The unload checkpoint only listed settled subagent calls, so "what was running and where had it got to" lived and died with the process. The file now carries an `inFlight` section (call number, child id, the last step the host actually observed), and `/grok status` prints it. Left out entirely when nothing was in flight, so an ordinary run's file is unchanged.
-  / 卸载时写的恢复点以前只列已经收尾的子代理，"当时在跑什么、跑到哪一步"跟着进程一起消失。现在文件里多一节 `inFlight`（第几次调用、子代理 id、宿主真实看到的最后一步），`/grok status` 会把它念出来。没有在跑的就不写这一节，普通轮次的文件因此一字未变。
+  The unload checkpoint only listed settled subagent calls, so "what was running and where had it got to" lived and died with the process. The file now carries an `inFlight` section (call number, child id, the last step the host actually observed), and `/workflow status` prints it. Left out entirely when nothing was in flight, so an ordinary run's file is unchanged.
+  / 卸载时写的恢复点以前只列已经收尾的子代理，"当时在跑什么、跑到哪一步"跟着进程一起消失。现在文件里多一节 `inFlight`（第几次调用、子代理 id、宿主真实看到的最后一步），`/workflow status` 会把它念出来。没有在跑的就不写这一节，普通轮次的文件因此一字未变。
 
 - **The round ledger can be corrected without rewriting it / 轮次台账可以更正，但不必改旧账** —
   A round that dies cancelled stayed on the ledger as the latest verdict on that work even after a later round finished it. Writing a correction used to mean editing the old row, which an append-only ledger must not do. A round that carries earlier unfinished work through now appends one `superseded: A was carried through by B` entry, and both `memory recent` and the digest mark the old round with `superseded by: B`. A failed round supersedes nothing — it repeats it.
@@ -1945,8 +1945,8 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 ### Added / 新增
 
 - **A missing workflow-switch route now warns instead of failing silently / 总开关路由没挂上时给出告警不再静默** —
-  The 405 root cause: the settings-page switch only sends `POST /grok-workflow/mode`, the plugin only answers POST on that exact route, but when the Host composition lacks the `webServer` service the route is never mounted and the browser hits the Host fallback (empty-body 405) instead. The mount now logs a warning naming the missing service, so the next "the mode route answered HTTP 405" can be told apart from a real method mismatch; the `mode-surface` suite pins the warning alongside the 20 passing handler tests.
-  / 405 的根因：设置页开关只发 `POST /grok-workflow/mode`，插件也只在这个精确路由上收 POST，但宿主编排里缺 `webServer` 服务时路由根本没挂上，浏览器打到的是宿主 fallback（空包体 405）。现在挂载失败会打一条点名缺失服务的 warn，下次再看到"the mode route answered HTTP 405"就能分清是路由没挂还是真的方法不对；`mode-surface` 套件在 20 个 handler 测试之外把这条 warn 也钉住了。
+  The 405 root cause: the settings-page switch only sends `POST /dsh-workflow/mode`, the plugin only answers POST on that exact route, but when the Host composition lacks the `webServer` service the route is never mounted and the browser hits the Host fallback (empty-body 405) instead. The mount now logs a warning naming the missing service, so the next "the mode route answered HTTP 405" can be told apart from a real method mismatch; the `mode-surface` suite pins the warning alongside the 20 passing handler tests.
+  / 405 的根因：设置页开关只发 `POST /dsh-workflow/mode`，插件也只在这个精确路由上收 POST，但宿主编排里缺 `webServer` 服务时路由根本没挂上，浏览器打到的是宿主 fallback（空包体 405）。现在挂载失败会打一条点名缺失服务的 warn，下次再看到"the mode route answered HTTP 405"就能分清是路由没挂还是真的方法不对；`mode-surface` 套件在 20 个 handler 测试之外把这条 warn 也钉住了。
 
 - **A crashed run now resumes from its checkpoint / 崩掉的活现在能从存档接上** —
   The plugin wrote a checkpoint file for every run but never asked it whether to re-drive unfinished work (`RESUME_DECISION_WIRING.wired` was `false` with no production caller). On startup `runWorkflow` now scans the run's checkpoint directory for a file that answers `resume` — newest first, torn or foreign files skipped, `completed` / possibly-live `running` files ignored — and only for the same session, so one chat's crash never seeds another chat's run. A hit travels as the new run's carry-over context (the interrupted run's digest plus its unfinished task ids), so the planner sees what was done and which tasks are still open; an explicit caller `carryover` still wins, and a missing or unusable checkpoint simply starts fresh. No engine-level resume is claimed: the engine still journals nothing, the new run re-drives rather than restores.
@@ -2202,10 +2202,10 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 - **Recovered RSI regression coverage / 补回 RSI 回归覆盖** — Four load-time and delivery invariants
   that `main` had implemented but never pinned now have tests: an unknown provider in `roles.supervisor`
   fails the load (and an all-blank supervisor chain notes it), `resolveConfig` refuses an unknown
-  `grokDefault` on the direct-construction path, and a checkpoint records a `durationMs` past the
+  `workflowDefault` on the direct-construction path, and a checkpoint records a `durationMs` past the
   16-minute mark instead of dropping it.
   / `main` 已实现但一直没有测试钉住四条不变量，现在补上：`roles.supervisor` 里未知 provider 会在加载时
-  报错（全空 supervisor 链给提示）、`resolveConfig` 在直接构造路径上拒绝未知 `grokDefault`、
+  报错（全空 supervisor 链给提示）、`resolveConfig` 在直接构造路径上拒绝未知 `workflowDefault`、
   checkpoint 会记录超过 16 分钟标记的 `durationMs` 而不是丢弃。
 
 ## [0.13.2] - 2026-11-22
@@ -2438,7 +2438,7 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.12.
 
 ## [0.12.2] - 2026-11-20
 
-- **A direct `resolveConfig` call with a bad `grokDefault` is refused instead of silently disabling the workflow / 直接调 `resolveConfig` 传错 `grokDefault` 会被拒绝，不再静默关掉工作流** —
+- **A direct `resolveConfig` call with a bad `workflowDefault` is refused instead of silently disabling the workflow / 直接调 `resolveConfig` 传错 `workflowDefault` 会被拒绝，不再静默关掉工作流** —
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.12.2
 
@@ -2486,7 +2486,7 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.11.
 
 ## [0.11.16] - 2026-11-19
 
-- **A delivered heartbeat is recognised inside DSH's own delivery framing / 投递到的心跳在 DSH 自己的投递包装里也能被认出来** — DSH wraps every scheduled prompt as `[SCHEDULE REMINDER] … reminder_prompt_json: "<the stored prompt>"`, so the `[grok-workflow loop]` marker this plugin writes never leads the text the gate se…
+- **A delivered heartbeat is recognised inside DSH's own delivery framing / 投递到的心跳在 DSH 自己的投递包装里也能被认出来** — DSH wraps every scheduled prompt as `[SCHEDULE REMINDER] … reminder_prompt_json: "<the stored prompt>"`, so the `[dsh-workflow loop]` marker this plugin writes never leads the text the gate se…
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.11.16
 
@@ -2642,7 +2642,7 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.8.0
 
 ## [0.7.0] - 2026-11-08
 
-- **`/grok on` speaks plainly, and the ledger is opt-in / `/grok on` 也说人话，机器台账改为按需显示** —
+- **`/workflow on` speaks plainly, and the ledger is opt-in / `/workflow on` 也说人话，机器台账改为按需显示** —
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.7.0
 
@@ -2690,13 +2690,13 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.6
 
 ## [0.2.5] - 2026-11-01
 
-The novice settings page: the Settings → Plugins → `Grok workflow` page now speaks one language at a time — exactly the language DSH is set to — with plain words instead of field keys and jargon.
+The novice settings page: the Settings → Plugins → `DSH Workflow` page now speaks one language at a time — exactly the language DSH is set to — with plain words instead of field keys and jargon.
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.5
 
 ## [0.2.4] - 2026-11-01
 
-The opt-in release: the workflow no longer hijacks every message — a session is plain chat until you turn the workflow on with `/grok`.
+The opt-in release: the workflow no longer hijacks every message — a session is plain chat until you turn the workflow on with `/workflow`.
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.4
 
@@ -2726,7 +2726,7 @@ Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.2.0
 
 ## [0.1.0] - 2026-10-25
 
-- Initial version of Grok Workflow for DSH, an external DSH bundle exposing the `grok_workflow` tool.
+- Initial version of DSH Workflow for DSH, an external DSH bundle exposing the `dsh_workflow` tool.
 
 Full release notes: https://github.com/free6589/dsh-workflow/releases/tag/v0.1.0
 

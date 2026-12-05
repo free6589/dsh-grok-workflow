@@ -14,11 +14,11 @@
  * ```
  *
  * The directory resolves the same way the writer resolves it
- * (`--dir`, then `GROK_WORKFLOW_MEMORY_DIR`, then `$DSH_HOME/memory/grok-workflow`,
- * then `~/.dsh/memory/grok-workflow`), so a reader never has to be told where to
+ * (`--dir`, then `DSH_WORKFLOW_MEMORY_DIR`, then `$DSH_HOME/memory/dsh-workflow`,
+ * then `~/.dsh/memory/dsh-workflow`), so a reader never has to be told where to
  * look.
  *
- * @module dsh-grok-workflow/memory/cli
+ * @module dsh-workflow/memory/cli
  */
 /** Where the CLI writes; injectable so a test can capture the output. */
 export interface ArchiveCliIo {

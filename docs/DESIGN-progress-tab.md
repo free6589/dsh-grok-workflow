@@ -6,7 +6,7 @@
 
 ## 1. 范围与非目标
 
-会话标题下第三个 Tab「进度」（id `grok-progress`，order 20，位于 chat 0 / trajectory 10 之后）。它把本插件 recorder 已写入的四个 `tool-workflow/*` 事件折叠成一条横向阶段轨道，并在节点上提供三段式详情。
+会话标题下第三个 Tab「进度」（id `dsh-workflow-progress`，order 20，位于 chat 0 / trajectory 10 之后）。它把本插件 recorder 已写入的四个 `tool-workflow/*` 事件折叠成一条横向阶段轨道，并在节点上提供三段式详情。
 
 非目标（刻意不做）：
 
@@ -148,7 +148,7 @@
 | 级别 | 来源 | 现状 |
 | --- | --- | --- |
 | 1 | `tool-workflow/stage-detail` 事件负载 | **本 recorder 不写此事件**；解析已实现，事件出现即生效 |
-| 2 | 子会话协调块（围栏 `grok-coordination`，或含 `coordination` 对象/≥2 已知字段的 `json` 围栏） | 视图侧拿不到子会话正文，注入点已留（`detailSources`） |
+| 2 | 子会话协调块（围栏 `dsh-workflow-coordination`，或含 `coordination` 对象/≥2 已知字段的 `json` 围栏） | 视图侧拿不到子会话正文，注入点已留（`detailSources`） |
 | 3 | `未报告` | 当前实际落点：值渲染 `—`，徽标 `progress.source.notReported` |
 
 规则：
@@ -160,8 +160,8 @@
 
 ## 8. 注册与生命周期
 
-- `conversation.view` **list** 槽：`{ name, id: 'grok-progress', order: 20, locale: NS, label: () => t('view.progress'), inject(sessionId) }`。**不带 `priority`**（那是 keyed 替换的语义，此处无物可替换）；不设置任何默认选中，`view: null` 仍解析到 chat，所以默认仍落对话 Tab。
-- 会话注册：`uiConversation.events.register({ kind: 'grok-progress-run', target: 'grok-progress', … })` 与 `uiConversation.views.register({ target: 'grok-progress', create })`。`target`/`kind` 都带 `grok-progress` 前缀：这两个是注册表身份，重复注册会**抛错**，前缀保证撞上的是本插件自己的 bug，而不是悄悄顶掉别人的 target。
+- `conversation.view` **list** 槽：`{ name, id: 'dsh-workflow-progress', order: 20, locale: NS, label: () => t('view.progress'), inject(sessionId) }`。**不带 `priority`**（那是 keyed 替换的语义，此处无物可替换）；不设置任何默认选中，`view: null` 仍解析到 chat，所以默认仍落对话 Tab。
+- 会话注册：`uiConversation.events.register({ kind: 'dsh-workflow-progress-run', target: 'dsh-workflow-progress', … })` 与 `uiConversation.views.register({ target: 'dsh-workflow-progress', create })`。`target`/`kind` 都带 `dsh-workflow-progress` 前缀：这两个是注册表身份，重复注册会**抛错**，前缀保证撞上的是本插件自己的 bug，而不是悄悄顶掉别人的 target。
   - 说明（有意偏差）：`target`/`kind` 不写进 `conversation.view` 的 slot options —— 该槽的合法键是 `name/id/order/locale/label/inject/children`，多塞未知键没有收益；防重名发生在真正会抛错的 registry 层。
 - **try/catch 降级 + `console.warn`**：事件/视图定义注册失败、slot 注册失败都只损失这个 Tab；返回 `undefined`，设置页显示 `status.progressFailed`（带 registry 原文）。绝不让插件 fiber 因 Tab 失败。
 - **locale 变更重挂先 dispose**：`restartProgress()` 先调用旧 disposer，再 `startProgress()`。`ctx.inject(['locale'])` 的分支在重挂页面/面板的同时重挂本 Tab；`teardown` 与 locale scope 的 disposer 都只做拆除，不在死 scope 里重建。
@@ -279,7 +279,7 @@ npx vitest run test/panel.spec.ts test/phase1-dialogue.spec.ts
   （7 个阶段空环 + `title="Not reported in the events"`）；②「详情阶梯在本 recorder 下落 L3」
   成立（7 字段全 `—` + 同一徽标，`Copy coordination block` 在无协调块时 `disabled=true`，
   没有谎报可复制）。
-- **一处需要记住的实现事实**：`link:` 安装形态下 `/grok on` 会因跨副本 `Session` brand check 失败
+- **一处需要记住的实现事实**：`link:` 安装形态下 `/workflow on` 会因跨副本 `Session` brand check 失败
   （现象 `CONFIRMED`、归因 `HYPOTHESIS`，见 RESEARCH A20 / DECISIONS D-046）。进度 Tab 自身不依赖
   该开关，但复现本文档 §11 的验证步骤时必须用**打包产物**安装，否则会先卡在开关上。
 - **仍未做**：单 run 之外的历史轨道、`relay`/`append` 形态的进度展示、多语言切换的实时重绘截图
@@ -1928,7 +1928,7 @@ header.gw-progress-bar
 
 ### 27.5 真机读数（`CONFIRMED`）
 
-隔离 fork 的 web 档案、端口 3199、真模型 `agent2api/deepseek-v4.1-flash`、真 grok_workflow 跑两个计划任务：
+隔离 fork 的 web 档案、端口 3199、真模型 `agent2api/deepseek-v4.1-flash`、真 dsh_workflow 跑两个计划任务：
 
 | 读数 | 值 |
 | --- | --- |

@@ -167,7 +167,7 @@ describe('config notices route: mounting is optional and unload-safe', () => {
       leftovers: () => ['mode'],
     })
     expect(registered).toEqual([{ kind: 'exact', path: CONFIG_NOTICES_ROUTE_PATH }])
-    expect(CONFIG_NOTICES_ROUTE_PATH).toBe('/grok-workflow/config-notices')
+    expect(CONFIG_NOTICES_ROUTE_PATH).toBe('/dsh-workflow/config-notices')
     // Nothing is disposed yet: the registration lives with the fiber.
     expect(disposed).toBe(0)
   })

@@ -1,5 +1,5 @@
 /**
- * Session-level "grok mode" on/off toggle.
+ * Session-level "workflow mode" on/off toggle.
  *
  * The toggle is durable plugin state: `appendPluginRecord` writes an
  * `ignorable` event that never enters the model-visible surface and survives
@@ -10,17 +10,17 @@
  * because a restored record may carry whatever an earlier build wrote.
  */
 import type { Session } from '@deepseek-ai/dsh-session';
-/** Record type owned by this plugin: the current grok-mode toggle state. */
-export declare const MODE_RECORD = "plugin:grok-workflow/mode";
-/** Payload stored for one grok-mode toggle write. */
+/** Record type owned by this plugin: the current workflow-mode toggle state. */
+export declare const MODE_RECORD = "plugin:dsh-workflow/mode";
+/** Payload stored for one workflow-mode toggle write. */
 export interface ModeRecord {
     /** Record schema version owned by this plugin. */
     v: 1;
-    /** Whether grok mode is on after this write. */
+    /** Whether workflow mode is on after this write. */
     enabled: boolean;
     /** Turn that owned the toggle write. */
     turn: number;
-    /** Short label naming who set the mode, e.g. `command:/grok` or `config:default`. */
+    /** Short label naming who set the mode, e.g. `command:/workflow` or `config:default`. */
     setBy: string;
     /**
      * Workflow shape the toggle selects while enabled.
@@ -28,15 +28,15 @@ export interface ModeRecord {
      * `full` runs the whole plan -> execute -> verify pipeline for every claimed
      * message. `triage` was the old front desk's shape, which M3.3 deleted; the
      * value stays accepted so a record an earlier build wrote still validates.
-     * An explicit `/grok` opts the session into `full`, because that is what the
+     * An explicit `/workflow` opts the session into `full`, because that is what the
      * command promises the user.
      */
     workflowMode?: 'full' | 'triage';
 }
 declare module '@deepseek-ai/dsh-session' {
     interface PluginRecordMap {
-        /** The session-level grok-mode toggle (whole-value-replace, last record wins). */
-        'plugin:grok-workflow/mode': ModeRecord;
+        /** The session-level workflow-mode toggle (whole-value-replace, last record wins). */
+        'plugin:dsh-workflow/mode': ModeRecord;
     }
 }
 /** True when the payload is a mode record this build can trust. */

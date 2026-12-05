@@ -50,7 +50,7 @@ function guestFormatters(language: 'zh' | 'en'): {
 const CJK = /[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]/
 
 /** Technical shapes a user must never read in a member row (P1-1 naming). */
-const TECHNICAL = /(?:^|[\s(:])(?:grok-|-r\d|-a\d|run-|child-|t\d+\b)/
+const TECHNICAL = /(?:^|[\s(:])(?:workflow-|-r\d|-a\d|run-|child-|t\d+\b)/
 
 describe('P1-1: one task is one group', () => {
   it('puts a task\'s worker and verifier under the same header', async () => {
@@ -142,7 +142,7 @@ describe('P1-1 / P1-3: what a member row says', () => {
       // `-r1` was the provider-fallback marker and `-a2` the attempt marker.
       expect(call.label).not.toContain('-r')
       expect(call.label).not.toContain('-a')
-      expect(call.label).not.toContain('grok-')
+      expect(call.label).not.toContain('workflow-')
     }
     expect(run.calls.map(call => call.label)).toContain(plannerCallLabel(1))
   })

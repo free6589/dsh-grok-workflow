@@ -163,7 +163,7 @@ describe('progress tab: a re-run turns the card blue the moment it starts (§11)
 const SOURCE = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
 
 interface Bundle {
-  GROK_WORKFLOW_PROGRESS: {
+  DSH_WORKFLOW_PROGRESS: {
     fold: (records: ReadonlyArray<FixtureEvent>) => Array<Record<string, unknown>>
     derivePanelGraph: (run: Record<string, unknown>, t?: unknown) => { nodes: Array<{ id: string, kind: string, label: string, state: string }> }
     eventDefinition: {
@@ -198,7 +198,7 @@ function loadBundle(): Bundle {
   } finally {
     record.window = previous
   }
-  expect(registration?.id).toBe('dsh-grok-workflow')
+  expect(registration?.id).toBe('dsh-workflow')
   const react = {
     createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => ({ type, props: props ?? {}, children }),
     useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}],
@@ -213,7 +213,7 @@ function loadBundle(): Bundle {
   })
 }
 
-const progress = loadBundle().GROK_WORKFLOW_PROGRESS
+const progress = loadBundle().DSH_WORKFLOW_PROGRESS
 
 /** The state fields both the live path and the full replay carry, in comparable shape. */
 function project(node: Record<string, unknown> | undefined): string {

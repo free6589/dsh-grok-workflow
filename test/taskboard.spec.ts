@@ -480,7 +480,7 @@ describe('taskboard crash recovery', () => {
 
     // The crash window: the write landed in a hidden *.tmp and never reached the
     // rename, and a second temp file was torn mid-line. Neither may be read.
-    await writeFile(join(dir, '.store.jsonl.999.deadbeef.tmp'), '{"schema":"grok-workflow.taskb', 'utf8')
+    await writeFile(join(dir, '.store.jsonl.999.deadbeef.tmp'), '{"schema":"dsh-workflow.taskb', 'utf8')
     await writeFile(join(dir, '.store.jsonl.998.cafe.tmp'), '', 'utf8')
 
     const reopened = await openTaskboard(dir)
@@ -657,8 +657,8 @@ describe('taskboard location', () => {
       expect(taskboardDir({ dir: '/explicit/board' })).toBe('/explicit/board')
       delete process.env[TASKBOARD_DIR_ENV]
       process.env.DSH_HOME = '/dsh-home'
-      expect(taskboardDir()).toBe(join('/dsh-home', 'taskboards', 'grok-workflow'))
-      expect(taskboardFile()).toBe(join('/dsh-home', 'taskboards', 'grok-workflow', 'store.jsonl'))
+      expect(taskboardDir()).toBe(join('/dsh-home', 'taskboards', 'dsh-workflow'))
+      expect(taskboardFile()).toBe(join('/dsh-home', 'taskboards', 'dsh-workflow', 'store.jsonl'))
     } finally {
       if (savedOverride === undefined) delete process.env[TASKBOARD_DIR_ENV]
       else process.env[TASKBOARD_DIR_ENV] = savedOverride

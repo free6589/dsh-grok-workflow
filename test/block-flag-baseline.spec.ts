@@ -10,7 +10,7 @@
  *
  * The artifact was re-pinned by M3.3, which deleted the front desk. The previous
  * revision was a dump of the pre-feature tree, and it carried on the over-long case the
- * 723-character `grok-workflow` notice that the old front desk appended to a refused
+ * 723-character `dsh-workflow` notice that the old front desk appended to a refused
  * prompt. That notice does not exist any more: after the deletion there is no admission
  * listener left to refuse anything, so case 6 below asserts the prompt reaches the loop
  * exactly as the user wrote it. That is M3.3's external promise — a user message is
@@ -81,8 +81,8 @@ const mountedContexts: Context[] = []
  * routing is decided by the loop brakes. This checkout may carry a real `.rsi/STOP`, so
  * the marker is moved out of the way for the duration of the file and put back after.
  */
-const previousStopFile = process.env['GROK_WORKFLOW_STOP_FILE']
-process.env['GROK_WORKFLOW_STOP_FILE'] = join(process.cwd(), '.tmp', 'block-flag-baseline', 'STOP-does-not-exist')
+const previousStopFile = process.env['DSH_WORKFLOW_STOP_FILE']
+process.env['DSH_WORKFLOW_STOP_FILE'] = join(process.cwd(), '.tmp', 'block-flag-baseline', 'STOP-does-not-exist')
 
 /**
  * A throwaway ledger directory for the whole file.
@@ -92,19 +92,19 @@ process.env['GROK_WORKFLOW_STOP_FILE'] = join(process.cwd(), '.tmp', 'block-flag
  * `$DSH_HOME` (`~/.dsh` on a developer machine). The dump that produced the artifact
  * wrote no ledger at all, and nothing here may either.
  */
-const previousLedgerDir = process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
+const previousLedgerDir = process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
 mkdirSync(join(process.cwd(), '.tmp'), { recursive: true })
 const ledger = mkdtempSync(join(process.cwd(), '.tmp', 'block-flag-baseline-ledger-'))
-process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = ledger
+process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = ledger
 
 afterAll(async () => {
   for (const ctx of mountedContexts.splice(0)) {
     try { await ctx.fiber.dispose() } catch { /* already disposed */ }
   }
-  if (previousStopFile === undefined) delete process.env['GROK_WORKFLOW_STOP_FILE']
-  else process.env['GROK_WORKFLOW_STOP_FILE'] = previousStopFile
-  if (previousLedgerDir === undefined) delete process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR']
-  else process.env['GROK_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
+  if (previousStopFile === undefined) delete process.env['DSH_WORKFLOW_STOP_FILE']
+  else process.env['DSH_WORKFLOW_STOP_FILE'] = previousStopFile
+  if (previousLedgerDir === undefined) delete process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR']
+  else process.env['DSH_WORKFLOW_BLOCK_LEDGER_DIR'] = previousLedgerDir
   try { rmSync(ledger, { recursive: true, force: true }) } catch { /* already gone */ }
 })
 
@@ -221,17 +221,17 @@ interface Case {
 
 const CASES: Case[] = [
   {
-    name: 'an ordinary user message with grok mode off is still an ordinary turn',
-    overrides: { grokDefault: 'off' },
+    name: 'an ordinary user message with workflow mode off is still an ordinary turn',
+    overrides: { workflowDefault: 'off' },
     messages: () => [userMessage(OBJECTIVE)],
     run: async (mounted, messages) => await dispatch(mounted, new FakeAgent(headed('sess-flag-user')), messages),
   },
   {
-    name: 'a session whose /grok toggle is off keeps its pass-through turn',
+    name: 'a session whose /workflow toggle is off keeps its pass-through turn',
     messages: () => [userMessage(OBJECTIVE)],
     run: async (mounted, messages) => {
       const session = headed('sess-flag-toggle')
-      expect(setMode(session, { v: 1, enabled: false, turn: 1, setBy: 'command:/grok' }).ok).toBe(true)
+      expect(setMode(session, { v: 1, enabled: false, turn: 1, setBy: 'command:/workflow' }).ok).toBe(true)
       return await dispatch(mounted, new FakeAgent(session), messages)
     },
   },
@@ -327,7 +327,7 @@ describe('the default load answers exactly as the artifact says', () => {
 
   beforeAll(async () => {
     shared = await mount()
-    userOff = await mount({ grokDefault: 'off' })
+    userOff = await mount({ workflowDefault: 'off' })
   })
 
   it('pins the eight payloads in the same order as the artifact', () => {
@@ -338,7 +338,7 @@ describe('the default load answers exactly as the artifact says', () => {
     it(`case ${index + 1} · ${expected.name}`, async () => {
       const testCase = CASES_BY_NAME.get(expected.name)
       if (testCase === undefined) throw new Error(`no payload in this file for "${expected.name}"`)
-      const target = testCase.overrides?.['grokDefault'] === 'off' ? userOff : shared
+      const target = testCase.overrides?.['workflowDefault'] === 'off' ? userOff : shared
       const flagged = stable(await testCase.run(target, testCase.messages()))
       expect(flagged, `${expected.name}: the decision is not the baseline's\n${diverge(expected.bytes, flagged)}`)
         .toBe(expected.bytes)
@@ -383,7 +383,7 @@ describe('the artifact is a real pin, not a string that matches itself', () => {
 
   it('carries the over-long prompt alone, with no notice appended to it', () => {
     // This is the byte difference M3.3 made. The old artifact held a 723-character
-    // `grok-workflow` notice after the user's 32 001 characters; the deleted front desk
+    // `dsh-workflow` notice after the user's 32 001 characters; the deleted front desk
     // was the only thing that ever wrote it, and a message must now reach the model as
     // it was typed.
     const overLong = FIXTURE.cases[5]!
@@ -391,7 +391,7 @@ describe('the artifact is a real pin, not a string that matches itself', () => {
     expect(messages, 'the refused prompt used to carry a second message').toHaveLength(1)
     expect(messages[0]!.source?.kind).toBe('user')
     expect(messages[0]!.content?.[0]?.text).toHaveLength(TASK_LIMITS.objectiveChars + 1)
-    expect(overLong.bytes, 'no notice may be appended any more').not.toContain('grok-workflow')
+    expect(overLong.bytes, 'no notice may be appended any more').not.toContain('dsh-workflow')
   })
 
   it('stops matching when one character of the payload changes', async () => {
@@ -399,11 +399,11 @@ describe('the artifact is a real pin, not a string that matches itself', () => {
     const testCase = CASES_BY_NAME.get(expected.name)!
     // A fresh mount with the untouched payload reproduces the artifact byte for byte,
     // so the mismatch below is the payload and not the mount.
-    const clean = await mount({ grokDefault: 'off' })
+    const clean = await mount({ workflowDefault: 'off' })
     const same = stable(await testCase.run(clean, [userMessage(OBJECTIVE)]))
     expect(same).toBe(expected.bytes)
 
-    const altered = await mount({ grokDefault: 'off' })
+    const altered = await mount({ workflowDefault: 'off' })
     const changed = stable(await testCase.run(altered, [userMessage(`${OBJECTIVE}。`)]))
     expect(changed, 'a one-character payload change must break the comparison').not.toBe(expected.bytes)
   })
@@ -415,7 +415,7 @@ describe('the artifact is a real pin, not a string that matches itself', () => {
     // it in place of a user turn.
     const expected = FIXTURE.cases[0]!
     const testCase = CASES_BY_NAME.get(expected.name)!
-    const fromPlugin = await mount({ grokDefault: 'off' })
+    const fromPlugin = await mount({ workflowDefault: 'off' })
     const changed = stable(await testCase.run(fromPlugin, [systemMessage(OBJECTIVE)]))
     expect(changed, 'a plugin-source message must not answer as a user message').not.toBe(expected.bytes)
   })
@@ -428,8 +428,8 @@ describe('the artifact is a real pin, not a string that matches itself', () => {
     const withIntake = await mount({ blockIntake: true })
     for (const [index, expected] of FIXTURE.cases.entries()) {
       const testCase = CASES_BY_NAME.get(expected.name)!
-      const target = testCase.overrides?.['grokDefault'] === 'off'
-        ? await mount({ blockIntake: true, grokDefault: 'off' })
+      const target = testCase.overrides?.['workflowDefault'] === 'off'
+        ? await mount({ blockIntake: true, workflowDefault: 'off' })
         : withIntake
       const flagged = stable(await testCase.run(target, testCase.messages()))
       expect(flagged, `case ${index + 1}: the intake must not intercept a message\n${diverge(expected.bytes, flagged)}`)

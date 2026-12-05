@@ -76,7 +76,7 @@ describe('a plugin row outside an open step breaks the token meter', () => {
       step: 0,
       message: createAssistantMessage({
         content: [{ type: 'text', text: '档位：团队档' }],
-        source: { provider: 'grok-workflow', model: 'workflow-receipt' },
+        source: { provider: 'dsh-workflow', model: 'workflow-receipt' },
       }),
       stream: [],
     }, { surfaceOp: 'append' })
@@ -96,7 +96,7 @@ describe('the plugin never writes an assistant row without an open step', () => 
 
     // Red on the pre-fix source: this returned true and appended the unpaired row,
     // which made the measurement below throw instead of returning a number.
-    expect(appendAssistantInStep(session, '档位：团队档', { provider: 'grok-workflow', model: 'workflow-receipt' }, silent, 'instant receipt')).toBe(false)
+    expect(appendAssistantInStep(session, '档位：团队档', { provider: 'dsh-workflow', model: 'workflow-receipt' }, silent, 'instant receipt')).toBe(false)
 
     expect(session.ownEvents().filter(event => event.type === 'assistant/message')).toEqual([])
     // The whole point: `/compact` measures this session and gets a number.
@@ -108,7 +108,7 @@ describe('the plugin never writes an assistant row without an open step', () => 
     const session = atPreStep('sess-receipt-in-step')
     session.append('step/start', { turn: 1, step: 0 })
 
-    expect(appendAssistantInStep(session, '档位：团队档', { provider: 'grok-workflow', model: 'workflow-receipt' }, silent, 'instant receipt')).toBe(true)
+    expect(appendAssistantInStep(session, '档位：团队档', { provider: 'dsh-workflow', model: 'workflow-receipt' }, silent, 'instant receipt')).toBe(true)
 
     const rows = session.ownEvents().filter(event => event.type === 'assistant/message')
     expect(rows).toHaveLength(1)
@@ -121,7 +121,7 @@ describe('the plugin never writes an assistant row without an open step', () => 
 
     // The row is refused, but the notice's words are not dropped: they are the
     // plugin's terminal record, and the return value still says it reached the log.
-    expect(appendUnloadNotice(session, '[grok-workflow] the run was cut by an unload', silent)).toBe(true)
+    expect(appendUnloadNotice(session, '[dsh-workflow] the run was cut by an unload', silent)).toBe(true)
 
     expect(session.ownEvents().filter(event => event.type === 'assistant/message')).toEqual([])
     expect(() => meter().measure(session)).not.toThrow()
@@ -133,7 +133,7 @@ describe('the plugin never writes an assistant row without an open step', () => 
         ? (event as { data?: { text?: string } }).data
         : undefined))
       .filter(record => record !== undefined)
-    expect(kept.map(record => record.text)).toEqual(['[grok-workflow] the run was cut by an unload'])
+    expect(kept.map(record => record.text)).toEqual(['[dsh-workflow] the run was cut by an unload'])
   })
 })
 
@@ -147,7 +147,7 @@ describe('the plugin never writes an assistant row without an open step', () => 
  * The fix (`openStepOf` + `appendAssistantInStep`) prevents new orphans but
  * does not rewrite history: a journal that already carries one still fails the
  * meter on replay. The supported repair is a shape change only — the orphan
- * `assistant/message` becomes the plugin's own `plugin:grok-workflow/terminal`
+ * `assistant/message` becomes the plugin's own `plugin:dsh-workflow/terminal`
  * record at the same seq/time, so no text is lost (the dispose + delivery
  * records stay untouched) and the meter's pairing rule passes again. Anything
  * else (dropping the seq, renumbering, editing text) would fork the journal.
@@ -155,7 +155,7 @@ describe('the plugin never writes an assistant row without an open step', () => 
 describe('repair of an already-orphaned assistant row', () => {
   it('a terminal record carrying the same words passes the meter the orphan broke', async () => {
     const { recordTerminal, TERMINAL_RECORD } = await import('../src/records.js')
-    const orphanText = '[grok-workflow] the run was cut by an unload'
+    const orphanText = '[dsh-workflow] the run was cut by an unload'
 
     // Control: the pre-fix shape (assistant row, no step behind it) breaks the meter.
     const broken = atPreStep('sess-repair-orphan')
@@ -164,7 +164,7 @@ describe('repair of an already-orphaned assistant row', () => {
       step: 0,
       message: createAssistantMessage({
         content: [{ type: 'text', text: orphanText }],
-        source: { provider: 'grok-workflow', model: 'workflow-notice' },
+        source: { provider: 'dsh-workflow', model: 'workflow-notice' },
       }),
       stream: [],
     }, { surfaceOp: 'append' })

@@ -42,7 +42,7 @@ function reportFixture(overrides: {
   const criterion = overrides.criterion ?? 'a works'
   const evidence = overrides.evidence ?? 'verified a works in /tmp/round1/report.txt'
   return {
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: overrides.status ?? 'completed',
     objective: overrides.objective ?? 'Research the retry behaviour',
     plan: { source: 'caller', tasks: [task('a', [criterion])] } as never,
@@ -78,7 +78,7 @@ function sessionWith(messages: readonly Message[]): never {
 
 /** One plugin-authored report message, the way the gate writes it. */
 function reportMessage(text: string): Message {
-  return createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'grok-workflow' } as never }) as Message
+  return createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'dsh-workflow' } as never }) as Message
 }
 
 /** One ordinary user message. */
@@ -122,9 +122,9 @@ describe('carry-over: compiling one round', () => {
   it('accepts the relay envelope (preamble and markers) around the report', () => {
     const envelope = [
       'The mandatory workflow gate finished and the workflow produced the report below.',
-      '<<<GROK-WORKFLOW-REPORT>>>',
+      '<<<workflow-WORKFLOW-REPORT>>>',
       renderReport(reportFixture({ status: 'partial', evidence: FINDING })),
-      '<<<END-GROK-WORKFLOW-REPORT>>>',
+      '<<<END-workflow-WORKFLOW-REPORT>>>',
     ].join('\n')
     const round = parseReportRound(envelope)
     expect(round).not.toBeNull()
@@ -142,7 +142,7 @@ describe('carry-over: compiling one round', () => {
     const report = renderReport(reportFixture({ evidence: FINDING }))
     const session = sessionWith([
       userMessage('research the retry behaviour'),
-      userMessage('an assistant that merely mentions Grok workflow: COMPLETED and nothing else'),
+      userMessage('an assistant that merely mentions DSH Workflow: COMPLETED and nothing else'),
       reportMessage(report),
     ])
     const rounds = collectCarryoverRounds(session, { rounds: 5, chars: 4_000 })

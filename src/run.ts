@@ -336,7 +336,7 @@ function unloadNoticeText(record: DisposeRecord, interrupted: number): string {
       + (record.drain.runsSettled === 0 ? '' : `, and ${record.drain.runsSettled} run(s) finished inside it`)
       + ').'
   return [
-    `[grok-workflow] The plugin was unloaded while this session had ${runs} in flight, so that work was cancelled.`,
+    `[dsh-workflow] The plugin was unloaded while this session had ${runs} in flight, so that work was cancelled.`,
     cause,
     drained,
     'This notice is written once, at unload time. Messages sent until the plugin is enabled again are answered',
@@ -407,7 +407,7 @@ async function drainInFlightChildren(
   const maxSteps = Math.max(1, Math.ceil(policy.maxMs / policy.stepMs))
   const quietSteps = Math.max(1, Math.ceil(policy.quietMs / policy.stepMs))
   logger.info?.(
-    `dsh-grok-workflow: unloading with ${openAtStart} subagent call(s) in flight; ` +
+    `dsh-workflow: unloading with ${openAtStart} subagent call(s) in flight; ` +
     `waiting up to ${formatElapsed(policy.maxMs)} for them to settle before cancelling`,
   )
   let open = openAtStart
@@ -449,7 +449,7 @@ async function drainInFlightChildren(
  * Two obligations that t41 showed were missing (t45, P0):
  *
  * 1. **Be observable.** Before anything is aborted this writes one
- *    `plugin:grok-workflow/dispose` record per affected session (time, uptime,
+ *    `plugin:dsh-workflow/dispose` record per affected session (time, uptime,
  *    shutdown signals, trigger class, redacted call site, run count and per-run
  *    elapsed) and one diagnostics line, so "who unloaded the plugin" is answerable
  *    from the log.
@@ -557,12 +557,12 @@ export async function disposeActiveState(
     // A user who disables the plugin on purpose gets a direct answer, silently —
     // a per-message banner there would be noise, and there is no run to explain.
     logger.info?.(
-      `dsh-grok-workflow: disposed with no active run (trigger=${record.trigger}, uptime=${formatElapsed(record.uptimeMs)})`,
+      `dsh-workflow: disposed with no active run (trigger=${record.trigger}, uptime=${formatElapsed(record.uptimeMs)})`,
     )
   } else {
     const interrupted = remaining.length
     logger.warn(
-      `dsh-grok-workflow: disposing with ${record.activeRuns} active and ${record.pending} starting run(s) ` +
+      `dsh-workflow: disposing with ${record.activeRuns} active and ${record.pending} starting run(s) ` +
       `(trigger=${record.trigger}, uptime=${formatElapsed(record.uptimeMs)}, sessions=${bySession.size})` +
       (drain.engaged
         ? `; waited ${formatElapsed(drain.waitedMs)} for ${drain.openAtStart} in-flight subagent call(s) `
@@ -600,13 +600,13 @@ export async function disposeActiveState(
   try {
     const described = await unloadCheckpointRecorders(state, 'the plugin was unloaded while the run was in flight', logger)
     if (described > 0) {
-      logger.info?.(`dsh-grok-workflow: wrote ${described} unload checkpoint(s) before cancelling ${runs.length} run(s)`)
+      logger.info?.(`dsh-workflow: wrote ${described} unload checkpoint(s) before cancelling ${runs.length} run(s)`)
     }
   } catch (error) {
     logger.warn(`checkpoint unload hook failed: ${redactError(error)}`)
   }
 
-  state.controller.abort('grok-workflow plugin unloaded')
+  state.controller.abort('dsh-workflow plugin unloaded')
   // Background runs are cancelled by the same abort; closing the registry here
   // means no run number outlives the instance and a query waiting on a live
   // run is released instead of hanging on work that no longer has an owner.
@@ -616,7 +616,7 @@ export async function disposeActiveState(
   state.starting.clear()
   await Promise.allSettled(remaining.map(async run => {
     try {
-      run.cancel('grok-workflow plugin unloaded')
+      run.cancel('dsh-workflow plugin unloaded')
     } catch (error) {
       logger.warn(`run cancel failed during unload: ${redactError(error)}`)
     }
@@ -627,7 +627,7 @@ export async function disposeActiveState(
   try {
     const guardians = unloadRunGuardians(state)
     if (guardians > 0) {
-      logger.info?.(`dsh-grok-workflow: disposed ${guardians} workflow guardian(s) during unload`)
+      logger.info?.(`dsh-workflow: disposed ${guardians} workflow guardian(s) during unload`)
     }
   } catch (error) {
     logger.warn(`guardian unload failed: ${redactError(error)}`)
@@ -701,7 +701,7 @@ export interface RunWorkflowOptions {
   /**
    * The conversation this run may be steered from (L2), or absent for no channel.
    *
-   * A mid-run demand (`grok_steer`) is resolved by session id, so the caller — the
+   * A mid-run demand (`dsh_steer`) is resolved by session id, so the caller — the
    * one place that knows which conversation the tool call happened in — names it
    * here. The run then owns the whole channel: it mints the token (the request
    * payload budgets the boundary calls from it), registers the queue just before
@@ -1078,7 +1078,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
   const carryover = resumeCarryover(options.carryover, resumed)
   if (resumed !== undefined && carryover !== options.carryover) {
     logger.info?.(
-      `grok-workflow resume: continuing ${resumed.decision.runId} ` +
+      `dsh-workflow resume: continuing ${resumed.decision.runId} ` +
       `(${resumed.decision.unfinished.length} unfinished task(s): ${resumed.decision.unfinished.join(', ')})`,
     )
   }
@@ -1088,7 +1088,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
   // payload budgets one boundary call per wave visit from it. The queue the token
   // belongs to is registered later — immediately before the engine is asked to
   // start — so a run that never gets that far (a recorder or the guardian throws
-  // while being created) leaves no channel behind for `grok_steer` to queue into.
+  // while being created) leaves no channel behind for `dsh_steer` to queue into.
   // `replan` is the switch: off means every message is its own round, and that is
   // exactly "no channel".
   const steeringSession = options.steering !== undefined && config.replan
@@ -1678,7 +1678,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
       // ("nothing was watching yet") instead of reporting an empty watch.
       guardSettlement = () => ({ findings: guardian.findings.length, terminated: guardian.cancelled ? 1 : 0 })
       if (state.disposed) {
-        run.cancel('grok-workflow plugin unloaded')
+        run.cancel('dsh-workflow plugin unloaded')
         settledStop = 'cancelled'
         throw new Error(`${workflowLabel(config)} cancelled: plugin unloaded`)
       }
@@ -1705,7 +1705,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
         // the deadline used to be announced as "cancelled by its caller", which
         // pointed the reader at the wrong actor.
         const reason = state.disposed
-          ? 'grok-workflow plugin unloaded'
+          ? 'dsh-workflow plugin unloaded'
           : timedOut
             ? `workflow deadline exceeded after ${deadlineMs} ms`
             : 'workflow cancelled by its caller'
@@ -1874,7 +1874,7 @@ export async function runWorkflow(options: RunWorkflowOptions): Promise<RunOutco
     const detail = redactSecrets(String(result.error ?? 'unknown workflow failure'))
     return failure('Engine error', detail, 'engine-error')
   } finally {
-    // The channel closes with the run, first thing: from here on `grok_steer` finds
+    // The channel closes with the run, first thing: from here on `dsh_steer` finds
     // no queue and says so, instead of queueing into a run that has already
     // settled. A demand that arrived after the last boundary is counted, never
     // handed to a later run under this token — and never silently swallowed.

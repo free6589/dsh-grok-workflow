@@ -114,7 +114,7 @@ async function throughWaterfall(
     logger: { warn: () => {} },
     enabled: true,
     loop: loop as never,
-    config: resolveConfig({ grokDefault: 'on' }),
+    config: resolveConfig({ workflowDefault: 'on' }),
     options: { dir: mkdtempSync(join(tmpdir(), 'heartbeat-identity-wf-')) },
   })
   let nextCalls = 0
@@ -191,9 +191,9 @@ describe('the two heartbeats have identities that cannot be confused', () => {
   it('gives the Loop heartbeat its own name, marker, route and tool', () => {
     // Code-owned, so the audit has one authority to point at: `src/loop.ts`.
     expect(LOOP_TASK_TITLE).toBe('Loop heartbeat')
-    expect(LOOP_PROMPT_PREFIX).toBe('[grok-workflow loop]')
-    expect(LOOP_ROUTE_PATH).toBe('/grok-workflow/loop')
-    expect(LOOP_TOOL_NAME).toBe('grok_loop')
+    expect(LOOP_PROMPT_PREFIX).toBe('[dsh-workflow loop]')
+    expect(LOOP_ROUTE_PATH).toBe('/dsh-workflow/loop')
+    expect(LOOP_TOOL_NAME).toBe('dsh_loop')
   })
 
   it('gives the Iterate heartbeat a prompt that carries none of the Loop identity', () => {
@@ -202,7 +202,7 @@ describe('the two heartbeats have identities that cannot be confused', () => {
     expect(iterate.trimStart().startsWith('# RSI heartbeat — round 23')).toBe(true)
     // Not one byte of the Loop's ownership marker, in any shape the gate accepts.
     expect(iterate.includes(LOOP_PROMPT_PREFIX)).toBe(false)
-    expect(iterate.includes('grok-workflow loop')).toBe(false)
+    expect(iterate.includes('dsh-workflow loop')).toBe(false)
     expect(iterate.includes(LOOP_TASK_TITLE)).toBe(false)
     // And the Loop's own prompt does not borrow the Iterate identity.
     const loop = defaultLoopPrompt(3)

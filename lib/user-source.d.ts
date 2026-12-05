@@ -62,7 +62,7 @@ export declare function startsTurn(source: Source): boolean;
  *
  * It is on. All six block tools call {@link canAcceptBlock} at their entry (and the
  * two that commission work call it again where the work is ordered), so a session
- * that never turned grok mode on — or turned it off again — is refused with a named
+ * that never turned workflow mode on — or turned it off again — is refused with a named
  * `mode-off` refusal before any tool reads the ledger. The answer is a constant here
  * rather than six inline checks for the reason D-138 gives: a rule written once cannot
  * be half-applied when one call site is forgotten, and a deployment that needs the
@@ -72,11 +72,11 @@ export declare const BLOCK_ADMISSION_ENFORCED = true;
 /**
  * Whether a session may use the block tools at all.
  *
- * The rule is "the session opted into grok mode": a block is work the user approved,
+ * The rule is "the session opted into workflow mode": a block is work the user approved,
  * so a session that never turned the mode on (or turned it off again) must not be able
  * to open one through a stale tool call. The record is read from the session log, not
  * from the deployment default, because the toggle is per-session durable state
- * (`src/mode.ts`) — a deployment-wide `grokDefault: 'on'` is not a session's own
+ * (`src/mode.ts`) — a deployment-wide `workflowDefault: 'on'` is not a session's own
  * decision to take on block work.
  * @param session - the calling session, when the tool call carries one.
  * @returns true only for a session whose own record admits it; a build that turns

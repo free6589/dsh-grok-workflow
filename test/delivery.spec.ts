@@ -30,7 +30,7 @@ const OBJECTIVE = '查一下新加坡这周的天气并给出出行建议'
 
 /** Labels only the machine ledger produces. */
 const LEDGER_LABELS = [
-  'Grok workflow:',
+  'DSH Workflow:',
   'Objective:',
   'Confirmed evidence:',
   'Final answer:',
@@ -47,7 +47,7 @@ function completedReport(): WorkflowReport {
   const planTask = task('a', ['天气已核验'])
   const checked = verification(planTask)
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'completed',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: [planTask], error: '' },
@@ -72,7 +72,7 @@ function partialReport(): WorkflowReport {
   const bad = task('b', ['酒店价格已核验'])
   const checked = verification(ok)
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'partial',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: [ok, bad], error: '' },
@@ -120,7 +120,7 @@ function taintedReport(): WorkflowReport {
     checkedEvidence: [{ kind: 'file', locator: '/home/fish/projects_mine/pkg/src/report.ts', finding: '9f2c1b7a2c' }],
   })
   return assertWorkflowReport({
-    schemaVersion: 'grok-workflow/v1',
+    schemaVersion: 'dsh-workflow/v1',
     status: 'completed',
     objective: OBJECTIVE,
     plan: { source: 'caller', tasks: [planTask], error: '' },
@@ -206,7 +206,7 @@ describe('机器台账：默认折叠，opt-in 才出现', () => {
     expect(on.diagnostics).toBe(true)
     expect(on.ledger).toBeDefined()
     expect(on.text).toContain('Confirmed evidence:')
-    expect(on.text).toContain('Grok workflow: COMPLETED')
+    expect(on.text).toContain('DSH Workflow: COMPLETED')
   })
 
   it('reads a live settings holder, and degrades to hidden when it throws', () => {
@@ -222,7 +222,7 @@ describe('机器台账：默认折叠，opt-in 才出现', () => {
     const planTask = task('a', ['天气已核验'])
     const checked = verification(planTask)
     const supervised = assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [planTask], error: '' },
@@ -258,7 +258,7 @@ describe('机器台账：默认折叠，opt-in 才出现', () => {
     const planTask = task('a', ['天气已核验'])
     const checked = verification(planTask)
     const recovered = assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'completed',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [planTask], error: '' },
@@ -347,7 +347,7 @@ describe('机器台账：每一行说清一件已经发生的事', () => {
     const blockedTask = task('b', ['代码已生成'])
     const blockedReason = 'blocked: upstream task a did not verify, so this task did not run (no attempt taken, no retry spent)'
     const report = assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'failed',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [ok, blockedTask], error: '' },
@@ -408,7 +408,7 @@ describe('机器台账：每一行说清一件已经发生的事', () => {
       // binding would put the key back into it.
       const planTasks = tasks.map(({ status: _status, attempts: _attempts, error: _error, ...rest }) => rest)
       return assertWorkflowReport({
-        schemaVersion: 'grok-workflow/v1',
+        schemaVersion: 'dsh-workflow/v1',
         status: 'partial',
         objective: OBJECTIVE,
         plan: { source: 'caller', tasks: planTasks, error: '' },
@@ -498,7 +498,7 @@ describe('机器台账：每一行说清一件已经发生的事', () => {
       }
     })
     const report = assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'partial',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [verifiedTask, ...failedRows].map(({ status: _status, attempts: _attempts, error: _error, ...planTask }) => planTask), error: '' },
@@ -536,7 +536,7 @@ describe('可见块：机器词一律不进', () => {
     const bad = { ...task('b', ['酒店价格已核验']), title: '酒店价格' }
     const checked = verification(ok)
     const report = assertWorkflowReport({
-      schemaVersion: 'grok-workflow/v1',
+      schemaVersion: 'dsh-workflow/v1',
       status: 'partial',
       objective: OBJECTIVE,
       plan: { source: 'caller', tasks: [ok, bad], error: '' },
