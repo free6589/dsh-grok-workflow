@@ -121,8 +121,12 @@ write each requirement once, with distinct wording.
 ### Execute
 
 Tasks run through a bounded worker pool implemented in the script. The pool size
-is `maxConcurrency` (default 10, hard maximum 100). The script calls `agent()`
-only from a pool worker, so at most that many child agents are in flight.
+is `maxConcurrency` (default 10, hard maximum 100). Within each dependency wave,
+the execution stage settles in full before verification begins; verification then
+settles in full before the optional supervisor stage begins. Failed tasks enter a
+new attempt round only after the current round crosses its stage barriers. The next
+dependency wave starts only after the current wave settles. The script calls
+`agent()` only from a pool worker, so at most that many child agents are in flight.
 `maxTotalAgents` is also passed to the engine as a second backstop.
 
 ### Per-route concurrency: overflow, not fallback
