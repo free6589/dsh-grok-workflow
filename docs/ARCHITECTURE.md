@@ -55,12 +55,14 @@ ctx.workflowEngine.start({ script, meta, args, parent, signal })
         |
         +--> Plan: planner agent (if no tasks supplied) with JSON schema
         |
-        +--> Execute + Verify + Retry: bounded worker pool
-        |       for each task:
-        |         worker agent -> structured execution result
-        |         verifier agent -> criterion evidence
-        |         supervisor agent (serial) -> can only fail the attempt, never pass it
-        |         if failed and attempts remain: worker retry -> verifier
+        +--> Execute by dependency wave:
+        |       later waves wait for verified upstream tasks
+        |       inside each wave, three barriers:
+        |         1. all workers settle
+        |         2. all verifiers settle
+        |         3. all configured supervisors settle
+        |       failed tasks retry only after the current round crosses its barriers
+        |       overlapping declared write paths are serialized during execution
         |
         +--> Resident parallel supervision (host side, `src/guardian.ts`):
         |       one `RunGuardian` per run, created before the engine starts and
@@ -98,11 +100,11 @@ The planner returns object-rooted structured output:
 - `id`, `title`, `objective`, `expectedOutput`
 - `acceptanceCriteria` (non-empty list)
 - `context`, `constraints`
-- optional `dependsOn` is intentionally rejected in the MVP: tasks must be
-  independent so concurrency and partial status are well-defined.
+- optional `dependsOn` names tasks in an earlier wave. Dependencies may only
+  point to earlier waves; an unverified upstream blocks its dependent tasks.
 
 Host/script validation enforces unique IDs, non-empty required fields, at most
-`maxTasks` tasks, no dependency graph, a **32,000-character workflow objective**,
+`maxTasks` tasks, valid earlier-wave dependency references, a **32,000-character workflow objective**,
 and a 48,000-character aggregate serialized task budget. Each task's own
 `objective`, `expectedOutput`, and `context` stay capped at 4,000 characters
 (`taskTextChars`) — those task-level limits are unchanged. A planner failure or invalid plan falls back to segmented tasks covering the original objective verbatim: the objective is split into contiguous segments of at most 4,000 characters (`taskTextChars`), as close to equal as the bound allows and cut on a nearby paragraph, sentence or word break, concatenating the segment objectives reproduces the original byte for byte, every segment carries the same `origin_goal_id`, and the segment count follows the splitter (`src/shards.ts`) rather than `maxTasks`; the report records `planning.source: "fallback"` and cannot claim fully clean completion.
@@ -1070,7 +1072,8 @@ Known gaps, and the rule behind each:
   `{ provider, model }` from the role's chain, but the plugin does not register
   `agent/request`/`agent/request-error` consumers, so host-level (L2) rerouting
   and any interaction with `dsh-llm-retry` stay out of scope (decision U-2).
-- No dependency graph between tasks; tasks are independent by design.
+- Dependencies are limited to earlier waves inside one workflow plan; there is
+  no cross-run dependency scheduler.
 - Verification is independent-agent plus evidence validation, not a formal
   proof of correctness.
 - All child agents in one workflow share the DSH session `cwd`. Parallel
