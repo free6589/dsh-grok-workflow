@@ -5,7 +5,7 @@ from pathlib import Path
 
 root = Path.cwd()
 tracked = subprocess.run(["git", "ls-files", "-z"], check=True, stdout=subprocess.PIPE).stdout.decode().split("\0")
-tracked = [x for x in tracked if x]
+tracked = [x for x in tracked if x and x not in (".github/scripts/rename-brand.py", ".github/workflows/brand-rename-once.yml")]
 changed, binary, kept = [], [], []
 
 def category(name):
@@ -41,6 +41,7 @@ for name in tracked:
 
     text = re.sub(r"Grok Build", lambda m: protect(m.group()), original, flags=re.I)
     text = re.sub(r"grok\\s+workflow", "DSH Workflow", text, flags=re.I)
+    text = re.sub(r"grok\\s+workflow", "DSH Workflow", text, flags=re.I)
     text = text.replace("DSH Grok Workflow", "DSH Workflow").replace("dsh Grok Workflow", "DSH Workflow")
     text = re.sub(r"Grok Workflow for DSH v\d+\.\d+\.\d+", lambda m: protect(m.group()), text, flags=re.I)
     text = re.sub(r"dsh-grok-workflow-\d+\.\d+\.\d+\.tgz", lambda m: protect(m.group()), text, flags=re.I)
@@ -62,6 +63,7 @@ for name in tracked:
         ("grok workflow", "DSH Workflow"),
         ("grok-mode", "workflow-mode"),
         ("grok mode", "workflow mode"),
+        ("grok_replan_intents", "workflow_replan_intents"),
         ("grok_replan_intents", "workflow_replan_intents"),
         ("grok_", "dsh_"),
         ("GROK_", "DSH_WORKFLOW_"),
@@ -246,7 +248,7 @@ Copy custom settings from the old row before deleting it. Retain the old grokDef
 | /grok status | /workflow status |
 | GROK_WORKFLOW_* environment variables | DSH_WORKFLOW_* (same suffix/value) |
 
-If toolName was customized to something other than grok_workflow, retain that custom value unless you also intend to rename it.
+If toolName was customized to something other than grok_workflow, retain that custom value unless you also intend to rename it. The replan companion is renamed to workflow_replan_intents because DSH reserves the dsh_replan_intents name; the intake block tools use the dsh_ prefix.
 
 ## Move saved plugin data safely
 
@@ -289,9 +291,9 @@ for name in tracked:
     except (OSError, UnicodeDecodeError):
         continue
     probe = re.sub(r"Grok Build", "", probe, flags=re.I)
-    probe = re.sub(r"Grok Workflow for DSH v\\d+\\.\\d+\\.\\d+", "", probe, flags=re.I)
-    probe = re.sub(r"dsh-grok-workflow-\\d+\\.\\d+\\.\\d+\\.tgz", "", probe, flags=re.I)
-    if re.search(r"dsh-grok-workflow|grok-workflow|grok_workflow|grokDefault|Grok Workflow|GROK_WORKFLOW|/grok\\b|\\bgrok\\b", probe, flags=re.I):
+    probe = re.sub(r"Grok Workflow for DSH v[0-9]+[.][0-9]+[.][0-9]+", "", probe, flags=re.I)
+    probe = re.sub(r"dsh-grok-workflow-[0-9]+[.][0-9]+[.][0-9]+[.]tgz", "", probe, flags=re.I)
+    if "grok" in probe.lower():
         residuals.append(name)
 (root / "docs/BRAND-RENAME-RESIDUALS.md").write_text(
     "# Final old-brand residual scan\\n\\n" +
