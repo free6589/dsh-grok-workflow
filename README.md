@@ -84,7 +84,7 @@ Confirm the bundle row:
 dsh --profile dsh-workflow-dev --dump-config | grep -A4 'dsh-workflow'
 ~~~
 
-Look for `id: dsh-workflow` and `name: dsh-workflow`. DSH must also compose `workflowEngine`, and `dsh_workflow` must appear in the live model tool list.
+Look for `id: dsh-workflow` and `name: DSH Workflow`. DSH must also compose `workflowEngine`, and `dsh_workflow` must appear in the live model tool list.
 
 ### DSH Web users
 
