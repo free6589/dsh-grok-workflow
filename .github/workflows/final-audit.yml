@@ -73,3 +73,5 @@ jobs:
           if [ "${{ steps.audit.outputs.active_residuals }}" != "0" ] || [ "${{ steps.audit.outputs.duplicate_phrases }}" != "0" ] || [ "${{ steps.audit.outputs.identity_checks_failed }}" != "0" ] || [ "${{ steps.build.outcome }}" != "success" ] || [ "${{ steps.ci.outcome }}" != "success" ] || [ "${{ steps.pack.outcome }}" != "success" ]; then
             exit 1
           fi
+
+# rerun after normalizing report headings and UI branding
