@@ -424,9 +424,13 @@ async function loadHtml(devtools, htmlFile, viewport, theme) {
   await devtools.send('Emulation.setDeviceMetricsOverride', {
     width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.mobile,
   })
-  await devtools.send('Emulation.setTouchEmulationEnabled', {
-    enabled: viewport.mobile, maxTouchPoints: viewport.mobile ? 1 : 0,
-  })
+  if (viewport.mobile) {
+    await devtools.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true, maxTouchPoints: 1,
+    })
+  } else {
+    await devtools.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  }
   await devtools.send('Emulation.setEmulatedMedia', {
     media: 'screen', features: [{ name: 'prefers-color-scheme', value: theme }],
   })
