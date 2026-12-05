@@ -40,6 +40,7 @@ for name in tracked:
         continue
 
     text = re.sub(r"Grok Build", lambda m: protect(m.group()), original, flags=re.I)
+    text = re.sub(r"grok\\s+workflow", "DSH Workflow", text, flags=re.I)
     text = text.replace("DSH Grok Workflow", "DSH Workflow").replace("dsh Grok Workflow", "DSH Workflow")
     text = re.sub(r"Grok Workflow for DSH v\d+\.\d+\.\d+", lambda m: protect(m.group()), text, flags=re.I)
     text = re.sub(r"dsh-grok-workflow-\d+\.\d+\.\d+\.tgz", lambda m: protect(m.group()), text, flags=re.I)
@@ -61,6 +62,7 @@ for name in tracked:
         ("grok workflow", "DSH Workflow"),
         ("grok-mode", "workflow-mode"),
         ("grok mode", "workflow mode"),
+        ("grok_replan_intents", "workflow_replan_intents"),
         ("grok_", "dsh_"),
         ("GROK_", "DSH_WORKFLOW_"),
     ]:
@@ -71,6 +73,103 @@ for name in tracked:
     if text != original:
         path.write_text(text, encoding="utf-8")
         changed.append((name, len(matches), category(name)))
+
+
+# The existing genuine screenshots show the previous tool name. Keep the original
+# bytes in an archive and remove them from the current-product README examples.
+for old_name, archived_name in [
+    ("docs/images/demo-running.png", "docs/images/archive/demo-running-2026-11-26.png"),
+    ("docs/images/demo-completed.png", "docs/images/archive/demo-completed-2026-11-26.png"),
+]:
+    src = root / old_name
+    dst = root / archived_name
+    if src.exists() and not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        src.rename(dst)
+        if old_name in binary:
+            binary.remove(old_name)
+        binary.append(archived_name)
+
+def replace_readme_section(filename, heading, next_heading, replacement):
+    path = root / filename
+    content = path.read_text(encoding="utf-8")
+    start = content.find(heading)
+    end = content.find(next_heading, start + len(heading))
+    if start < 0 or end < 0:
+        raise SystemExit("Cannot locate screenshot section in " + filename)
+    path.write_text(content[:start] + replacement + content[end:], encoding="utf-8")
+
+replace_readme_section(
+    "README.md",
+    "## Real DSH screenshots",
+    "## Install",
+    "## Historical screenshot archive\n\n"
+    "The real DSH screenshots captured on 2026-11-26 are retained under "
+    "docs/images/archive/. They show the previous tool name and are not current "
+    "DSH Workflow UI examples. New screenshots will be added only after a real "
+    "run on the renamed build has been captured.\n\n",
+)
+replace_readme_section(
+    "README.zh-CN.md",
+    "## 真实运行截图",
+    "## 安装",
+    "## 历史截图归档\n\n"
+    "2026-11-26 拍摄的真实 DSH 截图已保留在 docs/images/archive/，其中显示的是旧工具名称，"
+    "不能代表当前 DSH Workflow 界面。只有在新版本上真实运行并重新截图后，才会作为当前界面示例展示。\n\n",
+)
+
+# The one-time public tool name is dsh_workflow. Its replan companion uses a
+# non-reserved workflow_ prefix because DSH reserves the dsh_replan_intents name.
+steering_path = root / "src/steering.ts"
+steering_text = steering_path.read_text(encoding="utf-8").replace(
+    "dsh_replan_intents", "workflow_replan_intents"
+)
+steering_path.write_text(steering_text, encoding="utf-8")
+block_test = root / "test/block-flag.spec.ts"
+block_test_text = block_test.read_text(encoding="utf-8").replace(
+    "dsh_replan_intents", "workflow_replan_intents"
+)
+block_test.write_text(block_test_text, encoding="utf-8")
+
+# Update tests for the intentionally bumped configuration version.
+config_test = root / "test/config.spec.ts"
+config_test_text = config_test.read_text(encoding="utf-8")
+config_test_text = config_test_text.replace(
+    "toThrow(/configVersion must be an integer between 1 and 1/)",
+    "toThrow(/configVersion must be an integer between 1 and 2/)"
+)
+config_test_text = config_test_text.replace(
+    """      'childTimeoutMs', 'workflowDefault', 'guardianModel', 'iterateIntervalMin', 'iterateTemplate', 'loopEnabled',
+      'loopFailStreak', 'loopIntervalMin', 'loopMaxRounds', 'maxConcurrency', 'maxTasks', 'replan',
+      'roles', 'switchOnRateLimit', 'synthesis', 'timeoutMs',
+""",
+    """      'childTimeoutMs', 'guardianModel', 'iterateIntervalMin', 'iterateTemplate', 'loopEnabled',
+      'loopFailStreak', 'loopIntervalMin', 'loopMaxRounds', 'maxConcurrency', 'maxTasks', 'replan',
+      'roles', 'switchOnRateLimit', 'synthesis', 'timeoutMs', 'workflowDefault',
+"""
+)
+config_test.write_text(config_test_text, encoding="utf-8")
+
+projection_test = root / "test/settings-projection.spec.ts"
+projection_text = projection_test.read_text(encoding="utf-8").replace(
+    "'childTimeoutMs', 'workflowDefault', 'guardianModel', 'iterateIntervalMin'",
+    "'childTimeoutMs', 'guardianModel', 'iterateIntervalMin'"
+).replace(
+    "'switchOnRateLimit', 'synthesis', 'timeoutMs',",
+    "'switchOnRateLimit', 'synthesis', 'timeoutMs', 'workflowDefault',"
+)
+projection_test.write_text(projection_text, encoding="utf-8")
+
+# Current test instructions must use the new package tarball name; old filenames
+# in release-history documents remain protected and unchanged.
+local_test = root / "docs/LOCAL-TESTING.md"
+local_text = local_test.read_text(encoding="utf-8").replace(
+    "dsh-grok-workflow-", "dsh-workflow-"
+).replace(
+    "dsh-grok-workflow", "dsh-workflow"
+)
+local_test.write_text(local_text, encoding="utf-8")
+
 
 pkg_path = root / "package.json"
 pkg = json.loads(pkg_path.read_text())
@@ -138,7 +237,9 @@ Copy custom settings from the old row before deleting it. Retain the old grokDef
 | Package dsh-grok-workflow | dsh-workflow |
 | Bundle id grok-workflow | dsh-workflow |
 | Bundle name dsh-grok-workflow | DSH Workflow |
-| Tool grok_workflow | dsh_workflow |
+| Main tool grok_workflow | dsh_workflow |
+| Replan companion grok_replan_intents | workflow_replan_intents |
+| Block tool prefix grok_ | dsh_ |
 | Setting grokDefault | workflowDefault |
 | /grok on | /workflow on |
 | /grok off | /workflow off |
@@ -162,7 +263,7 @@ Update old environment variable names in the shell, service unit, or container c
 
 ## Existing sessions and screenshots
 
-Existing DSH session logs remain historical records and are not rewritten. Start a new session to use the renamed command and progress event names. PNG screenshots in this repository are preserved byte-for-byte: they are historical evidence, not newly captured screenshots of the renamed interface.
+Existing DSH session logs remain historical records and are not rewritten. Start a new session to use the renamed command and progress event names. The two real PNG screenshots captured on 2026-11-26 have been moved, byte-for-byte, to docs/images/archive/ because they show the former tool name; they are not current UI examples.
 
 ## Command name availability
 
