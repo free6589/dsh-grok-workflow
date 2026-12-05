@@ -248,3 +248,5 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 - 子代理继承父会话可用的工具和权限。验证者是独立检查，不是形式证明，也不是只读沙箱。
 - 凭据脱敏属于尽力而为。不要把密钥写进任务目标、提示词或日志。
 - 项目使用 MIT 许可证，见 [LICENSE](LICENSE)。
+
+脱敏规则覆盖 PRIVATE KEY 和 PGP 私钥块、JWT、Bearer 和 Basic 授权头、Cookie 与 Set-Cookie、AWS X-Amz-Signature、Google X-Goog-Signature、URL userinfo，以及 base64 编码的密钥材料。脱敏是尽力而为，不保证识别所有密钥格式。
