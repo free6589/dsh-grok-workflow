@@ -53,7 +53,7 @@ import { realpathSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { normalizeWritePath } from '../paths.js'
 import { blocksFile, type BlockLedgerOptions } from './paths.js'
-import { appendBlockRow, canonicalJson, findBlockBySplit, sha256Hex } from './store.js'
+import { appendBlockRowIfSplitMissing, canonicalJson, findBlockBySplit, sha256Hex } from './store.js'
 import {
   BLOCK_INTAKE_LIMITS,
   BLOCK_LEDGER_VERSION,
@@ -637,12 +637,15 @@ export async function startBlock(
     updatedAt: atIso,
     rowHash: '',
   }
-  const written = await appendBlockRow(row, options)
+  // Re-check the split under the same per-file write queue as the append.
+  // Two parallel calls can both miss the early read above; only one may create it.
+  const committed = await appendBlockRowIfSplitMissing(row, options)
+  const written = committed.row
   return {
     blockId: written.id,
     status: rowStatus(written),
     ledgerPath: blocksFile(options),
     dispatchEnvelope: dispatchEnvelopeOf(written.blocks),
-    reused: false,
+    reused: committed.reused,
   }
 }

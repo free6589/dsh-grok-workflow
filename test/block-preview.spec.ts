@@ -630,6 +630,23 @@ describe('verify 随块行走（不进 splitHash）', () => {
     expect('verify' in row).toBe(false)
   })
 
+  it('并发提交同一预览只创建一条记录，并返回同一个 blockId', async () => {
+    const dir = freshDir()
+    const preview = previewBlocks(previewInput())
+    const input = startInput(preview)
+
+    const [first, second] = await Promise.all([
+      startBlock(input, { dir }),
+      startBlock(input, { dir }),
+    ])
+
+    expect(first.blockId).toBe(second.blockId)
+    expect([first.reused, second.reused].sort()).toEqual([false, true])
+    const rows = await readBlockRows({ dir })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.id).toBe(first.blockId)
+  })
+
   it('幂等重放：同一 split 第二次 start 返回同一块，且不改写已落的 verify', async () => {
     const dir = freshDir()
     const first = await startBlock(

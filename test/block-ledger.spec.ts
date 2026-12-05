@@ -202,6 +202,20 @@ describe('appendBlockRow / readBlockRows', () => {
     expect(lines(blocksFile({ dir }))).toHaveLength(1)
   })
 
+  it('并发追加不同块 id 时串行完成事务，不丢任何一行', async () => {
+    const dir = freshDir()
+    const input = Array.from({ length: 16 }, (_, index) => sampleRow({
+      id: `bk-${index + 1}`,
+      splitHash: 'a'.repeat(63) + index.toString(16),
+    }))
+
+    await Promise.all(input.map(row => appendBlockRow(row, { dir })))
+
+    const rows = await readBlockRows({ dir })
+    expect(rows).toHaveLength(input.length)
+    expect(new Set(rows.map(row => row.id)).size).toBe(input.length)
+  })
+
   it('同一 id 的第二版追加成第二行，getBlockRow 返回最新版', async () => {
     const dir = freshDir()
     await appendBlockRow(sampleRow(), { dir })
@@ -311,6 +325,21 @@ describe('verdicts 只追加', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0]?.verdictId).toBe('vd-1')
     expect(rows[1]?.verdictId).toBe('vd-2')
+  })
+
+  it('并发追加多条监督裁决时不覆盖此前记录', async () => {
+    const dir = freshDir()
+    const verdicts = Array.from({ length: 16 }, (_, index) => sampleVerdict({
+      verdictId: `vd-${index + 1}`,
+      attempt: index + 1,
+      evidenceHash: sha256Hex(`evidence-${index + 1}`),
+    }))
+
+    await Promise.all(verdicts.map(row => appendVerdictRow(row, { dir })))
+
+    const rows = await readVerdictRows({ dir })
+    expect(rows).toHaveLength(verdicts.length)
+    expect(new Set(rows.map(row => row.verdictId)).size).toBe(verdicts.length)
   })
 
   it('verdictsFor 只返回该块的行，按 attempt 升序', async () => {
