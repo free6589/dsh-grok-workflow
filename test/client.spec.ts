@@ -417,7 +417,7 @@ const messagesIn = (findings: Finding[], t: Translator): string[] => findings.ma
 describe('client settings page bundle', () => {
   it('registers under the package id and asks only for real cordis services', () => {
     expect(bundle.NS).toBe('grok-workflow')
-    expect(bundle.inject).toEqual(['slots', 'configForms'])
+    expect(bundle.inject).toEqual(['slots', 'configForms', 'contextMenus'])
     expect(typeof bundle.apply).toBe('function')
   })
 
@@ -5252,7 +5252,7 @@ describe('client composer tool row: the workflow switch (`/grok on|off` as a but
       expect(zhDict[key], key).not.toBe(enDict[key])
     }
     // The task's own wording, character for character.
-    expect(zhDict['mode.switch.label']).toBe('工作流开关')
+    expect(zhDict['mode.switch.label']).toBe('启用workflow')
     // …and the label must not collapse into the state word, nor `on` into `off`. Either one
     // makes a state check pass in both states, which is a green guard that proves nothing.
     expect(zhDict['mode.switch.label']).not.toBe(zhDict['mode.switch.on'])
@@ -5457,6 +5457,188 @@ describe('client composer tool row: the workflow switch against the real Host ro
       ;(globalThis as unknown as { document?: unknown }).document = previousDocument
       server.closeAllConnections()
       await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+})
+
+
+/* ------------------------------------------- Session Header switch menu -- */
+
+describe('client Session Header menu: shared workflow switches', () => {
+  const SESSION = '2d7bd1e7-1111-2222-3333-444455556666'
+  type MenuActionUnderTest = { id: string; label: string; disabled?: boolean; run?: () => Promise<void> }
+  type MenuRegistrationUnderTest = {
+    id: string; target: string; order: number
+    observe: (target: { sessionId: string }) => unknown[]
+    resolve: (target: { sessionId: string }, signal: AbortSignal) => Promise<readonly MenuActionUnderTest[]>
+  }
+  const switchExports = loadSwitchExports()
+  const menu = switchExports['GROK_WORKFLOW_SESSION_MENU'] as {
+    id: string; target: string; order: number
+    mount: (ctx: never, i18n: never) => (() => void) | undefined
+    revisionSource: { getSnapshot: () => { revision: number; sessionId?: string; key?: string; source?: string } }
+  }
+  const loop = switchExports['GROK_WORKFLOW_LOOP'] as LoopSwitchBundle
+
+  function captureMenu() {
+    const registrations: MenuRegistrationUnderTest[] = []
+    const notices: Array<{ text: string; success: boolean }> = []
+    const contextMenus = {
+      register: (entry: unknown) => { registrations.push(entry as MenuRegistrationUnderTest); return () => {} },
+      notify: (text: string, success: boolean) => { notices.push({ text, success }) },
+    }
+    const ctx = { contextMenus, effect: (fn: () => unknown) => fn() }
+    let language: 'zh' | 'en' = 'zh'
+    const listeners = new Set<() => void>()
+    const locale = {
+      getSnapshot: () => language,
+      subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener) },
+    }
+    const i18n = { locale, t: translator(language) }
+    const setLanguage = (next: 'zh' | 'en') => {
+      language = next
+      i18n.t = translator(next)
+      for (const listener of Array.from(listeners)) listener()
+    }
+    const stop = menu.mount(ctx as never, i18n as never)
+    return { registrations, notices, locale, stop, i18n, setLanguage }
+  }
+
+  it('registers sessionHeader and resolves the three labels in Chinese and English', async () => {
+    const previousFetch = globalThis.fetch
+    const fixture = scriptedFetch([
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } },
+      { body: { ok: true, loop: { open: true, sessionId: SESSION, intervalMinutes: 60, rounds: 4 } } },
+      { body: { ok: true, action: 'status', mode: { enabled: false, source: 'record' } } },
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } },
+      { body: { ok: true, loop: { open: true, sessionId: SESSION, intervalMinutes: 60, rounds: 4 } } },
+      { body: { ok: true, action: 'status', mode: { enabled: false, source: 'record' } } },
+    ])
+    globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
+    const { registrations, locale, stop, setLanguage } = captureMenu()
+    try {
+      expect(typeof stop).toBe('function')
+      expect(registrations).toHaveLength(1)
+      expect(registrations[0]!.id).toBe('grok-workflow-switches')
+      expect(registrations[0]!.target).toBe('sessionHeader')
+      expect(registrations[0]!.order).toBe(400)
+      expect(registrations[0]!.observe({ sessionId: SESSION })).toContain(locale)
+      const zh = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
+      expect(zh.map((action) => action.id)).toEqual([
+        'workflow-switch.loop', 'workflow-switch.iterate', 'workflow-switch.mode',
+      ])
+      expect(zh[0]!.label).toContain('自动续跑')
+      expect(zh[1]!.label).toContain('自动迭代')
+      expect(zh[2]!.label).toContain('启用workflow')
+      expect(zh.every((action) => action.disabled !== true)).toBe(true)
+      setLanguage('en')
+      const en = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
+      expect(en[0]!.label).toContain('Auto-continue')
+      expect(en[1]!.label).toContain('Auto-iterate')
+      expect(en[2]!.label).toContain('Enable workflow')
+      expect(bundle.GROK_WORKFLOW_DICT['zh']!['menu.switch.state']).toBe('{label} · {state}')
+      expect(bundle.GROK_WORKFLOW_DICT['en']!['menu.switch.state']).toBe('{label} · {state}')
+    } finally {
+      if (typeof stop === 'function') stop()
+      globalThis.fetch = previousFetch
+    }
+  })
+
+  it('a menu click writes the shared route and repaints the composer from a fresh Host read', async () => {
+    const previousFetch = globalThis.fetch
+    const fixture = scriptedFetch([
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // composer initial read
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // menu loop status
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // menu iterate status
+      { body: { ok: true, action: 'status', mode: { enabled: false, source: 'record' } } },
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // pre-write re-read
+      { body: { ok: true, loop: { open: true, sessionId: SESSION } } }, // open
+      { body: { ok: true, loop: { open: true, sessionId: SESSION } } }, // composer refresh
+    ])
+    globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
+    const { registrations, notices, stop } = captureMenu()
+    const view = mountSwitch(loop.component, {
+      sessionId: SESSION, t: translator('zh'), loopSend: fixture.fetchImpl,
+    }, 'loop')
+    try {
+      const { tree } = await view.mount()
+      expect(toggleOf(tree).props['aria-checked']).toBe(false)
+      const actions = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
+      expect(actions).toHaveLength(3)
+      expect(actions[0]!.id).toBe('workflow-switch.loop')
+      expect(actions[0]!.disabled).toBe(false)
+      expect(actions[0]!.run).toBeTypeOf('function')
+      await actions[0]!.run!()
+      await view.settle()
+      expect(fixture.posted).toContainEqual({ action: 'open', sessionId: SESSION })
+      expect(toggleOf(view.render()).props['aria-checked']).toBe(true)
+      expect(notices).toHaveLength(1)
+      expect(notices[0]!.success).toBe(true)
+      expect(notices[0]!.text).toContain('自动续跑')
+      expect(menu.revisionSource.getSnapshot()).toMatchObject({
+        revision: 1, sessionId: SESSION, key: 'loop', source: 'menu',
+      })
+    } finally {
+      view.unmount()
+      if (typeof stop === 'function') stop()
+      globalThis.fetch = previousFetch
+    }
+  })
+
+  it('a composer click invalidates the menu, which then displays the same Host state', async () => {
+    const previousFetch = globalThis.fetch
+    const revisionBefore = menu.revisionSource.getSnapshot().revision
+    const fixture = scriptedFetch([
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // composer initial read
+      { body: { ok: true, loop: { open: true, sessionId: SESSION } } }, // composer open
+      { body: { ok: true, loop: { open: true, sessionId: SESSION, intervalMinutes: 45, rounds: 3 } } }, // menu loop read
+      { body: { ok: true, loop: { open: false, sessionId: SESSION } } }, // menu iterate read
+      { body: { ok: true, action: 'status', mode: { enabled: false, source: 'record' } } },
+    ])
+    globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
+    const { registrations, stop } = captureMenu()
+    const view = mountSwitch(loop.component, {
+      sessionId: SESSION, t: translator('zh'), loopSend: fixture.fetchImpl,
+    }, 'loop')
+    try {
+      const { tree } = await view.mount()
+      expect(toggleOf(tree).props['aria-checked']).toBe(false)
+      const enabled = await view.click(tree)
+      expect(fixture.posted).toContainEqual({ action: 'open', sessionId: SESSION })
+      expect(toggleOf(enabled).props['aria-checked']).toBe(true)
+      expect(menu.revisionSource.getSnapshot()).toMatchObject({
+        sessionId: SESSION, key: 'loop', source: 'composer', revision: revisionBefore + 1,
+      })
+      const actions = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
+      expect(actions[0]!.label).toContain('自动续跑')
+      expect(actions[0]!.label).toContain('已启用')
+    } finally {
+      view.unmount()
+      if (typeof stop === 'function') stop()
+      globalThis.fetch = previousFetch
+    }
+  })
+
+  it('keeps heartbeat menu entries disabled when the Host has no scheduler', async () => {
+    const previousFetch = globalThis.fetch
+    const fixture = scriptedFetch([
+      { status: 503, body: { ok: false, code: 'loop/unavailable', error: 'no scheduler' } },
+      { status: 503, body: { ok: false, code: 'loop/unavailable', error: 'no scheduler' } },
+      { body: { ok: true, action: 'status', mode: { enabled: false, source: 'record' } } },
+    ])
+    globalThis.fetch = fixture.fetchImpl as unknown as typeof fetch
+    const { registrations, stop } = captureMenu()
+    try {
+      const actions = await registrations[0]!.resolve({ sessionId: SESSION }, new AbortController().signal)
+      expect(actions[0]!.disabled).toBe(true)
+      expect(actions[1]!.disabled).toBe(true)
+      expect(actions[2]!.disabled).toBe(false)
+      expect(actions[0]!.label).toContain('没有调度器')
+      expect(actions[1]!.label).toContain('没有调度器')
+      expect(fixture.posted.every((body) => body['action'] === 'status')).toBe(true)
+    } finally {
+      if (typeof stop === 'function') stop()
+      globalThis.fetch = previousFetch
     }
   })
 })
