@@ -3,4 +3,4 @@
 # and the spawn provider; this plugin only adds the dsh_workflow tool.
 - insert:
     - id: dsh-workflow
-      name: DSH Workflow
+      name: dsh-workflow
