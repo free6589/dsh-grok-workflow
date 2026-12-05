@@ -224,6 +224,9 @@ DSH Web profile 默认禁用了工作流 provider。需要在 `<profile>/cordis.
 | `test/` | 单元、契约、回归和集成测试。 |
 | `docs/` | 架构、安装、验收和发布文档。 |
 
+`.rsi/`（本地迭代记录）与 `docs/knowledge/`（本地设计与证据笔记）是不进 Git 的开发记忆：
+它们留在本机，克隆、安装、构建和测试这个仓库都不需要它们。
+
 ## 进一步了解
 
 - [安装与 profile 检查](docs/LOCAL-TESTING.md)

@@ -1,1 +1,0 @@
-{"outcome":"STALLED (io: taskboard is held by another writer for longer than 200 ms: /home/fish/projects_mine/dsh-g)","lockFileStillPresent":true}

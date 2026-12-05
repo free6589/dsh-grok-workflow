@@ -17,8 +17,8 @@ import { describe, expect, it } from 'vitest'
  * actually reads rather than against the live loop's current state.
  */
 
-const guardPath = fileURLToPath(new URL('../.rsi/tools/heartbeat-guard.sh', import.meta.url))
-const templatePath = fileURLToPath(new URL('../.rsi/HEARTBEAT.md', import.meta.url))
+const guardPath = fileURLToPath(new URL('./fixtures/rsi/tools/heartbeat-guard.sh', import.meta.url))
+const templatePath = fileURLToPath(new URL('./fixtures/rsi/HEARTBEAT.md', import.meta.url))
 
 interface RunResult {
   status: number

@@ -39,7 +39,7 @@ setting; it is not the default behaviour.
 
 | # | Scenario | Status | Evidence |
 |---|---|---|---|
-| S1 | Mandatory entry (opt-in since 2026-11-25): greeting, simple question and follow-up all run the full workflow | SUPERSEDED (M3.3) | **Corrected 2026-11-25 (M3.3):** the old front desk was deleted, so an ordinary message now goes straight to the model — nothing claims it, refuses it or appends a notice to it. `test/block-flag-baseline.spec.ts` pins that pass-through as bytes for eight payload shapes (all `enter`, no appended message), and the M3.2 soak had already recorded 0 `source.kind=grok-workflow` relay messages and the user's text verbatim (`docs/knowledge/VALIDATION.md`, 2026-11-25). The historical `test/gate.spec.ts` evidence went with the module. |
+| S1 | Mandatory entry (opt-in since 2026-11-25): greeting, simple question and follow-up all run the full workflow | SUPERSEDED (M3.3) | **Corrected 2026-11-25 (M3.3):** the old front desk was deleted, so an ordinary message now goes straight to the model — nothing claims it, refuses it or appends a notice to it. `test/block-flag-baseline.spec.ts` pins that pass-through as bytes for eight payload shapes (all `enter`, no appended message), and the M3.2 soak had already recorded 0 `source.kind=grok-workflow` relay messages and the user's text verbatim (the archived validation log, 2026-11-25). The historical `test/gate.spec.ts` evidence went with the module. |
 | S2 | Answer delivered in the same turn (in-turn strategy) | PASS | `test/delivery.spec.ts`, `test/delivery-human-block.spec.ts`, `test/final-answer-rewrite.spec.ts`. |
 | S3 | Refusal and failure paths are explicit (no silent answer, no zero-output) | PASS | `test/failure-paths.spec.ts`, `test/delivery.spec.ts`; `scripts/e2e-headless-in-turn.sh`. The `E2E_EXPECT=refusal` variant covered the gate's over-long-message refusal, which M3.3 deleted: an over-long prompt is now delivered unchanged. |
 | S4 | Per-role model selection reaches child activation | PASS | `test/routing.spec.ts`; `test/engine-contract.spec.ts`. |
@@ -65,7 +65,7 @@ setting; it is not the default behaviour.
 ## 验收流程：三格（2026-11-29）
 
 验收拆成三格，逐格判，真机不过不发版。完整说明见
-[`docs/knowledge/ACCEPTANCE-THREE-FRAMES.md`](knowledge/ACCEPTANCE-THREE-FRAMES.md)。
+[`docs/ACCEPTANCE-THREE-FRAMES.md`](ACCEPTANCE-THREE-FRAMES.md)。
 
 | # | 格 | 判什么 | 不过则 |
 |---|---|---|---|

@@ -16,7 +16,7 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import { Session } from '@deepseek-ai/dsh-session'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { resolveConfig } from '../src/config.js'
 import { createActiveState, runWorkflow } from '../src/run.js'
 import type { WorkflowLogger } from '../src/run.js'
@@ -54,8 +54,14 @@ interface FakeRun {
  * with the given engine outcome, so a case can prove the abort-then-settle
  * path still keeps finished work through the normal cancelled branch.
  */
-function fakeHangEngine(): { engine: { start: () => FakeRun }, cancels: string[], settle: (outcome: unknown) => void } {
+function fakeHangEngine(): {
+  engine: { start: () => FakeRun }
+  cancels: string[]
+  started: () => boolean
+  settle: (outcome: unknown) => void
+} {
   const cancels: string[] = []
+  let started = false
   let release: ((outcome: unknown) => void) | undefined
   const result = new Promise<never>(resolve => { release = resolve as never })
   const run: FakeRun = {
@@ -66,8 +72,9 @@ function fakeHangEngine(): { engine: { start: () => FakeRun }, cancels: string[]
     dispose: async () => {},
   }
   return {
-    engine: { start: () => run },
+    engine: { start: () => { started = true; return run } },
     cancels,
+    started: () => started,
     settle: (outcome: unknown) => release?.(outcome),
   }
 }
@@ -99,10 +106,13 @@ describe('unlimited deadline + caller abort (W-P2-1)', () => {
 
     const startedAt = Date.now()
     const pending = runOnce(ctx, [controller.signal], 50)
-    // Let startup finish (fake engine start is synchronous; the run reaches its
-    // post-start wait within a few microtasks) so the abort lands in the window
-    // the bug lives in, not in the pre-start branch.
-    await delay(50)
+    // Wait until the engine has actually been asked to start, then let the run
+    // reach its post-start wait, so the abort lands in the window the bug lives
+    // in, not in the pre-start branch. A fixed delay raced startup on slower
+    // machines: the abort fired before `start()` and the case failed without a
+    // product defect.
+    await vi.waitFor(() => expect(fake.started()).toBe(true))
+    await delay(0)
     controller.abort()
     const outcome = await pending
     const elapsed = Date.now() - startedAt

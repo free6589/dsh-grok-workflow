@@ -32,7 +32,7 @@ import {
   run,
   validateHarness,
   verifyArm,
-} from '../.rsi/tools/iterate-plan.mjs'
+} from './fixtures/rsi/tools/iterate-plan.mjs'
 
 /**
  * Bounded iteration harness (`.rsi/harness.json`, `.rsi/tools/iterate-plan.mjs`, `.rsi/HARNESS.md`).
@@ -51,10 +51,10 @@ import {
  * tool reads rather than against this repository's live loop state.
  */
 
-const toolPath = fileURLToPath(new URL('../.rsi/tools/iterate-plan.mjs', import.meta.url))
+const toolPath = fileURLToPath(new URL('./fixtures/rsi/tools/iterate-plan.mjs', import.meta.url))
 /** The repository's own arm prompt: the bytes an arm would store, not a fixture version of them. */
-const armPrompt = readFileSync(fileURLToPath(new URL('../.rsi/HEARTBEAT-PROMPT.md', import.meta.url)), 'utf8')
-const guardPath = fileURLToPath(new URL('../.rsi/tools/heartbeat-guard.sh', import.meta.url))
+const armPrompt = readFileSync(fileURLToPath(new URL('./fixtures/rsi/HEARTBEAT-PROMPT.md', import.meta.url)), 'utf8')
+const guardPath = fileURLToPath(new URL('./fixtures/rsi/tools/heartbeat-guard.sh', import.meta.url))
 
 /** One round's ledger row, in the shape `.rsi/ledger.jsonl` uses. */
 function ledgerLine(round: number): string {
@@ -343,10 +343,11 @@ describe('the plan CLI is read-only and refuses what it cannot honour', () => {
     expect(JSON.parse(run(['--pool', '--json'], { defaultRoot: root }).out).topNext.line).toBe(4)
   })
 
-  it('plans against this repository without leaving the tree it planned on', () => {
-    // The live loop state moves while this runs, so only the invariants are asserted.
-    const repoRoot = fileURLToPath(new URL('..', import.meta.url))
-    const { status, stdout, stderr } = spawnSync(process.execPath, [toolPath, '--json'], { cwd: repoRoot, encoding: 'utf8' })
+  it('plans against the fixture repository without leaving the tree it planned on', () => {
+    // The fixture carries the repository's own harness and arm prompt; the live loop state
+    // moves while this runs, so only the invariants are asserted.
+    const repoRoot = fileURLToPath(new URL('./fixtures/iterate-repo', import.meta.url))
+    const { status, stdout, stderr } = spawnSync(process.execPath, [toolPath, '--root', repoRoot, '--json'], { cwd: repoRoot, encoding: 'utf8' })
     expect(stderr).toBe('')
     expect(status).toBe(0)
     const plan = JSON.parse(stdout)
@@ -361,7 +362,7 @@ describe('the plan CLI is read-only and refuses what it cannot honour', () => {
     // the same bytes can be armed by the operator's task or by the composer's switch.
     const spec = spawnSync(
       process.execPath,
-      [toolPath, '--arm-spec', '--json', '--store', join(repoRoot, '.rsi/evidence/no-such-store.json')],
+      [toolPath, '--root', repoRoot, '--arm-spec', '--json', '--store', join(repoRoot, '.rsi/evidence/no-such-store.json')],
       { cwd: repoRoot, encoding: 'utf8' },
     )
     expect(spec.stderr).toBe('')

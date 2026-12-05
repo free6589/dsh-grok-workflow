@@ -65,7 +65,7 @@ row is active. `@deepseek-ai/dsh-web-app` ships `workflow-ptc` with
 `apply()` never runs, no `grok_workflow` tool is registered, no settings namespace
 is served and no gate claims messages — while `--dump-config` still prints the row.
 Measured on DSH 0.2.1-rc.2 in t32/t33 (see
-[knowledge/VALIDATION.md](knowledge/VALIDATION.md)).
+the archived validation log).
 
 Verified activation, step by step (anyone can repeat it):
 
@@ -139,7 +139,7 @@ Traps that cost real time (all reproduced):
   `sha256sum <profile>/node_modules/dsh-grok-workflow/lib/index.js` must equal the worktree's
   `lib/index.js`, and `node -p "require('<profile>/node_modules/dsh-grok-workflow/package.json').version"`
   must read back the version you built. Reproduced on `0.2.2-rc.3` (M2 block-intake soak,
-  2026-11-25; evidence `.rsi/evidence/block-intake-2026-11-25/soak.txt` §7).
+  2026-11-25; the block-intake soak §7 is in the local archive).
 
 The settings page in the Web GUI writes into the **profile's `cordis.patch.yml`**
 (the settings document lives there): after saving a field you can see the value in
@@ -314,10 +314,10 @@ A freshly created isolated profile has no credential, and the run says so instea
 pretending: `dsh: MISSING_CREDENTIAL: llm-deepseek: no API key for provider route
 "deepseek-official"; store DEEPSEEK_API_KEY through the credentials service …`. Never copy a
 key out of another profile to make the smoke test pass — record the run as `BLOCKED` with that
-line (that is what RSI round 8 did; `.rsi/evidence/round-008/`).
+line (that is what RSI round 8 did; its evidence is archived outside the repository).
 
 Record the exact model, profile, command, and result in
-`docs/knowledge/VALIDATION.md`; do not record the key.
+the local validation log (archived outside the repository); do not record the key.
 
 ## Settings identity against the real projection / 用真实投影校验设置面识别
 

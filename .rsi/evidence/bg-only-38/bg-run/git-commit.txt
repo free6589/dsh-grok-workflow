@@ -1,8 +1,0 @@
-branch: fix/bg-only-38
-commit: 4588692cc45d4a40ed9b17cf07701cfcb64436e4
-parent: a749363 (main tip, v0.13.67)
-tree: a4da8ed38ff265beb6270ca86a4430604a58ffc2
-files: 31 changed (1985 insertions, 231 deletions)
-committed-at: 2026-11-29T16:30:33+08:00
-status: 第一个 commit on fix/bg-only-38；未合未推未打 tag
-post-commit-verify: node scripts/verify-lib.mjs @ 4588692 → 353 files byte-identical, EXIT 0 (verify-lib-committed.txt)

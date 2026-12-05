@@ -1,7 +1,0 @@
-Auto-merging lib/client.js
-Auto-merging src/client/index.js
-Auto-merging src/client/task-panel.js
-Auto-merging test/panel-links.spec.ts
-CONFLICT (content): Merge conflict in test/panel-links.spec.ts
-Recorded preimage for 'test/panel-links.spec.ts'
-Automatic merge failed; fix conflicts and then commit the result.

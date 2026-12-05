@@ -1,7 +1,0 @@
-PR #59 — fix(update): refuse upgrades when installed state is unreadable
-head: bce5e3ff2338a2b9b232241df84f909ebdacddd5
-base: d42a9ece994939cb8e0d616c25a8fc8dd3420be7 (origin/main)
-run: 46430809862
-  Node 22: COMPLETED / SUCCESS  https://github.com/free6589/dsh-grok-workflow/actions/runs/46430809862/job/141889756880
-  Node 24: COMPLETED / SUCCESS  https://github.com/free6589/dsh-grok-workflow/actions/runs/46430809862/job/141889757199
-mergeStateStatus: CLEAN  mergeable: MERGEABLE

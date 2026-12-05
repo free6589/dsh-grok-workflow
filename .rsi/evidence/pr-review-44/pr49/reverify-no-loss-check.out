@@ -1,6 +1,0 @@
-# no-loss check re-run (attempt 2), merge-base=55ea5e1f, main=49ccd795, PR=cc8017b2, merged=3ee21947
-.rsi/ROUND.md: main-only 8 missing 0 | PR-only 7 missing 0
-docs/knowledge/STATE.md: main-only 6 missing 0 | PR-only 1 missing 0
-docs/knowledge/HANDOFF.md: main-only 20 missing 0 | PR-only 7 missing 0
-docs/knowledge/VALIDATION.md: main-only 17 missing 0 | PR-only 9 missing 0
-OK: every added line from either side is present

@@ -1,4 +1,0 @@
-client bundle assembled: 462334 bytes → src/client/index.js
-client bundle: 470653 bytes → lib/client.js
-lib/ at 4588692 is the build of src/ at 4588692 (353 files, byte-identical)
-VERIFY_EXIT=0

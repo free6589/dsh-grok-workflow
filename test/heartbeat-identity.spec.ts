@@ -47,7 +47,7 @@ import {
 } from '../src/loop.js'
 import type { LoopScheduleCreate, LoopScheduleEdit, LoopScheduleLike, LoopScheduleTask } from '../src/loop.js'
 
-const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const HEARTBEAT_TEMPLATE = fileURLToPath(new URL('./fixtures/rsi/HEARTBEAT.md', import.meta.url))
 
 /**
  * The Iterate heartbeat exactly as the RSI turn receives it.
@@ -59,7 +59,7 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
  * @returns the delivered prompt text.
  */
 function iterateHeartbeatPrompt(): string {
-  const template = readFileSync(join(REPO_ROOT, '.rsi', 'HEARTBEAT.md'), 'utf8')
+  const template = readFileSync(HEARTBEAT_TEMPLATE, 'utf8')
   const between = /<!-- heartbeat-template:start -->([\s\S]*?)<!-- heartbeat-template:end -->/.exec(template)
   if (between === null) throw new Error('.rsi/HEARTBEAT.md has no heartbeat template between its markers')
   return (between[1] ?? '')

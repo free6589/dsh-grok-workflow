@@ -16,10 +16,15 @@ import { describe, expect, it } from 'vitest'
  * The guard's own contract is exercised against throwaway fixtures in
  * `test/heartbeat-guard.spec.ts`; this file pins the *live* records, because the fixture
  * tests cannot notice that this repository's ledger fell behind.
+ *
+ * `.rsi/` is local development memory and is not tracked by Git, so a clean clone has no
+ * records to pin. There the suite is skipped rather than failed: it guards the live
+ * records on the checkout that owns them, and has no subject in a clone.
  */
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8')
 const exists = (path: string) => existsSync(fileURLToPath(new URL(`../${path}`, import.meta.url)))
+const LIVE = exists('.rsi/ROUND.md')
 
 interface LedgerRow {
   round: number | string
@@ -32,19 +37,23 @@ interface LedgerRow {
   commit?: string
 }
 
-const roundNumbers = [...read('.rsi/ROUND.md').matchAll(/^## Round (\d+)/gm)]
-  .map(match => Number(match[1]))
-  .sort((left, right) => left - right)
-const ledgerRows: LedgerRow[] = read('.rsi/ledger.jsonl')
-  .split('\n')
-  .filter(line => line.trim() !== '')
-  .map(line => JSON.parse(line) as LedgerRow)
+const roundNumbers = LIVE
+  ? [...read('.rsi/ROUND.md').matchAll(/^## Round (\d+)/gm)]
+    .map(match => Number(match[1]))
+    .sort((left, right) => left - right)
+  : []
+const ledgerRows: LedgerRow[] = LIVE
+  ? read('.rsi/ledger.jsonl')
+    .split('\n')
+    .filter(line => line.trim() !== '')
+    .map(line => JSON.parse(line) as LedgerRow)
+  : []
 const ledgerRounds = ledgerRows
   .map(row => row.round)
   .filter((round): round is number => typeof round === 'number')
   .sort((left, right) => left - right)
 
-describe('the RSI ledger admits every documented round', () => {
+describe.skipIf(!LIVE)('the RSI ledger admits every documented round', () => {
   it('parses both records', () => {
     expect(roundNumbers.length).toBeGreaterThan(0)
     expect(ledgerRows.length).toBeGreaterThan(0)

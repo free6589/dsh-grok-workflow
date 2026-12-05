@@ -10,9 +10,9 @@ import { describe, expect, it } from 'vitest'
  */
 
 const SOURCE = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
-const PHONE_RAW = JSON.parse(readFileSync(new URL('../.rsi/evidence/task-panel-2026-11-26/soak/raw-readings-phone.json', import.meta.url), 'utf8'))
-const DESKTOP_RAW = JSON.parse(readFileSync(new URL('../.rsi/evidence/task-panel-2026-11-26/soak/raw-readings-desktop.json', import.meta.url), 'utf8'))
-const READINGS = JSON.parse(readFileSync(new URL('../.rsi/evidence/task-panel-2026-11-26/soak/readings.json', import.meta.url), 'utf8'))
+const PHONE_RAW = JSON.parse(readFileSync(new URL('./fixtures/task-panel-soak/raw-readings-phone.json', import.meta.url), 'utf8'))
+const DESKTOP_RAW = JSON.parse(readFileSync(new URL('./fixtures/task-panel-soak/raw-readings-desktop.json', import.meta.url), 'utf8'))
+const READINGS = JSON.parse(readFileSync(new URL('./fixtures/task-panel-soak/readings.json', import.meta.url), 'utf8'))
 
 type Element = { type: unknown, props: Record<string, unknown>, children: unknown[] }
 interface ProgressMember { seq: number, label: string, phase?: string, childId: string, order: number, startedAt?: number, endedAt?: number, outcome?: string }
