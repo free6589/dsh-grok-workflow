@@ -5,6 +5,12 @@ Notable user-facing changes are recorded here in English and Simplified Chinese.
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-05
+
+### Added / 新增
+
+- **进度页有了真实浏览器的排版验收 / The progress tab now has real-browser layout acceptance** — 以前只检查页面生成了什么字形和样式规则，看不出真实浏览器里有没有空白、文字溢出、卡片互相压住。现在 CI 会真的开一个无头浏览器，按手机、平板、桌面三种宽度，浅色和深色两种主题，等待、运行中、全部完成、失败、密集长标题、展开详情六种状态，共渲染 36 次并逐张截图，检查页面和流程图都在、状态文字和预期一致、页面没有横向溢出、流程卡片没有互相重叠。截图作为构建产物保留 7 天，可以直接下载来看。 / Earlier checks only inspected the markup and the CSS rules, so a blank area, overflowing text, or overlapping cards in a real browser went unnoticed. CI now starts a real headless browser and renders 36 combinations — phone, tablet and desktop widths; light and dark themes; waiting, running, completed, failed, a dense long-title workflow, and expanded task details — taking one screenshot per combination and checking that the page and graph render, the status text matches the fixture, the page does not overflow sideways, and no workflow card overlaps another. The screenshots are kept as a CI artifact for seven days. This is browser layout inside an isolated harness; it does not start DSH or load a profile, and a live DSH check remains a separate step.
+
 ## [1.0.2] - 2026-12-05
 
 ### Fixed / 修复
