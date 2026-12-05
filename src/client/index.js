@@ -470,28 +470,28 @@ window.__ModuleLoader__.load({
       // --- The composer tool-row loop switch ---
       'loop.switch.label': 'Auto-continue',
       'loop.switch.aria': 'Auto-continue this session',
-      'loop.switch.off': 'Off',
-      'loop.switch.on': 'On · every {minutes} min · {rounds} rounds left',
-      'loop.switch.onUnbounded': 'On · every {minutes} min',
+      'loop.switch.off': 'Disabled',
+      'loop.switch.on': 'Enabled · every {minutes} min · {rounds} rounds left',
+      'loop.switch.onUnbounded': 'Enabled · every {minutes} min',
       'loop.switch.reading': 'Checking…',
       'loop.switch.busy': 'Working…',
       'loop.switch.noSession': 'No session to loop',
-      'loop.switch.userOnly': 'Only you can turn this on — the assistant cannot start a loop for you.',
-      'loop.switch.unavailable': 'This Host has no scheduler, so a loop cannot start here.',
-      'loop.switch.failed': 'The loop service did not answer: {message}',
+      'loop.switch.userOnly': 'Only you can enable Auto-continue; the assistant cannot enable it for you.',
+      'loop.switch.unavailable': 'This Host has no scheduler, so Auto-continue cannot start here.',
+      'loop.switch.failed': 'The Auto-continue service did not answer: {message}',
 
       // --- The composer tool-row self-iteration switch (a second slot, its own route) ---
-      'iterate.switch.label': 'Self-iterate',
-      'iterate.switch.aria': 'Self-iterate this session',
-      'iterate.switch.off': 'Off',
-      'iterate.switch.on': 'On · every {minutes} min · {rounds} rounds left',
-      'iterate.switch.onUnbounded': 'On · every {minutes} min',
+      'iterate.switch.label': 'Auto-iterate',
+      'iterate.switch.aria': 'Auto-iterate this session',
+      'iterate.switch.off': 'Disabled',
+      'iterate.switch.on': 'Enabled · every {minutes} min · {rounds} rounds left',
+      'iterate.switch.onUnbounded': 'Enabled · every {minutes} min',
       'iterate.switch.reading': 'Checking…',
       'iterate.switch.busy': 'Working…',
       'iterate.switch.noSession': 'No session to iterate',
-      'iterate.switch.userOnly': 'Only you can turn this on — the assistant cannot start a self-iteration for you.',
-      'iterate.switch.unavailable': 'This Host has no scheduler, so a self-iteration heartbeat cannot start here.',
-      'iterate.switch.failed': 'The self-iteration service did not answer: {message}',
+      'iterate.switch.userOnly': 'Only you can enable Auto-iterate; the assistant cannot enable it for you.',
+      'iterate.switch.unavailable': 'This Host has no scheduler, so Auto-iterate cannot start here.',
+      'iterate.switch.failed': 'The Auto-iterate service did not answer: {message}',
 
       // --- The composer tool-row workflow switch (the `/grok on|off` toggle, third slot) ---
       // Same record as the slash command (`plugin:grok-workflow/mode`), so the copy reports
@@ -499,22 +499,26 @@ window.__ModuleLoader__.load({
       // still folds the deployment `grokDefault` into its answer, but the block intake does
       // not, so the switch says "not set yet" instead of borrowing that default — the
       // effective value belongs to `/grok status` and the settings page (D-154).
-      'mode.switch.label': 'Workflow switch',
-      'mode.switch.aria': 'Turn the grok workflow on or off for this session',
-      'mode.switch.off': 'Off',
-      'mode.switch.on': 'On',
-      'mode.switch.notOn': 'Not on · not set yet',
+      'mode.switch.label': 'Enable workflow',
+      'mode.switch.aria': 'Enable or disable the workflow for this session',
+      'mode.switch.off': 'Disabled',
+      'mode.switch.on': 'Enabled',
+      'mode.switch.notOn': 'Not enabled yet',
       'mode.switch.reading': 'Checking…',
       'mode.switch.busy': 'Working…',
       'mode.switch.noSession': 'No session to switch',
-      'mode.switch.failed': 'The mode service did not answer: {message}',
+      'mode.switch.failed': 'The workflow mode service did not answer: {message}',
       // The failures a reader can act on get their own sentence: a session that is not
       // running (a finished child, a reopened history session), a Host with no session
       // store, and a request the fence refused for want of a signed-in user. Everything
       // else carries the Host's own message.
-      'mode.switch.notLive': 'This session is not running, so the switch cannot be read: it only works while the session is live.',
-      'mode.switch.unavailable': 'This Host offers no session list, so the switch cannot work here.',
-      'mode.switch.userOnly': 'The Host refused this request because it carried no signed-in user, so the switch cannot be read from here.',
+      'mode.switch.notLive': 'This session is not live, so workflow cannot be enabled from here.',
+      'mode.switch.unavailable': 'This Host offers no session service, so workflow cannot be enabled here.',
+      'mode.switch.userOnly': 'The Host refused this request because it carried no signed-in user; only you can enable workflow.',
+      'menu.switch.state': '{label} · {state}',
+      'menu.switch.unavailable': '{label} · unavailable: {reason}',
+      'menu.switch.done': '{label}: {state}',
+      'menu.switch.actionFailed': 'Could not change {label}. Reopen the menu and try again.',
 
       'error.number': '{key} must be a whole number between {min} and {max} — fix the number and save again.',
       'error.badEnum': '{key} has a value the current options do not offer — pick one of the offered options and save again.',
@@ -763,49 +767,53 @@ window.__ModuleLoader__.load({
       'status.progressFailed': '进度 Tab 注册失败：{message}。其余功能不受影响。',
 
       // --- 输入框下方的自动续跑开关 ---
-      'loop.switch.label': '自动接着跑',
-      'loop.switch.aria': '这个会话自动接着跑',
-      'loop.switch.off': '关',
-      'loop.switch.on': '开 · 每 {minutes} 分钟 · 还剩 {rounds} 轮',
-      'loop.switch.onUnbounded': '开 · 每 {minutes} 分钟',
+      'loop.switch.label': '自动续跑',
+      'loop.switch.aria': '自动续跑当前会话',
+      'loop.switch.off': '已关闭',
+      'loop.switch.on': '已启用 · 每 {minutes} 分钟 · 还剩 {rounds} 轮',
+      'loop.switch.onUnbounded': '已启用 · 每 {minutes} 分钟',
       'loop.switch.reading': '读取中…',
       'loop.switch.busy': '处理中…',
       'loop.switch.noSession': '还没有会话可续跑',
-      'loop.switch.userOnly': '只能你自己开：助手不能替你启动续跑。',
-      'loop.switch.unavailable': '这台 Host 没有调度器，开不了续跑。',
-      'loop.switch.failed': '续跑服务没有回应：{message}',
+      'loop.switch.userOnly': '只能由你自己启用自动续跑，助手不能代开。',
+      'loop.switch.unavailable': '这台 Host 没有调度器，无法启用自动续跑。',
+      'loop.switch.failed': '自动续跑服务没有回应：{message}',
 
       // --- The composer tool-row self-iteration switch (a second slot, its own route) ---
-      'iterate.switch.label': '自迭代',
-      'iterate.switch.aria': '这个会话自动迭代',
-      'iterate.switch.off': '关',
-      'iterate.switch.on': '开 · 每 {minutes} 分钟 · 还剩 {rounds} 轮',
-      'iterate.switch.onUnbounded': '开 · 每 {minutes} 分钟',
+      'iterate.switch.label': '自动迭代',
+      'iterate.switch.aria': '自动迭代当前会话',
+      'iterate.switch.off': '已关闭',
+      'iterate.switch.on': '已启用 · 每 {minutes} 分钟 · 还剩 {rounds} 轮',
+      'iterate.switch.onUnbounded': '已启用 · 每 {minutes} 分钟',
       'iterate.switch.reading': '查看中…',
       'iterate.switch.busy': '处理中…',
       'iterate.switch.noSession': '没有可迭代的会话',
-      'iterate.switch.userOnly': '只有你自己能打开——助手不能替你开始自迭代。',
-      'iterate.switch.unavailable': '这个宿主没有调度器，无法在这里开始自迭代心跳。',
-      'iterate.switch.failed': '自迭代服务没有回应：{message}',
+      'iterate.switch.userOnly': '只能由你自己启用自动迭代，助手不能代开。',
+      'iterate.switch.unavailable': '这台 Host 没有调度器，无法启用自动迭代。',
+      'iterate.switch.failed': '自动迭代服务没有回应：{message}',
 
       // --- 对话框底部 workflow 总开关（第三格，与 `/grok on|off` 同一条记录） ---
       // 文案说这个会话自己定了什么。没有记录的会话什么都没定：路由仍会把部署默认
       // `grokDefault` 折进它的答复，但接单台不认那个默认，所以开关说「还没设过」，
       // 不借那个默认——有效值归 `/grok status` 和设置页报（D-154）。
-      'mode.switch.label': '工作流开关',
-      'mode.switch.aria': '为这个会话打开或关闭 grok 工作流',
-      'mode.switch.off': '关',
-      'mode.switch.on': '开',
-      'mode.switch.notOn': '未开 · 还没设过',
+      'mode.switch.label': '启用workflow',
+      'mode.switch.aria': '为当前会话启用或关闭 workflow',
+      'mode.switch.off': '已关闭',
+      'mode.switch.on': '已启用',
+      'mode.switch.notOn': '尚未设置',
       'mode.switch.reading': '读取中…',
       'mode.switch.busy': '处理中…',
       'mode.switch.noSession': '还没有可切换的会话',
-      'mode.switch.failed': '模式服务没有回应：{message}',
+      'mode.switch.failed': 'workflow 开关服务没有回应：{message}',
       // 能让人照着办的失败各自一句话：会话不在运行（跑完的子会话、重新打开的历史会话）、
       // 这台 Host 没有会话服务、请求没带已登录用户被拒。其余失败才带上宿主自己的说明。
-      'mode.switch.notLive': '这个会话没在运行，开关读不到；开关只在会话进行时能用。',
-      'mode.switch.unavailable': '这台服务没有会话列表，开关在这里用不了。',
-      'mode.switch.userOnly': '这个请求没带上已登录的用户，服务拒绝了它，所以在这里读不到开关。',
+      'mode.switch.notLive': '这个会话当前没有运行，无法在这里启用 workflow。',
+      'mode.switch.unavailable': '这台 Host 没有会话服务，无法在这里启用 workflow。',
+      'mode.switch.userOnly': '服务拒绝了这个请求；启用 workflow 只能由你本人操作。',
+      'menu.switch.state': '{label} · {state}',
+      'menu.switch.unavailable': '{label} · 暂不可用：{reason}',
+      'menu.switch.done': '{label}：{state}',
+      'menu.switch.actionFailed': '无法修改{label}，请重新打开菜单后再试。',
 
       'error.number': '{key} 得是 {min} 到 {max} 之间的整数，改对数字再保存。',
       'error.badEnum': '{key} 有个现在选项里没有的值，选一个再保存。',
@@ -7894,6 +7902,27 @@ window.__ModuleLoader__.load({
     /** The actions the mode route dispatches: read the record, or write it on/off. */
     const MODE_ACTIONS = ['status', 'set']
 
+    // Invalidation only: each surface re-reads the Host route instead of keeping a second state.
+    let switchChangeSnapshot = { revision: 0, sessionId: undefined, key: undefined, source: undefined }
+    const switchChangeListeners = new Set()
+    const switchChangeSource = {
+      getSnapshot: () => switchChangeSnapshot,
+      subscribe: (listener) => {
+        switchChangeListeners.add(listener)
+        return () => switchChangeListeners.delete(listener)
+      },
+    }
+    function publishSwitchChange(sessionId, key, source) {
+      switchChangeSnapshot = { revision: switchChangeSnapshot.revision + 1, sessionId, key, source }
+      for (const listener of Array.from(switchChangeListeners)) listener()
+    }
+    function watchMenuSwitchChanges(sessionId, key, callback) {
+      return switchChangeSource.subscribe(() => {
+        const change = switchChangeSource.getSnapshot()
+        if (change.sessionId === sessionId && change.key === key && change.source === 'menu') callback()
+      })
+    }
+
     /**
      * Absolute URL of one Host route.
      *
@@ -8294,14 +8323,23 @@ window.__ModuleLoader__.load({
           if (sessionId === undefined) return undefined
           let live = true
           read(sessionId, send1).then((result) => {
-            // The composer can be recycled onto another session while the read is in
-            // flight; a late answer about the old session must not repaint the new one.
             if (!live) return
             setState(result.ok === true
               ? { phase: 'ready', loop: result.loop, code: undefined, error: undefined }
               : { phase: 'failed', loop: undefined, code: result.code, error: result.error })
           })
           return () => { live = false }
+        }, [sessionId])
+        useEffect(() => {
+          if (sessionId === undefined) return undefined
+          let live = true
+          const stop = watchMenuSwitchChanges(sessionId, dataAttr, () => {
+            read(sessionId, send1).then((result) => {
+              if (!live || result.ok !== true) return
+              setState({ phase: 'ready', loop: result.loop, code: undefined, error: undefined })
+            })
+          })
+          return () => { live = false; stop() }
         }, [sessionId])
         const flip = () => {
           if (sessionId === undefined || state.phase === 'busy' || state.phase === 'reading') return
@@ -8314,6 +8352,7 @@ window.__ModuleLoader__.load({
               // A refused open leaves the previous state in place: the switch shows what it
               // last knew plus why the click did nothing, instead of flipping anyway.
               : { phase: 'failed', loop: state.loop, code: result.code, error: result.error })
+            if (result.ok === true) publishSwitchChange(sessionId, dataAttr, 'composer')
           })
         }
         const openNow = state.phase === 'ready' && state.loop !== undefined && state.loop.open === true
@@ -8644,6 +8683,17 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (sessionId === undefined) return undefined
         let alive = true
+        const stop = watchMenuSwitchChanges(sessionId, 'mode', () => {
+          readMode(sessionId, send1).then((result) => {
+            if (!alive || result.ok !== true) return
+            setState({ phase: 'ready', mode: result.mode, code: undefined, error: undefined })
+          })
+        })
+        return () => { alive = false; stop() }
+      }, [sessionId])
+      useEffect(() => {
+        if (sessionId === undefined) return undefined
+        let alive = true
         let stop
         /** The newest record seq already accounted for: the wall against reading twice. */
         let seen
@@ -8699,6 +8749,7 @@ window.__ModuleLoader__.load({
             // A refused write leaves the last known state on screen and says why the click
             // did nothing, instead of repainting a toggle that was never persisted.
             : { phase: 'failed', mode: state.mode, code: result.code, error: result.error })
+          if (result.ok === true) publishSwitchChange(sessionId, 'mode', 'composer')
         })
       }
       // What is known, not what was hoped for: after a refused write the last state the
@@ -8771,6 +8822,108 @@ window.__ModuleLoader__.load({
       offerSessions: offerModeSessions,
     }
 
+    // Session Header menu contribution: another presentation of the same three Host routes.
+    // It resolves status on demand and re-reads immediately before every write; no switch
+    // state is kept in this contribution.
+    const SESSION_MENU_TARGET = 'sessionHeader'
+    const SESSION_MENU_ID = 'grok-workflow-switches'
+    const SESSION_MENU_ORDER = 400
+
+    function menuSwitchLabel(t, label, state) { return t('menu.switch.state', { label, state }) }
+    function menuSwitchUnavailable(t, label, reason) { return t('menu.switch.unavailable', { label, reason }) }
+    function notifyMenuSwitch(ctx, message, success) {
+      if (ctx.contextMenus && typeof ctx.contextMenus.notify === 'function') ctx.contextMenus.notify(message, success)
+    }
+
+    function heartbeatMenuAction(ctx, t, sessionId, switchBundle, initial) {
+      const label = t(switchBundle.dataAttr + '.switch.label')
+      const state = initial.ok === true
+        ? switchBundle.text(t, { phase: 'ready', loop: initial.loop })
+        : switchBundle.failureText(t, initial.code, initial.error)
+      return {
+        id: 'workflow-switch.' + switchBundle.dataAttr,
+        label: initial.ok === true ? menuSwitchLabel(t, label, state) : menuSwitchUnavailable(t, label, state),
+        disabled: initial.ok !== true,
+        failureLabel: t('menu.switch.actionFailed', { label }),
+        run: async () => {
+          const current = await switchBundle.read(sessionId)
+          if (current.ok !== true) { notifyMenuSwitch(ctx, switchBundle.failureText(t, current.code, current.error), false); return }
+          const closing = current.loop !== undefined && current.loop.open === true
+          const changed = await (closing ? switchBundle.close(sessionId) : switchBundle.open(sessionId))
+          if (changed.ok !== true) { notifyMenuSwitch(ctx, switchBundle.failureText(t, changed.code, changed.error), false); return }
+          publishSwitchChange(sessionId, switchBundle.dataAttr, 'menu')
+          notifyMenuSwitch(ctx, t('menu.switch.done', {
+            label, state: switchBundle.text(t, { phase: 'ready', loop: changed.loop }),
+          }), true)
+        },
+      }
+    }
+
+    function modeMenuAction(ctx, t, sessionId, initial) {
+      const label = t('mode.switch.label')
+      const state = initial.ok === true
+        ? MODE_SWITCH.text(t, { phase: 'ready', mode: initial.mode })
+        : MODE_SWITCH.failureText(t, initial.code, initial.error)
+      return {
+        id: 'workflow-switch.mode',
+        label: initial.ok === true ? menuSwitchLabel(t, label, state) : menuSwitchUnavailable(t, label, state),
+        disabled: initial.ok !== true, separatorBefore: true,
+        failureLabel: t('menu.switch.actionFailed', { label }),
+        run: async () => {
+          const current = await MODE_SWITCH.read(sessionId)
+          if (current.ok !== true) { notifyMenuSwitch(ctx, MODE_SWITCH.failureText(t, current.code, current.error), false); return }
+          const changed = await MODE_SWITCH.set(sessionId, !modeShownOn(current.mode))
+          if (changed.ok !== true) { notifyMenuSwitch(ctx, MODE_SWITCH.failureText(t, changed.code, changed.error), false); return }
+          publishSwitchChange(sessionId, 'mode', 'menu')
+          notifyMenuSwitch(ctx, t('menu.switch.done', {
+            label, state: MODE_SWITCH.text(t, { phase: 'ready', mode: changed.mode }),
+          }), true)
+        },
+      }
+    }
+
+    async function resolveSessionMenuSwitches(ctx, i18n, sessionId, signal) {
+      const t = guardedTranslator(i18n.t, translator(FALLBACK_LOCALE))
+      const answers = await Promise.all([
+        LOOP_SWITCH.read(sessionId), ITERATE_SWITCH.read(sessionId), MODE_SWITCH.read(sessionId),
+      ])
+      if (signal.aborted) return []
+      return [
+        heartbeatMenuAction(ctx, t, sessionId, LOOP_SWITCH, answers[0]),
+        heartbeatMenuAction(ctx, t, sessionId, ITERATE_SWITCH, answers[1]),
+        modeMenuAction(ctx, t, sessionId, answers[2]),
+      ]
+    }
+
+    function startSessionMenuSwitches(ctx, i18n) {
+      if (ctx.contextMenus === undefined || typeof ctx.contextMenus.register !== 'function') {
+        console.warn('[grok-workflow] the Session Header menu service is unavailable; composer switches remain available.')
+        return undefined
+      }
+      try {
+        return ctx.effect(() => ctx.contextMenus.register({
+          id: SESSION_MENU_ID, target: SESSION_MENU_TARGET, order: SESSION_MENU_ORDER,
+          observe: (target) => {
+            const sources = [switchChangeSource]
+            if (i18n.locale !== undefined) sources.push(i18n.locale)
+            const eventWindow = modeEventWindow(modeSessions, target.sessionId)
+            if (eventWindow !== undefined) sources.push(eventWindow)
+            return sources
+          },
+          resolve: (target, signal) => resolveSessionMenuSwitches(ctx, i18n, target.sessionId, signal),
+        }), 'grok-workflow: Session Header switch menu')
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error)
+        console.warn('[grok-workflow] the Session Header switch menu could not be registered (' + message + '); composer switches remain available.')
+        return undefined
+      }
+    }
+
+    const SESSION_MENU_SWITCHES = {
+      id: SESSION_MENU_ID, target: SESSION_MENU_TARGET, order: SESSION_MENU_ORDER,
+      mount: startSessionMenuSwitches, revisionSource: switchChangeSource,
+    }
+
     /**
      * Mount the three tool-row switches and return one disposer that takes them away.
      *
@@ -8796,7 +8949,7 @@ window.__ModuleLoader__.load({
     }
 
     /** Required services for the page: the slot registry and the shared config forms. */
-    const inject = ['slots', 'configForms']
+    const inject = ['slots', 'configForms', 'contextMenus']
 
     /**
      * Register the settings entry for one namespace, in both places it belongs.
@@ -9022,7 +9175,13 @@ window.__ModuleLoader__.load({
       const startSwitch = () => {
         if (disposed) return
         switchMounted = true
-        stopSwitch = startComposerSwitches(ctx, i18n)
+        const landed = [
+          startComposerSwitches(ctx, i18n),
+          startSessionMenuSwitches(ctx, i18n),
+        ].filter((dispose) => typeof dispose === 'function')
+        stopSwitch = landed.length === 0 ? undefined : () => {
+          for (const dispose of landed) dispose()
+        }
       }
       /** Drop the current switch registration and mount it again. */
       const restartSwitch = () => {
@@ -9280,6 +9439,7 @@ window.__ModuleLoader__.load({
      * shape, so the button and the slash command cannot drift into two switches.
      */
     exports.GROK_WORKFLOW_MODE = MODE_SWITCH
+    exports.GROK_WORKFLOW_SESSION_MENU = SESSION_MENU_SWITCHES
     return module.exports
   },
 })

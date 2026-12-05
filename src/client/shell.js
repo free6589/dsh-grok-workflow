@@ -1,5 +1,5 @@
     /** Required services for the page: the slot registry and the shared config forms. */
-    const inject = ['slots', 'configForms']
+    const inject = ['slots', 'configForms', 'contextMenus']
 
     /**
      * Register the settings entry for one namespace, in both places it belongs.
@@ -225,7 +225,13 @@
       const startSwitch = () => {
         if (disposed) return
         switchMounted = true
-        stopSwitch = startComposerSwitches(ctx, i18n)
+        const landed = [
+          startComposerSwitches(ctx, i18n),
+          startSessionMenuSwitches(ctx, i18n),
+        ].filter((dispose) => typeof dispose === 'function')
+        stopSwitch = landed.length === 0 ? undefined : () => {
+          for (const dispose of landed) dispose()
+        }
       }
       /** Drop the current switch registration and mount it again. */
       const restartSwitch = () => {
@@ -483,6 +489,7 @@
      * shape, so the button and the slash command cannot drift into two switches.
      */
     exports.GROK_WORKFLOW_MODE = MODE_SWITCH
+    exports.GROK_WORKFLOW_SESSION_MENU = SESSION_MENU_SWITCHES
     return module.exports
   },
 })

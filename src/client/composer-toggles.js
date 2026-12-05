@@ -62,6 +62,27 @@
     /** The actions the mode route dispatches: read the record, or write it on/off. */
     const MODE_ACTIONS = ['status', 'set']
 
+    // Invalidation only: each surface re-reads the Host route instead of keeping a second state.
+    let switchChangeSnapshot = { revision: 0, sessionId: undefined, key: undefined, source: undefined }
+    const switchChangeListeners = new Set()
+    const switchChangeSource = {
+      getSnapshot: () => switchChangeSnapshot,
+      subscribe: (listener) => {
+        switchChangeListeners.add(listener)
+        return () => switchChangeListeners.delete(listener)
+      },
+    }
+    function publishSwitchChange(sessionId, key, source) {
+      switchChangeSnapshot = { revision: switchChangeSnapshot.revision + 1, sessionId, key, source }
+      for (const listener of Array.from(switchChangeListeners)) listener()
+    }
+    function watchMenuSwitchChanges(sessionId, key, callback) {
+      return switchChangeSource.subscribe(() => {
+        const change = switchChangeSource.getSnapshot()
+        if (change.sessionId === sessionId && change.key === key && change.source === 'menu') callback()
+      })
+    }
+
     /**
      * Absolute URL of one Host route.
      *
@@ -462,14 +483,23 @@
           if (sessionId === undefined) return undefined
           let live = true
           read(sessionId, send1).then((result) => {
-            // The composer can be recycled onto another session while the read is in
-            // flight; a late answer about the old session must not repaint the new one.
             if (!live) return
             setState(result.ok === true
               ? { phase: 'ready', loop: result.loop, code: undefined, error: undefined }
               : { phase: 'failed', loop: undefined, code: result.code, error: result.error })
           })
           return () => { live = false }
+        }, [sessionId])
+        useEffect(() => {
+          if (sessionId === undefined) return undefined
+          let live = true
+          const stop = watchMenuSwitchChanges(sessionId, dataAttr, () => {
+            read(sessionId, send1).then((result) => {
+              if (!live || result.ok !== true) return
+              setState({ phase: 'ready', loop: result.loop, code: undefined, error: undefined })
+            })
+          })
+          return () => { live = false; stop() }
         }, [sessionId])
         const flip = () => {
           if (sessionId === undefined || state.phase === 'busy' || state.phase === 'reading') return
@@ -482,6 +512,7 @@
               // A refused open leaves the previous state in place: the switch shows what it
               // last knew plus why the click did nothing, instead of flipping anyway.
               : { phase: 'failed', loop: state.loop, code: result.code, error: result.error })
+            if (result.ok === true) publishSwitchChange(sessionId, dataAttr, 'composer')
           })
         }
         const openNow = state.phase === 'ready' && state.loop !== undefined && state.loop.open === true
@@ -812,6 +843,17 @@
       useEffect(() => {
         if (sessionId === undefined) return undefined
         let alive = true
+        const stop = watchMenuSwitchChanges(sessionId, 'mode', () => {
+          readMode(sessionId, send1).then((result) => {
+            if (!alive || result.ok !== true) return
+            setState({ phase: 'ready', mode: result.mode, code: undefined, error: undefined })
+          })
+        })
+        return () => { alive = false; stop() }
+      }, [sessionId])
+      useEffect(() => {
+        if (sessionId === undefined) return undefined
+        let alive = true
         let stop
         /** The newest record seq already accounted for: the wall against reading twice. */
         let seen
@@ -867,6 +909,7 @@
             // A refused write leaves the last known state on screen and says why the click
             // did nothing, instead of repainting a toggle that was never persisted.
             : { phase: 'failed', mode: state.mode, code: result.code, error: result.error })
+          if (result.ok === true) publishSwitchChange(sessionId, 'mode', 'composer')
         })
       }
       // What is known, not what was hoped for: after a refused write the last state the
@@ -937,6 +980,108 @@
       // the same door the specs drive: a switch told about a face in a test is told the way
       // the running page tells it, not through a test-only prop.
       offerSessions: offerModeSessions,
+    }
+
+    // Session Header menu contribution: another presentation of the same three Host routes.
+    // It resolves status on demand and re-reads immediately before every write; no switch
+    // state is kept in this contribution.
+    const SESSION_MENU_TARGET = 'sessionHeader'
+    const SESSION_MENU_ID = 'grok-workflow-switches'
+    const SESSION_MENU_ORDER = 400
+
+    function menuSwitchLabel(t, label, state) { return t('menu.switch.state', { label, state }) }
+    function menuSwitchUnavailable(t, label, reason) { return t('menu.switch.unavailable', { label, reason }) }
+    function notifyMenuSwitch(ctx, message, success) {
+      if (ctx.contextMenus && typeof ctx.contextMenus.notify === 'function') ctx.contextMenus.notify(message, success)
+    }
+
+    function heartbeatMenuAction(ctx, t, sessionId, switchBundle, initial) {
+      const label = t(switchBundle.dataAttr + '.switch.label')
+      const state = initial.ok === true
+        ? switchBundle.text(t, { phase: 'ready', loop: initial.loop })
+        : switchBundle.failureText(t, initial.code, initial.error)
+      return {
+        id: 'workflow-switch.' + switchBundle.dataAttr,
+        label: initial.ok === true ? menuSwitchLabel(t, label, state) : menuSwitchUnavailable(t, label, state),
+        disabled: initial.ok !== true,
+        failureLabel: t('menu.switch.actionFailed', { label }),
+        run: async () => {
+          const current = await switchBundle.read(sessionId)
+          if (current.ok !== true) { notifyMenuSwitch(ctx, switchBundle.failureText(t, current.code, current.error), false); return }
+          const closing = current.loop !== undefined && current.loop.open === true
+          const changed = await (closing ? switchBundle.close(sessionId) : switchBundle.open(sessionId))
+          if (changed.ok !== true) { notifyMenuSwitch(ctx, switchBundle.failureText(t, changed.code, changed.error), false); return }
+          publishSwitchChange(sessionId, switchBundle.dataAttr, 'menu')
+          notifyMenuSwitch(ctx, t('menu.switch.done', {
+            label, state: switchBundle.text(t, { phase: 'ready', loop: changed.loop }),
+          }), true)
+        },
+      }
+    }
+
+    function modeMenuAction(ctx, t, sessionId, initial) {
+      const label = t('mode.switch.label')
+      const state = initial.ok === true
+        ? MODE_SWITCH.text(t, { phase: 'ready', mode: initial.mode })
+        : MODE_SWITCH.failureText(t, initial.code, initial.error)
+      return {
+        id: 'workflow-switch.mode',
+        label: initial.ok === true ? menuSwitchLabel(t, label, state) : menuSwitchUnavailable(t, label, state),
+        disabled: initial.ok !== true, separatorBefore: true,
+        failureLabel: t('menu.switch.actionFailed', { label }),
+        run: async () => {
+          const current = await MODE_SWITCH.read(sessionId)
+          if (current.ok !== true) { notifyMenuSwitch(ctx, MODE_SWITCH.failureText(t, current.code, current.error), false); return }
+          const changed = await MODE_SWITCH.set(sessionId, !modeShownOn(current.mode))
+          if (changed.ok !== true) { notifyMenuSwitch(ctx, MODE_SWITCH.failureText(t, changed.code, changed.error), false); return }
+          publishSwitchChange(sessionId, 'mode', 'menu')
+          notifyMenuSwitch(ctx, t('menu.switch.done', {
+            label, state: MODE_SWITCH.text(t, { phase: 'ready', mode: changed.mode }),
+          }), true)
+        },
+      }
+    }
+
+    async function resolveSessionMenuSwitches(ctx, i18n, sessionId, signal) {
+      const t = guardedTranslator(i18n.t, translator(FALLBACK_LOCALE))
+      const answers = await Promise.all([
+        LOOP_SWITCH.read(sessionId), ITERATE_SWITCH.read(sessionId), MODE_SWITCH.read(sessionId),
+      ])
+      if (signal.aborted) return []
+      return [
+        heartbeatMenuAction(ctx, t, sessionId, LOOP_SWITCH, answers[0]),
+        heartbeatMenuAction(ctx, t, sessionId, ITERATE_SWITCH, answers[1]),
+        modeMenuAction(ctx, t, sessionId, answers[2]),
+      ]
+    }
+
+    function startSessionMenuSwitches(ctx, i18n) {
+      if (ctx.contextMenus === undefined || typeof ctx.contextMenus.register !== 'function') {
+        console.warn('[grok-workflow] the Session Header menu service is unavailable; composer switches remain available.')
+        return undefined
+      }
+      try {
+        return ctx.effect(() => ctx.contextMenus.register({
+          id: SESSION_MENU_ID, target: SESSION_MENU_TARGET, order: SESSION_MENU_ORDER,
+          observe: (target) => {
+            const sources = [switchChangeSource]
+            if (i18n.locale !== undefined) sources.push(i18n.locale)
+            const eventWindow = modeEventWindow(modeSessions, target.sessionId)
+            if (eventWindow !== undefined) sources.push(eventWindow)
+            return sources
+          },
+          resolve: (target, signal) => resolveSessionMenuSwitches(ctx, i18n, target.sessionId, signal),
+        }), 'grok-workflow: Session Header switch menu')
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error)
+        console.warn('[grok-workflow] the Session Header switch menu could not be registered (' + message + '); composer switches remain available.')
+        return undefined
+      }
+    }
+
+    const SESSION_MENU_SWITCHES = {
+      id: SESSION_MENU_ID, target: SESSION_MENU_TARGET, order: SESSION_MENU_ORDER,
+      mount: startSessionMenuSwitches, revisionSource: switchChangeSource,
     }
 
     /**
