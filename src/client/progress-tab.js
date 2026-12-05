@@ -3028,6 +3028,8 @@
       '  .gw-progress-node-calls .gw-progress-log-row { grid-template-columns: minmax(0, 1fr) auto; }',
       '  .gw-progress-node-calls .gw-progress-log-time { display: none; }',
       '  .gw-progress-sheet .gw-progress-log-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; }',
+      '  .gw-progress-sheet .gw-progress-log-time { display: inline; }',
+      '}',
       // ── visual system: quieter surfaces, clearer hierarchy, less chrome ───────────
       // Preserve the graph and all interaction semantics; refine only the visual language.
       '.gw-progress { gap: 0; line-height: 1.55; letter-spacing: 0; }',
@@ -3115,8 +3117,6 @@
       '  .gw-progress-sheet { padding: 10px; border-radius: 12px; }',
       '  .gw-progress-sheet-hide { height: 32px; }',
       '  .gw-progress-dock-fill { min-height: 42px; }',
-      '}',
-      '  .gw-progress-sheet .gw-progress-log-time { display: inline; }',
       '}',
     ].join('\n')
 
