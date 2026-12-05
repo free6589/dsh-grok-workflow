@@ -1,6 +1,7 @@
 name: one-time DSH Workflow brand migration
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - refactor/complete-dsh-workflow-rename
