@@ -98,7 +98,7 @@ function currentStateText(record: ModeRecord | undefined): string {
  * user acting on a toggle that does not exist.
  */
 function toggleFailureText(reason: string, current: ModeRecord | undefined): string {
-  return `workflow workflow toggle not changed: ${reason}. In this session ${currentStateText(current)}.`
+  return `DSH Workflow toggle not changed: ${reason}. In this session ${currentStateText(current)}.`
 }
 
 /** The `kind: 'error'` settle text for an argument that is not a toggle word. */
@@ -239,7 +239,7 @@ export function workflowStatusText(session: Session | undefined, checkpointDirOv
   // directory here would answer with *another* session's run (and its path), which is
   // worse than saying plainly that there is nothing to report.
   if (session === undefined) {
-    return 'workflow workflow status: no session yet. The toggle and the run history belong to a session, so there is nothing to report — send a message first, then /workflow status again.'
+    return 'DSH Workflow status: no session yet. The toggle and the run history belong to a session, so there is nothing to report — send a message first, then /workflow status again.'
   }
   const toggle = readModeRecord(session)
   const facts = readRunStatusFacts(session)
@@ -249,7 +249,7 @@ export function workflowStatusText(session: Session | undefined, checkpointDirOv
     ...sessionId === undefined ? {} : { sessionId },
     ...facts.runId === undefined ? {} : { runId: facts.runId },
   })
-  const lines: string[] = ['workflow workflow status:']
+  const lines: string[] = ['DSH Workflow status:']
   lines.push(`- Toggle: ${toggle === undefined ? 'never set in this session' : toggle.enabled ? 'on' : 'off'}`)
   if (facts.runId === undefined && latest === undefined) {
     lines.push('- Last run: none recorded in this session')
@@ -333,7 +333,7 @@ export function workflowCommand(logger?: CommandLogger): WorkflowCommandDefiniti
       if (agent.session === undefined) {
         return {
           kind: 'error',
-          text: `workflow workflow toggle not changed: no session exists yet, so there is nothing to hold the switch. Send a message first, then /workflow ${enable ? 'on' : 'off'}.`,
+          text: `DSH Workflow toggle not changed: no session exists yet, so there is nothing to hold the switch. Send a message first, then /workflow ${enable ? 'on' : 'off'}.`,
         }
       }
       const turn = typeof agent.turn === 'number' && Number.isFinite(agent.turn) ? agent.turn : 0
@@ -348,7 +348,7 @@ export function workflowCommand(logger?: CommandLogger): WorkflowCommandDefiniti
         // `/workflow off` carries no shape; the next `/workflow` re-selects `full`.
         ...enable ? { workflowMode: 'full' as const } : {},
       }, logger)
-      // Read back instead of trusting the writer. "workflow workflow ON" is a claim
+      // Read back instead of trusting the writer. "DSH Workflow ON" is a claim
       // about durable state, so it is only allowed to settle when the session's
       // own log shows exactly that record — a session can accept an append
       // without committing it, and the user would then act on a toggle that
@@ -372,8 +372,8 @@ export function workflowCommand(logger?: CommandLogger): WorkflowCommandDefiniti
       return {
         kind: 'success',
         text: enable
-          ? 'workflow workflow ON — the model may commission reviewed blocks of work in this session, as long as the block intake is switched on. Messages themselves are not turned into a workflow.'
-          : 'workflow workflow OFF — normal chat.',
+          ? 'DSH Workflow ON — the model may commission reviewed blocks of work in this session, as long as the block intake is switched on. Messages themselves are not turned into a workflow.'
+          : 'DSH Workflow OFF — normal chat.',
       }
     },
   }
